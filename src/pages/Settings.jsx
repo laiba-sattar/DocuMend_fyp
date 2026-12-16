@@ -26,6 +26,7 @@ import {
   Cpu,
   Database,
   FileCheck,
+  Globe,
   KeyRound,
   Layers,
   LogOut,
@@ -53,6 +54,7 @@ import { deleteNliModels, nliModelBytes } from '../engine/nliModelCache';
 import EncryptedSyncCard from '../components/EncryptedSyncCard';
 import { usePreference } from '../settings/preferences';
 import { formatBytes, formatPercent, getStorageReport, wipeAllData } from '../storage/quota';
+import { clearReferenceCache } from '../storage/referenceCache';
 import './settings.css';
 
 /* ==========================================================================
@@ -106,8 +108,27 @@ export default function Settings() {
     [defaultKind],
   );
   // The "nli-contradiction" check has its own card below (it needs a download,
-  // not just a switch), so it is left out of the plain on/off list.
-  const switchableChecks = useMemo(() => CHECKS.filter((check) => check.id !== 'nli-contradiction'), []);
+  // not just a switch), and so do the S8 online checks (they need the online
+  // switch), so they are left out of the plain on/off list.
+  const switchableChecks = useMemo(() => CHECKS.filter((check) => check.id !== 'nli-contradiction' && !check.online), []);
+  const onlineChecks = useMemo(() => CHECKS.filter((check) => check.online), []);
+
+  // --- S8: looking references up online -----------------------------------
+  const [referenceLookup, setReferenceLookup] = usePreference('referenceLookup');
+  const changeReferenceLookup = async (on) => {
+    await setReferenceLookup(on);
+    if (on) {
+      notify('References will be checked online from the next time a document is checked.');
+      return;
+    }
+    // Off means off: nothing is asked again, and nothing that was learnt is kept.
+    try {
+      await clearReferenceCache();
+      notify('Online reference check is off, and its saved answers are deleted.');
+    } catch {
+      notify('Online reference check is off. Its saved answers could not be deleted just now.');
+    }
+  };
 
   // --- S7: the on-device model that reads meaning, not just words -----------
   const [nliEnabled, setNliEnabled] = usePreference('nliEnabled');
@@ -606,8 +627,9 @@ export default function Settings() {
                   <div className="set-v2-validation-banner">
                     <ShieldCheck size={16} />
                     <span>
-                      Every check runs inside this browser, in WebAssembly compiled from Rust.
-                      No sentence of yours leaves the device to be analysed.
+                      Every check above runs inside this browser, in WebAssembly compiled from Rust.
+                      No sentence of yours leaves the device to be analysed. The online reference
+                      check below is the one exception, and only if you turn it on.
                     </span>
                   </div>
                 </div>
@@ -670,6 +692,59 @@ export default function Settings() {
                       )}
                     </>
                   )}
+                </div>
+
+                {/* S8 — its own card, like the model above, because it is the one
+                    check that asks a service outside this device. Off by default,
+                    and it says exactly what it sends before it is turned on. */}
+                <div className="set-v2-card-glass">
+                  <div className="set-v2-diag-head">
+                    <div className="set-v2-diag-title-wrap">
+                      <Globe size={18} className="set-v2-accent-icon" />
+                      <div>
+                        <h4>Check references online</h4>
+                        <p>
+                          Looks up each entry in your reference list on CrossRef, and on
+                          Semantic Scholar or the DOI registry when CrossRef has nothing, to
+                          confirm the source exists and that its year, title and first author
+                          match the published record. Off by default: it is the only check
+                          that asks a service outside this device.
+                        </p>
+                      </div>
+                    </div>
+                    <label className="set-v2-switch">
+                      <span className="dash-sr">Turn on the online reference check</span>
+                      <input type="checkbox" checked={referenceLookup} onChange={(event) => changeReferenceLookup(event.target.checked)} />
+                      <span className="set-v2-slider" />
+                    </label>
+                  </div>
+
+                  <p className="set-v2-field-note">
+                    What is sent, for each reference: its DOI, or else its title and the first
+                    author&rsquo;s surname. Never the text of your document, and nothing goes
+                    through DocuMend&rsquo;s server. Answers are kept in this browser so a reference
+                    is only looked up once; turning this off deletes them.
+                  </p>
+
+                  {referenceLookup && onlineChecks.map((check) => {
+                    const on = !mutedChecks.includes(check.id);
+                    return (
+                      <div key={check.id} className="set-v2-rule-card">
+                        <div className="set-v2-rule-info">
+                          <div className="set-v2-rule-title">
+                            <strong>{check.title}</strong>
+                            <span className={on ? 'set-v2-pill-on' : 'set-v2-pill-off'}>{KIND_LABELS[check.kind]}</span>
+                          </div>
+                          <p>{check.blurb}</p>
+                        </div>
+                        <label className="set-v2-switch">
+                          <span className="dash-sr">{check.title}</span>
+                          <input type="checkbox" checked={on} onChange={() => toggleCheck(check)} />
+                          <span className="set-v2-slider" />
+                        </label>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
