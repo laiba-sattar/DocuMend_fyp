@@ -49,6 +49,7 @@ export const PLANS = [
       { label: 'Every writing check, running on your own computer', available: true },
       { label: 'Version history, last 10 automatic saves per document', available: true },
       { label: 'Your document list on every device you sign in to', available: true },
+      { label: 'Reference checking against CrossRef and Semantic Scholar, when you turn it on', available: true },
     ],
   },
   {
@@ -65,7 +66,6 @@ export const PLANS = [
       { label: 'Unlimited documents', available: true },
       { label: 'Version history, last 50 automatic saves per document', available: true },
       { label: 'Everything in Basic', available: true },
-      { label: 'Reference checking against CrossRef and Semantic Scholar', available: false },
       { label: 'APA, MLA and IEEE citation repair', available: false },
       { label: 'Encrypted sync, so a whole document opens on another computer', available: false },
     ],

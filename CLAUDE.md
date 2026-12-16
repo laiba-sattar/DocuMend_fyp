@@ -167,3 +167,8 @@ anything listed here is still live.
   wire them to yet.
 - Settings, Share, Pricing, Features and the editor's review panel still use
   sample data (the review panel becomes real with the analysis engine).
+- **S8 online reference check, low:** Semantic Scholar's keyless tier answers
+  most requests with 429, and that 429 has no CORS header, so title lookups
+  usually end at CrossRef ("Semantic Scholar did not answer" in the panel). A
+  key would have to sit behind a small route on our API, never in the
+  frontend. `VITE_CROSSREF_MAILTO` is empty until the team picks an address.

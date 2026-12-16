@@ -125,5 +125,10 @@ No backend yet, so sign-in and password reset are simulated. Documents,
 folders, versions and settings are stored in the browser (IndexedDB) and
 survive a reload; nothing is uploaded.
 
+References can be checked online (S8): with "Check references online" turned
+on in Settings (it is off by default), each entry's DOI, or its title and first
+author's surname, is looked up on CrossRef, then doi.org or Semantic Scholar.
+Nothing else is sent, and nothing goes through DocuMend's server.
+
 Project conventions, architecture notes and known open issues are kept in
 [CLAUDE.md](CLAUDE.md).
