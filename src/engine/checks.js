@@ -134,6 +134,33 @@ export const CHECKS = [
     title: 'DOI is not valid',
     blurb: 'A DOI that doesn’t match the standard shape: "10.", a registrant code, a slash, then the publisher’s suffix.',
   },
+  /* S8 — these three need "Check references online" (Settings), which looks
+     each reference up on CrossRef, doi.org and Semantic Scholar. `online`
+     keeps them out of the plain list of switches, because without that
+     setting they can never appear. Raised by engine/referenceParse.js. */
+  {
+    id: 'reference-not-found',
+    kind: 'citation',
+    title: 'Reference not found online',
+    blurb: 'Neither CrossRef nor Semantic Scholar has a work with this title, or no DOI registry knows the DOI it gives. Books, reports and theses are often missing, so treat it as a prompt to check.',
+    online: true,
+    matches: (title) => title === 'Reference not found online' || title === 'DOI not found',
+  },
+  {
+    id: 'reference-differs',
+    kind: 'citation',
+    title: 'Differs from the published record',
+    blurb: 'The year, title or first author is not what the published record says, or the DOI belongs to a different work. A wrong year is fixed with one click.',
+    online: true,
+    matches: (title) => title.endsWith('from the published record') || title === 'DOI belongs to a different work',
+  },
+  {
+    id: 'doi-missing',
+    kind: 'citation',
+    title: 'DOI missing',
+    blurb: 'The published record has a DOI and this reference does not. One click adds it.',
+    online: true,
+  },
   {
     id: 'extra-space',
     kind: 'structure',

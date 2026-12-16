@@ -8,11 +8,13 @@
  *
  * Messages in:  { type: 'analyze', id, text, outline, kind, style }
  *               { type: 'enable-nli' } / { type: 'disable-nli' }
+ *               { type: 'enable-refcheck' } / { type: 'disable-refcheck' }
  * Messages out: { type: 'ready', engine, version, ms }
  *               { type: 'result', id, issues, stats, engine, ms }
  *               { type: 'error', id, message }
  *               { type: 'nli-status', state: 'loading'|'ready'|'error', progress?, message? }
  *               { type: 'nli-result', id, issues, ms }
+ *               { type: 'refcheck-result', id, state, issues, summary, message? }
  *
  * Build the Rust engine with:
  *   wasm-pack build engine --target web --out-dir ../src/engine/pkg
@@ -109,6 +111,56 @@ async function runNliFor(message, deterministicIssues) {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   S8 — looking the reference list up online. Off until the reader turns it on
+   in Settings; with it off, nothing in referenceLookup.js is called, so
+   nothing can be sent. Like the NLI pass, it answers after the deterministic
+   `result` and never delays it.
+
+   After each analysis: answers already kept are shown straight away; the
+   rest are asked about once the writer has stopped typing for REF_IDLE_MS,
+   so a half-typed title is never looked up.
+   ------------------------------------------------------------------------- */
+const REF_IDLE_MS = 4000;
+let refEnabled = false;
+let refLoaded = false;
+let refTimer = 0;
+let lastAnalyze = null;
+
+function runRefPass(message, network) {
+  const requestId = message.id;
+  const isStale = () => !refEnabled || requestId !== latestRequestId;
+  const post = (report) => {
+    if (report && !isStale()) self.postMessage({ type: 'refcheck-result', id: requestId, ...report });
+  };
+  refLoaded = true;
+  import('./referenceLookup')
+    .then(({ checkReferences }) => checkReferences(message.text || '', message.outline || '', { network, isStale, onUpdate: post }))
+    .then(post)
+    .catch((error) => {
+      if (isStale()) return;
+      self.postMessage({ type: 'refcheck-result', id: requestId, state: 'error', issues: [], summary: null, message: error?.message ?? String(error) });
+    });
+}
+
+function scheduleRefCheck(message) {
+  clearTimeout(refTimer);
+  if (!refEnabled || !message) return;
+  runRefPass(message, false);
+  refTimer = setTimeout(() => runRefPass(message, true), REF_IDLE_MS);
+}
+
+function enableRefCheck() {
+  refEnabled = true;
+  scheduleRefCheck(lastAnalyze);
+}
+
+function disableRefCheck() {
+  refEnabled = false;
+  clearTimeout(refTimer);
+  if (refLoaded) import('./referenceLookup').then(({ forget }) => forget()).catch(() => {});
+}
+
 self.onmessage = async (event) => {
   const message = event.data || {};
   if (message.type === 'enable-nli') {
@@ -119,8 +171,17 @@ self.onmessage = async (event) => {
     disableNli();
     return;
   }
+  if (message.type === 'enable-refcheck') {
+    enableRefCheck();
+    return;
+  }
+  if (message.type === 'disable-refcheck') {
+    disableRefCheck();
+    return;
+  }
   if (message.type !== 'analyze') return;
   latestRequestId = message.id;
+  lastAnalyze = message;
   await ready;
   const started = performance.now();
   try {
@@ -134,6 +195,7 @@ self.onmessage = async (event) => {
       ms: Math.round(performance.now() - started),
     });
     if (nliEnabled) runNliFor(message, report.issues ?? []);
+    if (refEnabled) scheduleRefCheck(message);
   } catch (error) {
     self.postMessage({ type: 'error', id: message.id, message: error?.message ?? String(error) });
   }
