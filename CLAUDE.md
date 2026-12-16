@@ -130,8 +130,8 @@ Everything is stored in the browser (IndexedDB via Dexie) through
 
 ## Git
 
-- Commits are authored by Umairisgr6 alone. **Never add a `Co-Authored-By:`
-  trailer.**
+- Commits are made by whoever is working (Laiba, Umair or Mahnoor). **Never
+  add a `Co-Authored-By:` trailer.**
 - Mahnoor Aslam pushes directly to `main`, often mid-session. Always fetch
   before pushing. `App.jsx` conflicts nearly every time; the resolution is
   always to keep every route from both sides.
