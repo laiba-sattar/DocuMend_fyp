@@ -55,12 +55,36 @@ Indexed: `id` (key), `docId`, `createdAt`
 ### `settings`
 Indexed: `key` (key). One row per setting, e.g. `{ key: "hybridMode", value: "offline" }`.
 
+## Version 5 (S8, checking references online)
+
+Versions 2 to 4 added `syncQueue`, `remoteDocs`, `shareKeys`, `blobQueue` and
+`blobMeta`; see the comments in `src/storage/db.js`. Version 5 repeats all of
+them and adds one store.
+
+### `referenceCache`
+Indexed: `key` (key), `checkedAt`
+
+What came back when a reference was looked up online, so the same reference is
+never asked about twice. Written only while "Check references online" is on in
+Settings, and emptied when it is turned off.
+
+| Field | Example | Notes |
+|---|---|---|
+| `key` | `"9c1f…"` | SHA-256 (hex) of what was asked: `doi:10.1038/nature14539`, or `title:<title words>\|<surname>` |
+| `outcome` | `"found"` | `found` or `not-found` |
+| `record` | `{ doi, title, authors, years, source }` | the published record (public metadata); `null` when not found |
+| `sources` | `["crossref", "doi.org"]` | which services answered |
+| `checkedAt` | `1789000000000` | a `found` answer is kept 90 days, `not-found` 7 days |
+
+A service that did not answer (offline, rate limit) is never cached, so the
+next check asks again.
+
 ## Planned (add as `db.version(2)`, never by editing version 1)
 
 | Store | Section | Holds |
 |---|---|---|
 | `analysis` | S6 | issues found per document: type, character range, confidence, status |
-| `citations` | S8 | DOI, fetched metadata, style, valid / invalid |
+| `citations` | S8 | built as `referenceCache` in version 5 (above) |
 | `auditLog` | S3 | append-only, each entry hashes the previous one |
 | `syncQueue` | S9 | document id, checksum, retry count, status |
 | `keys` | S3 | the wrapped (locked) data key and its salt |

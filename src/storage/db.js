@@ -77,6 +77,26 @@ db.version(4).stores({
   blobMeta: 'docId',
 });
 
+/**
+ * Version 5 (section S8) — answers from looking references up online, so the
+ * same reference is never asked about twice. Keyed by a SHA-256 hash of what
+ * was asked (a DOI, or a title and surname), so the keys themselves do not
+ * list what the writer cites. Emptied when "Check references online" is
+ * turned off. See engine/referenceLookup.js.
+ */
+db.version(5).stores({
+  documents: 'id, folderId, category, updatedAt',
+  folders: 'id, parentId, name',
+  versions: 'id, docId, createdAt',
+  settings: 'key',
+  syncQueue: 'id, queuedAt',
+  remoteDocs: 'id, deviceUpdatedAt',
+  shareKeys: 'docId',
+  blobQueue: 'id, queuedAt',
+  blobMeta: 'docId',
+  referenceCache: 'key, checkedAt',
+});
+
 /** An id that also works on http:// LAN addresses, where crypto.randomUUID is missing. */
 export function newId() {
   if (window.crypto?.randomUUID) return window.crypto.randomUUID();
