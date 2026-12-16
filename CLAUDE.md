@@ -17,7 +17,9 @@ npm run dev -- --port 5180 --host
 fails. Port 5180 rather than the default 5173, because another DocuMend
 project on this machine also serves on 5173 — if a page looks stale or wrong,
 check which app is answering (`/src/main.jsx` is this one, `/src/main.tsx` is
-the old one).
+the old one). The API only accepts requests from the addresses in
+`CORS_ORIGIN` in `api/.env` (`http://localhost:5173` by default), so on 5180
+add `http://localhost:5180` there (comma-separated), or sign-in fails.
 
 ## Routing
 
@@ -60,8 +62,9 @@ and check it against the others first — `.page-heading`, `.sidebar` and
 The workspace palette is declared on `.dash-shell`, deliberately not on
 `:root`, so it cannot leak into the marketing pages. Dark mode is `.dash-dark`
 on that same shell — never on `<html>`. The flag itself comes from
-`components/ThemeContext.jsx`: pages call `useTheme()` rather than holding
-their own `darkMode` state, and the choice persists to `localStorage`.
+`components/ThemeContext.jsx` (the provider) and `components/theme.js` (the
+`useTheme()` hook): pages call `useTheme()` rather than holding their own
+`darkMode` state, and the choice persists to `localStorage`.
 
 **No page-level card frames.** Version history and the editor both used to
 wrap their content in a bordered, rounded, shadowed panel. Inside the
@@ -111,30 +114,35 @@ the undo history so Ctrl+Z cannot reach the previous document.
   `preventDefault` so the editor keeps its selection.
 - Pressed-button state comes from `useEditorState` (Tiptap 3 no longer
   re-renders the page on every keystroke).
-- On-screen marks (find matches now, engine issues later) are ProseMirror
+- On-screen marks (find matches, and the engine's findings) are ProseMirror
   decorations from `src/editor/highlights.js` -- they are never saved into
-  the document. The engine will call
+  the document. `src/engine/useEngine.js` calls
   `editor.commands.setHighlights('issues', ranges)`.
-- Import (.docx via mammoth, .pdf via pdf.js, .txt/.md) is
-  `src/editor/importers.js`; export (.docx via `docx`, PDF via the print
-  dialog, .txt) is `src/editor/exporters.js`. Both load their libraries on
-  demand.
+- Import (.docx via mammoth, .txt/.md; a PDF is refused on purpose, save it
+  as .docx first) is `src/editor/importers.js`; export (.docx via `docx`, PDF
+  via the print dialog, .txt) is `src/editor/exporters.js`. Both load their
+  libraries on demand.
 - Documents are stored as HTML (`editor.getHTML()`), which Version history
   reads directly.
 
 ## Data
 
-Everything is stored in the browser (IndexedDB via Dexie) through
+Documents are stored in the browser (IndexedDB via Dexie) through
 `src/storage/` -- pages never touch the database directly. See
 `docs/data-model.md`.
+
+The API in `api/` (Fastify + Prisma, Postgres on Neon) holds accounts and
+document metadata only -- a title, a type, a date, a word count -- and
+refuses any request that carries document content. Document text reaches it
+only through encrypted sync (`src/sync/blobs.js`, sealed with the vault key
+from `src/storage/vault.js`), as data the server cannot read.
 
 ## Git
 
 - Commits are made by whoever is working (Laiba, Umair or Mahnoor). **Never
   add a `Co-Authored-By:` trailer.**
-- Mahnoor Aslam pushes directly to `main`, often mid-session. Always fetch
-  before pushing. `App.jsx` conflicts nearly every time; the resolution is
-  always to keep every route from both sides.
+- Always fetch before pushing. `App.jsx` conflicts nearly every time; the
+  resolution is always to keep every route from both sides.
 - **Never force-push** — Mahnoor's commits sit on top of shared history.
 - Her changes sometimes arrive as whole-file uploads rather than merges, which
   silently reverts work in files she did not intend to touch (`version.css`
@@ -152,18 +160,11 @@ Everything is stored in the browser (IndexedDB via Dexie) through
 
 ## Known open issues
 
-Verified 2 Sep 2026. Fixed items are removed rather than annotated, so
+Verified 16 Dec 2026. Fixed items are removed rather than annotated, so
 anything listed here is still live.
 
-- **`WorkspaceModal`, medium:** declares `aria-modal="true"` but has no Escape
-  handler, no focus trap, and does not move focus into the dialog in logout
-  mode. `UploadDocument.jsx` already has a correct Escape handler — copy that
-  pattern rather than inventing one.
-- 39 lint warnings, almost all unused imports in `Help.jsx`; plus
-  `featureData` dead code in `LandingPage.jsx`, and `ThemeContext.jsx`
-  exporting a hook alongside a component (which downgrades fast refresh —
-  the fix is to split it, as `workspace-nav.js` did).
-- Sign-up's social buttons still only show a message; there is no OAuth to
-  wire them to yet.
-- Settings, Share, Pricing, Features and the editor's review panel still use
-  sample data (the review panel becomes real with the analysis engine).
+- 21 lint warnings, all React rules: 8 `exhaustive-deps`, 7
+  `set-state-in-effect`, 3 `only-export-components` (`AuthContext.jsx`,
+  `IssueHoverCard.jsx`), 2 `refs` (`Editor.jsx`) and 1 `purity`
+  (`MyDocuments.jsx`). Bringing them down is one of the quality tasks in
+  `docs/remaining-work.md`.
