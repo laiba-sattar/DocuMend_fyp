@@ -484,7 +484,7 @@ function structureIssues(text, headings, kind) {
    ------------------------------------------------------------------------- */
 
 /** The document's non-empty lines, trimmed, with their offsets in the text. */
-function documentLines(text) {
+export function documentLines(text) {
   const out = [];
   let position = 0;
   for (const raw of text.split('\n')) {
@@ -737,7 +737,7 @@ function citationIssue(id, title, message, severity, location, start, end) {
 }
 
 /** The reference list: its heading, where it starts and ends, and one entry per line. */
-function findReferenceList(documentLength, headings, lines) {
+export function findReferenceList(documentLength, headings, lines) {
   const position = headings.findIndex((h) => isReferencesHeading(h.title));
   if (position < 0) return null;
   const start = headings[position].end;
