@@ -1,0 +1,6 @@
+# The website deploy needs only the frontend and the Rust engine's source.
+# api/ runs on Render (render.yaml). Left in, Vercel would try to turn every
+# file in it into a serverless function.
+# The leading slash matters: a bare `api` would also drop src/api/, the
+# website's own API client.
+/api
