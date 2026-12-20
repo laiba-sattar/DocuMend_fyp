@@ -1229,3 +1229,18 @@
   outline: 2px solid var(--dash-sage, #6f9c85);
   outline-offset: 2px;
 }
+
+/* Recent activity (components/ActivityCard.jsx) */
+.set-v2-activity { margin: 16px 0 0; padding: 0; list-style: none; }
+.set-v2-activity li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--dash-line);
+  font-size: 12px;
+  color: var(--dash-ink);
+}
+.set-v2-activity li > span { min-width: 0; overflow-wrap: anywhere; }
+.set-v2-activity time { color: var(--dash-ink-muted); white-space: nowrap; }
