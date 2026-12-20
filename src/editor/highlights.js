@@ -119,19 +119,29 @@ export const DocumentHighlights = Extension.create({
   },
 });
 
-/** Every case-insensitive match of `query` inside the document's text, as { from, to }. */
+/**
+ * Every case-insensitive match of `query` inside the document's text, as
+ * { from, to }. A paragraph is searched as a whole, so a word is found even
+ * when only a part of it is bold.
+ */
 export function findRanges(doc, query) {
-  const needle = (query || '').toLowerCase();
-  if (!needle) return [];
+  if (!query) return [];
+  const needle = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
   const ranges = [];
   doc.descendants((node, pos) => {
-    if (!node.isText) return;
-    const text = node.text.toLowerCase();
-    let index = text.indexOf(needle);
-    while (index !== -1) {
-      ranges.push({ from: pos + index, to: pos + index + needle.length });
-      index = text.indexOf(needle, index + needle.length);
+    if (!node.isTextblock) return true;
+    // One character for each position, also where a line break sits, so an index is
+    // a position. Text marked as deleted (track changes) is not there any more.
+    let text = '';
+    node.forEach((child) => {
+      const gone = !child.isText || child.marks.some((mark) => mark.type.name === 'deletion');
+      text += gone ? '\uFFFC'.repeat(child.nodeSize) : child.text;
+    });
+    for (const match of text.matchAll(needle)) {
+      const from = pos + 1 + match.index;
+      ranges.push({ from, to: from + match[0].length });
     }
+    return false;
   });
   return ranges;
 }
@@ -141,10 +151,19 @@ export function replaceAll(editor, query, replacement) {
   const ranges = findRanges(editor.state.doc, query);
   if (!ranges.length) return 0;
   const { tr } = editor.state;
-  [...ranges].reverse().forEach(({ from, to }) => {
-    if (replacement) tr.insertText(replacement, from, to);
-    else tr.delete(from, to);
-  });
+  [...ranges].reverse().forEach((range) => replaceRange(tr, range, replacement));
   editor.view.dispatch(tr);
   return ranges.length;
+}
+
+function replaceRange(tr, { from, to }, replacement) {
+  if (replacement) tr.insertText(replacement, from, to);
+  else tr.delete(from, to);
+}
+
+/** Replaces one match. */
+export function replaceMatch(editor, range, replacement) {
+  const { tr } = editor.state;
+  replaceRange(tr, range, replacement);
+  editor.view.dispatch(tr);
 }
