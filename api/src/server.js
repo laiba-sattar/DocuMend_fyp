@@ -8,6 +8,7 @@
  *   GET  /health        is the server (and the database) alive?
  *   /auth/*             accounts — routes/auth.js and routes/firebase.js
  *   /documents/*        metadata only — see routes/documents.js
+ *   /sharing/*, /shares/*  documents shared between accounts, encrypted — routes/shares.js
  *   WS   /signal/:room  P2P sync's signaling relay — see routes/signal.js
  */
 import 'dotenv/config';
@@ -21,6 +22,7 @@ import firebaseRoutes from './routes/firebase.js';
 import documentRoutes from './routes/documents.js';
 import signalRoutes from './routes/signal.js';
 import vaultRoutes from './routes/vault.js';
+import shareRoutes from './routes/shares.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const ORIGINS = (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((origin) => origin.trim());
@@ -62,6 +64,7 @@ await app.register(firebaseRoutes);    // Continue with Google, and email links
 await app.register(documentRoutes);
 await app.register(signalRoutes);      // P2P sync's signaling relay — no account needed
 await app.register(vaultRoutes);       // encrypted sync: ciphertext and wrapped keys only
+await app.register(shareRoutes);       // sharing between accounts: the same, one wrapped key per person
 
 /** One shape for every error, so the app never has to guess. */
 app.setErrorHandler((error, request, reply) => {
