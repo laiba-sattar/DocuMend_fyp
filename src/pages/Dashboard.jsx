@@ -19,6 +19,7 @@ import {
   UnlockKeyhole,
   Pencil,
   Plus,
+  Trash2,
   Upload,
 } from 'lucide-react';
 import {
@@ -34,7 +35,7 @@ import { useAuth } from '../components/AuthContext';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { createDocument, listDocuments, updateDocument } from '../storage/documents';
+import { createDocument, deleteDocument, listDocuments, updateDocument } from '../storage/documents';
 import { messageFor } from '../storage/atRest';
 import { pendingCount } from '../sync/metadata';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
@@ -180,20 +181,24 @@ function ProjectSummary({ documents }) {
       <p className="dash-summary-foot">
         <Lightbulb size={13} />
         {total === 0
-          ? 'Create a document and this fills in on its own.'
+          ? 'Your writing progress at a glance.'
           : `${words.toLocaleString()} ${words === 1 ? 'word' : 'words'} across ${total} ${total === 1 ? 'document' : 'documents'}`}
       </p>
     </section>
   );
 }
 
-function DocumentRow({ doc, selected, onSelect, onOpen }) {
+function DocumentRow({ doc, selected, onSelect, onOpen, onDelete }) {
   return (
     <div
       role="button"
       tabIndex={0}
       onClick={onSelect}
-      onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); } }}
+      onKeyDown={(event) => {
+        // Keys pressed on the buttons inside the row belong to those buttons.
+        if (event.target !== event.currentTarget) return;
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); }
+      }}
       className={`dash-row ${selected ? 'is-selected' : ''}`}
     >
       <div className="dash-row-main">
@@ -210,10 +215,20 @@ function DocumentRow({ doc, selected, onSelect, onOpen }) {
         <button
           type="button"
           onClick={(event) => { event.stopPropagation(); onOpen(); }}
-          className="dash-row-open"
+          className="dash-row-btn"
+          title="Open"
           aria-label={`Open ${doc.title}`}
         >
           <ArrowUpRight size={15} />
+        </button>
+        <button
+          type="button"
+          onClick={(event) => { event.stopPropagation(); onDelete(); }}
+          className="dash-row-btn dash-row-delete"
+          title="Delete"
+          aria-label={`Delete ${doc.title}`}
+        >
+          <Trash2 size={15} />
         </button>
       </div>
     </div>
@@ -325,6 +340,17 @@ function Dashboard() {
       console.error(error);
       // A plan limit is a decision, not a failure — say which one it was.
       announce(messageFor(error, 'The document could not be saved. Check that your browser allows site storage, then try again.'));
+    }
+  };
+
+  /** Asks first: the document and its saved versions go together, for good. */
+  const removeDocument = async (doc) => {
+    if (!window.confirm(`Delete “${doc.title}” and its saved versions?\n\nThis cannot be undone.`)) return;
+    try {
+      await deleteDocument(doc.id);
+      announce(`“${doc.title}” was deleted.`);
+    } catch {
+      announce('That document could not be deleted.');
     }
   };
 
@@ -462,10 +488,7 @@ function Dashboard() {
           <section className="dash-card dash-uploads dash-rise dash-d4">
             <div className="dash-uploads-head">
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <h2 className="dash-card-title dash-serif">Recent uploads</h2>
-                  <span className="dash-count">{documents.length}</span>
-                </div>
+                <h2 className="dash-card-title dash-serif">Recent uploads</h2>
                 <p className="dash-uploads-sub">The pages you touched most recently.</p>
               </div>
               <div className="dash-uploads-tools">
@@ -501,6 +524,7 @@ function Dashboard() {
                     selected={selectedId === doc.id}
                     onSelect={() => setSelectedId(doc.id)}
                     onOpen={() => openEditDocument(doc.id)}
+                    onDelete={() => removeDocument(doc)}
                   />
                 ))}
               </div>
