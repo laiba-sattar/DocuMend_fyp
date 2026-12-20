@@ -8,8 +8,9 @@
  * highlights (find matches now, engine issues later) in src/editor/highlights.js.
  *
  * Documents are loaded from and saved to IndexedDB (src/storage). The page
- * reads ?doc=<id> from the URL; changes are written back every 5 seconds, and
- * again when you switch documents, press Ctrl+S, or leave the page.
+ * reads ?doc=<id> from the URL; changes are written back a second after you
+ * stop typing, every 5 seconds while you keep typing, and when you switch
+ * documents, press Ctrl+S, or leave the page.
  * Documents are stored as HTML, which Version history can read directly.
  * The review panel shows real findings from the ODIE engine (src/engine),
  * which runs in a Web Worker and highlights what it finds on the page.
@@ -120,6 +121,7 @@ import { findReferenceRegion, formatEntryText, formatInText, listNameFor, nextIe
    ========================================================================== */
 
 const AUTOSAVE_MS = 5000;
+const SAVE_AFTER_TYPING_MS = 1000;
 
 /** The font-size dropdown's values, as CSS sizes (the paper's base size is 12px). */
 const FONT_SIZES = { 3: '11px', 4: '12px', 5: '14px', 6: '16px' };
@@ -248,6 +250,8 @@ function Editor() {
 
   const loadedIdRef = useRef(null); // the document currently shown in the editor
   const dirtyIdRef = useRef(null); // set when that document has changes not yet written
+  const writingRef = useRef(0); // saves that have started and not finished
+  const typingTimerRef = useRef(null); // saves once the typing pauses
   const declinedRef = useRef(null); // the document whose "Unlock" question was answered with "Not now"
   const findQueryRef = useRef('');
   const editorRef = useRef(null); // the Tiptap editor instance, for callbacks
@@ -352,6 +356,7 @@ function Editor() {
     dirtyIdRef.current = null;
     const html = instance.getHTML();
     const words = countWords(instance.getText());
+    writingRef.current += 1;
     try {
       const ask = options?.ask === true || declinedRef.current !== id;
       await updateDocument(id, { content: html, wordCount: words }, { ask });
@@ -371,6 +376,8 @@ function Editor() {
       console.error(error);
       setToast('Auto-save failed. Your text is still on screen; check that the browser allows site storage.');
       return false;
+    } finally {
+      writingRef.current -= 1;
     }
   }, []);
 
@@ -383,11 +390,13 @@ function Editor() {
     setFindMatches(ranges.length);
   }, []);
 
-  // Every edit: mark the document dirty (the 5-second timer saves it) and keep find matches current.
+  // Every edit: mark the document dirty, save it once the typing pauses, and keep find matches current.
   onEditorUpdateRef.current = () => {
     if (!loadedIdRef.current) return;
     dirtyIdRef.current = loadedIdRef.current;
     setIsSaved(false);
+    window.clearTimeout(typingTimerRef.current);
+    typingTimerRef.current = window.setTimeout(saveNow, SAVE_AFTER_TYPING_MS);
     if (findQueryRef.current) window.requestAnimationFrame(() => refreshFind());
   };
 
@@ -499,10 +508,21 @@ function Editor() {
   useEffect(() => {
     const timer = window.setInterval(saveNow, AUTOSAVE_MS);
     const onHide = () => { if (window.document.visibilityState === 'hidden') saveNow(); };
+    // A save that starts while the page is closing is usually cut off before
+    // it reaches storage, so the browser asks first when something is unsaved.
+    const onLeave = (event) => {
+      if (!dirtyIdRef.current && !writingRef.current) return;
+      saveNow();
+      event.preventDefault();
+      event.returnValue = ''; // older browsers only look at this
+    };
+    window.addEventListener('beforeunload', onLeave);
     window.addEventListener('pagehide', saveNow);
     window.document.addEventListener('visibilitychange', onHide);
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(typingTimerRef.current);
+      window.removeEventListener('beforeunload', onLeave);
       window.removeEventListener('pagehide', saveNow);
       window.document.removeEventListener('visibilitychange', onHide);
       saveNow();

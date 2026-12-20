@@ -81,7 +81,7 @@ const helpSections = [
         title: 'How saving works',
         tag: 'Basics',
         content:
-          'There is no save button to remember. The editor saves to this browser a few seconds after you stop typing, and Ctrl+S saves immediately. The status bar at the bottom shows when it last saved.',
+          'There is no save button to remember. The editor saves to this browser about a second after you stop typing, and every five seconds while you keep going; Ctrl+S saves immediately. If you close the tab before that, the browser asks first. A phone may close it without asking, so give it a second there. The status bar at the bottom shows when it last saved.',
       },
       {
         id: 'export',
