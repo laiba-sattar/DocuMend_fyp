@@ -20,6 +20,12 @@
  * 'error'), `engine.nliChecking` (true while this request's NLI pass is
  * still running), `engine.nliProgress` and `engine.nliErrorMessage` are for
  * showing that separately.
+ *
+ * S8 — looking references up online, when the reader has switched on
+ * "Check references online" in Settings (`referenceLookup` preference). Its
+ * issues are folded in the same way; `engine.refCheck` is
+ * { state, summary } for the status line ('waiting' | 'checking' | 'done' |
+ * 'offline' | 'busy' | 'error'), or null while it is off.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildTextMap, highlightClass, serializeOutline, toRange } from './textmap';
@@ -55,11 +61,18 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
   // during render is what requestRef itself is for internally, but a value
   // rendered on screen (nliChecking) needs a state React knows to react to.
   const [currentRequestId, setCurrentRequestId] = useState(0);
+  // S8 — whether "Check references online" is on, and its latest answer.
+  // `docId` is the document that answer was for, so a late answer about the
+  // previous document is never shown on this one.
+  const [referenceLookup] = usePreference('referenceLookup');
+  const [refCheck, setRefCheck] = useState({ docId: null, state: 'waiting', issues: [], summary: null });
 
   const workerRef = useRef(null);
   const timerRef = useRef(0);
   const requestRef = useRef(0);
   const analysisRef = useRef(null); // { doc, map } the current issues belong to
+  const docIdRef = useRef(docId); // the open document, for the worker's callbacks
+  const requestDocRef = useRef(docId); // the document the newest analysis was for
 
   // ---- the worker ----------------------------------------------------------
   useEffect(() => {
@@ -110,6 +123,18 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
         if (message.id !== requestRef.current) return; // superseded by a newer analysis
         setNliIssues(message.issues);
         setNliRequestId(message.id);
+        return;
+      }
+      // ---- S8: the online reference check, also separate -----------------
+      if (message.type === 'refcheck-result') {
+        if (message.id !== requestRef.current) return; // superseded by a newer analysis
+        if (message.state === 'error') console.error('[references] online check failed:', message.message);
+        setRefCheck({
+          docId: requestDocRef.current,
+          state: message.state ?? 'done',
+          issues: message.issues ?? [],
+          summary: message.summary ?? null,
+        });
       }
     };
     worker.onerror = (event) => {
@@ -132,6 +157,15 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
     worker.postMessage({ type: nliEnabled ? 'enable-nli' : 'disable-nli' });
   }, [nliEnabled, status]);
 
+  // ---- S8: turning the online reference check on or off --------------------
+  useEffect(() => {
+    const worker = workerRef.current;
+    if (!worker || status !== 'ready') return;
+    worker.postMessage({ type: referenceLookup ? 'enable-refcheck' : 'disable-refcheck' });
+  }, [referenceLookup, status]);
+
+  useEffect(() => { docIdRef.current = docId; }, [docId]);
+
   // ---- asking for an analysis ---------------------------------------------
   const runNow = useCallback(() => {
     const worker = workerRef.current;
@@ -140,6 +174,7 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
     analysisRef.current = { doc: editor.state.doc, map };
     setOutline(map.outline);
     requestRef.current += 1;
+    requestDocRef.current = docIdRef.current;
     setCurrentRequestId(requestRef.current);
     setAnalyzing(true);
     worker.postMessage({
@@ -179,13 +214,17 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
    * check switched off in Settings (for good, on this device). The engine
    * still finds them; the writer has said they do not want to be told.
    */
+  // S8 — only while the switch is on, and only for the document on screen.
+  const refForThisDoc = referenceLookup && refCheck.docId === docId ? refCheck : null;
+  const refIssues = refForThisDoc ? refForThisDoc.issues : null;
+
   const openIssues = useMemo(
-    () => [...issues, ...nliIssues].filter((issue) => {
+    () => [...issues, ...nliIssues, ...(refIssues ?? [])].filter((issue) => {
       if (dismissed[issue.id]) return false;
       const check = checkIdOf(issue);
       return !(check && mutedChecks.includes(check));
     }),
-    [issues, nliIssues, dismissed, mutedChecks],
+    [issues, nliIssues, refIssues, dismissed, mutedChecks],
   );
 
   /**
@@ -343,6 +382,8 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
     nliProgress,
     nliErrorMessage,
     nliChecking,
+    referenceLookup,
+    refCheck: referenceLookup ? { state: refForThisDoc?.state ?? 'waiting', summary: refForThisDoc?.summary ?? null } : null,
     reanalyze: runNow,
     goToIssue,
     goToOffset,

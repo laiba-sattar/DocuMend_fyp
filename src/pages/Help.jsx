@@ -104,14 +104,14 @@ const helpSections = [
         title: 'What DocuMend checks for',
         tag: 'Checks',
         content:
-          'Twenty-six things, in five groups. Four are about what you have written: figures that disagree (40% in one place, 45% in another about the same thing), two sentences that contradict each other, a sentence that repeats one you already wrote, and, only if you turn on the language model in Settings, two claims that disagree without sharing their words. Seven are about shape: a section your kind of document usually has but yours does not, a heading under an unusual name, a heading with nothing under it, a jump from Heading 1 to Heading 3, two sections with the same name, no headings at all, and numbering that skips or repeats (1, 2, 4). Eight are about references: an entry in your reference list with no year, a citation with no matching reference, a reference nothing cites, an ISBN or a DOI that is not valid, and three more once you choose a citation style for the document: an entry that does not follow the style, a list in the wrong order, and a list with the wrong name. Four are about punctuation and spacing: an extra space, a space before punctuation, a missing space after it, and punctuation typed twice. Three are about words: a word typed twice in a row, a word spelled two ways in the same document, and a misspelled word. They read the reference list on your device and look nothing up online. The full list with descriptions is on the Features page.',
+          'Twenty-six things, in five groups. Four are about what you have written: figures that disagree (40% in one place, 45% in another about the same thing), two sentences that contradict each other, a sentence that repeats one you already wrote, and, only if you turn on the language model in Settings, two claims that disagree without sharing their words. Seven are about shape: a section your kind of document usually has but yours does not, a heading under an unusual name, a heading with nothing under it, a jump from Heading 1 to Heading 3, two sections with the same name, no headings at all, and numbering that skips or repeats (1, 2, 4). Eight are about references: an entry in your reference list with no year, a citation with no matching reference, a reference nothing cites, an ISBN or a DOI that is not valid, and three more once you choose a citation style for the document: an entry that does not follow the style, a list in the wrong order, and a list with the wrong name. Four are about punctuation and spacing: an extra space, a space before punctuation, a missing space after it, and punctuation typed twice. Three are about words: a word typed twice in a row, a word spelled two ways in the same document, and a misspelled word. They read the reference list on your device and look nothing up online, unless you turn on Check references online in Settings (see What is sent when you check references online). The full list with descriptions is on the Features page.',
       },
       {
         id: 'citation-style',
         title: 'Choosing a citation style',
         tag: 'References',
         content:
-          'In the Review panel, under Document type, choose a Citation style: APA, MLA or IEEE. It is kept with that document, so a thesis can be APA while the paper beside it is IEEE. Then write as you normally would, and put your references under a heading called References (Works Cited for MLA). Cite the way the style asks: (Smith, 2020) for APA, (Smith 45) for MLA, [1] for IEEE. DocuMend then says which entries do not follow the style, what is missing (the year in brackets, initials before or after the surname, quotation marks round an article title, the volume and pages, a full stop at the end) and shows an example of the right form. It also flags a citation with no entry, an entry nothing cites, and a list that is out of order: alphabetical for APA and MLA, order of first citation for IEEE. It reads plain text, so it cannot see italics, and it does not check that a source exists. In MLA, a product name followed by a number, such as (Python 3), looks like a citation; use Ignore on that card.',
+          'In the Review panel, under Document type, choose a Citation style: APA, MLA or IEEE. It is kept with that document, so a thesis can be APA while the paper beside it is IEEE. Then write as you normally would, and put your references under a heading called References (Works Cited for MLA). Cite the way the style asks: (Smith, 2020) for APA, (Smith 45) for MLA, [1] for IEEE. DocuMend then says which entries do not follow the style, what is missing (the year in brackets, initials before or after the surname, quotation marks round an article title, the volume and pages, a full stop at the end) and shows an example of the right form. It also flags a citation with no entry, an entry nothing cites, and a list that is out of order: alphabetical for APA and MLA, order of first citation for IEEE. It reads plain text, so it cannot see italics, and on its own it does not check that a source exists: for that, turn on Check references online in Settings. In MLA, a product name followed by a number, such as (Python 3), looks like a citation; use Ignore on that card.',
       },
       {
         id: 'where-issues',
@@ -132,7 +132,14 @@ const helpSections = [
         title: 'Where the analysis happens',
         tag: 'Architecture',
         content:
-          'On your computer. The checks are written in Rust and compiled to WebAssembly, and they run in a background thread in this browser, so typing never stutters. If WebAssembly cannot load for any reason, an identical set of checks written in JavaScript runs instead — the status pill in the editor\u2019s footer says which one you have. Either way, no sentence of yours is sent anywhere to be analysed.',
+          'On your computer. The checks are written in Rust and compiled to WebAssembly, and they run in a background thread in this browser, so typing never stutters. If WebAssembly cannot load for any reason, an identical set of checks written in JavaScript runs instead — the status pill in the editor\u2019s footer says which one you have. Either way, no sentence of yours is sent anywhere to be analysed. The one exception is the online reference check, and only if you turn it on: it sends a reference\u2019s DOI or title, never your sentences.',
+      },
+      {
+        id: 'references-online',
+        title: 'What is sent when you check references online',
+        tag: 'Privacy',
+        content:
+          'Nothing, until you turn it on: Settings \u2192 Checks & storage \u2192 Check references online is off by default. Once it is on, DocuMend reads your reference list in this browser and, for each entry, sends one of two things: its DOI if it has one, or else its title and the first author\u2019s surname. Never the rest of the entry and never the text of your document. The year is not sent at all; it is compared on your computer. It goes to CrossRef (api.crossref.org) first. If CrossRef does not know a DOI, the DOI goes to the DOI registry (doi.org) to see whether it exists at all; if CrossRef has no work with that title, the title goes to Semantic Scholar (api.semanticscholar.org). If this copy of DocuMend has a contact address set up, CrossRef is also sent that address, which is the project\u2019s, not yours, so CrossRef can get in touch about heavy use. Requests go straight from your browser to those services, not through DocuMend\u2019s server; they carry no cookies and do not say which page they came from, though like any web request they show your IP address. Answers are kept in this browser so each reference is looked up once, and turning the switch off deletes them. In the Review panel you then see a reference that cannot be found, a year, title or first author that differs from the published record (a wrong year is fixed with one click), a DOI that belongs to another work, and a missing DOI with a button that adds it. Books, reports, theses and web pages are often not listed, so \u201cnot found\u201d is a prompt to check, not proof the source is made up. Offline, or with the switch off, every other check works exactly as before.',
       },
     ],
   },
@@ -148,7 +155,7 @@ const helpSections = [
         title: 'What is stored, and where',
         tag: 'Privacy',
         content:
-          'The text of your documents is stored in this browser, in IndexedDB. When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. The text only leaves this browser in two ways, and both encrypt it on your device first: Sync across devices (Settings → Account), which keeps a copy on the server that the server cannot read, so the document opens on your other computers; and the Share page. Without sync, a document created on another computer appears in your list with its name but cannot be opened here.',
+          'The text of your documents is stored in this browser, in IndexedDB. When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. The text only leaves this browser in two ways, and both encrypt it on your device first: Sync across devices (Settings → Account), which keeps a copy on the server that the server cannot read, so the document opens on your other computers; and the Share page. If you turn on Check references online, a reference\u2019s DOI or title is also sent out to be looked up (see What is sent when you check references online). Without sync, a document created on another computer appears in your list with its name but cannot be opened here.',
       },
       {
         id: 'no-encryption-yet',
@@ -169,7 +176,7 @@ const helpSections = [
         title: 'Working without the internet',
         tag: 'Offline',
         content:
-          'Everything except signing in, sync and Share works offline: writing, importing, exporting, version history and every check. Changes to your document list, and documents waiting to sync, wait in a queue and go up the next time you are online.',
+          'Everything except signing in, sync, Share and the optional online reference check works offline: writing, importing, exporting, version history and every other check. Changes to your document list, and documents waiting to sync, wait in a queue and go up the next time you are online.',
       },
       {
         id: 'sharing',
@@ -224,13 +231,6 @@ const helpSections = [
     tone: 'blue',
     description: 'Things people ask about that this build does not do.',
     articles: [
-      {
-        id: 'citations-planned',
-        title: 'Looking references up online',
-        tag: 'Planned',
-        content:
-          'Checking each reference against CrossRef and Semantic Scholar, to confirm the source exists and fill in a missing year or DOI, is section S8 of the build plan. This build checks how your reference list is written (see Choosing a citation style), not whether the sources are real.',
-      },
       {
         id: 'sharing-planned',
         title: 'Sharing between accounts, and comments',

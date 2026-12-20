@@ -145,13 +145,19 @@ follows the dark-mode setting from `ThemeContext`.
 Working: accounts on the API in `api/` (email and password, Google, email
 link, password reset); the editor with import and export; all 26 writing
 checks, run on the device; version history; encrypted sync across devices;
-encrypted sharing by room code or file; plan limits; and offline use as an
-installable app. Documents, folders, versions and settings are stored in the
-browser (IndexedDB); the text only leaves it encrypted.
+encrypted sharing by room code or file; an optional online check of
+references (S8, below); plan limits; and offline use as an installable app.
+Documents, folders, versions and settings are stored in the browser
+(IndexedDB); the text only leaves it encrypted.
 
-Not built yet: checking references online (S8), encrypting documents inside
-the browser (S3), sharing between accounts and comments (S9), the Android app
-(S10) and payments. See [docs/remaining-work.md](docs/remaining-work.md).
+Not built yet: encrypting documents inside the browser (S3),
+sharing between accounts and comments (S9), the Android app (S10) and
+payments. See [docs/remaining-work.md](docs/remaining-work.md).
+
+References can be checked online (S8): with "Check references online" turned
+on in Settings (it is off by default), each entry's DOI, or its title and first
+author's surname, is looked up on CrossRef, then doi.org or Semantic Scholar.
+Nothing else is sent, and nothing goes through DocuMend's server.
 
 Project conventions, architecture notes and known open issues are kept in
 [CLAUDE.md](CLAUDE.md).

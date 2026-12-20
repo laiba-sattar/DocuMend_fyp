@@ -26,6 +26,13 @@ export const DEFAULTS = {
   privacyMode: false,
   /** Download and run the on-device NLI model for softer contradictions (S7). */
   nliEnabled: false,
+  /**
+   * Look each reference up online (S8): CrossRef, then doi.org or Semantic
+   * Scholar. The one switch that sends anything off the device for analysis,
+   * so it is off until the writer turns it on. See engine/referenceLookup.js
+   * for exactly what is sent.
+   */
+  referenceLookup: false,
 };
 
 export async function getPreference(key) {

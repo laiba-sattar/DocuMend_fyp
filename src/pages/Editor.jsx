@@ -137,6 +137,21 @@ const modeTabs = ['Home', 'Insert', 'Layout', 'References', 'Review', 'View', 'A
 const ISSUE_TONE = { high: 'coral', medium: 'amber', low: 'plum' };
 const ISSUE_ICON = { contradiction: AlertTriangle, redundancy: RotateCcw, structure: ListFilter, citation: Plus };
 
+/** S8 — the one line the review panel shows about the online reference check. */
+function referenceCheckLine({ state, summary }) {
+  if (state === 'error') return 'Online reference check unavailable: something went wrong. The other checks are unaffected.';
+  if (!summary) return 'Checking references online…';
+  if (!summary.entries) return 'Online reference check: no reference list yet';
+  if (state === 'offline') return 'Online reference check unavailable: you are offline';
+  if (state === 'busy') return `Online reference check unavailable right now: CrossRef did not answer. ${summary.checked} of ${summary.checkable} checked; it tries again after your next edit.`;
+  if (!summary.checkable) return 'Online reference check: no entry has a DOI or a title it can read';
+  if (state === 'checking' || state === 'waiting') return `Checking references online… ${summary.checked} of ${summary.checkable}`;
+  const parts = [`References checked online: ${summary.checked}`, `${summary.verified} ${summary.verified === 1 ? 'matches' : 'match'} the published record`];
+  if (summary.entries > summary.checkable) parts.push(`${summary.entries - summary.checkable} could not be read`);
+  if (summary.partial) parts.push('Semantic Scholar did not answer');
+  return parts.join(' · ');
+}
+
 /* ==========================================================================
    Pieces
    ========================================================================== */
@@ -1489,6 +1504,19 @@ function Editor() {
                               : engine.nliChecking
                                 ? 'Reading for meaning, not just words…'
                                 : 'Meaning check done'}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* S8 — the online reference check answers later still (it
+                          waits for typing to stop, then asks one reference at a
+                          time). Offline or unavailable, it says so here and every
+                          other check carries on as before. */}
+                      {engine.refCheck && (
+                        <div className="editor-scan-row editor-scan-nli">
+                          <span className="editor-scan-label">
+                            <span className="editor-scan-dot" />
+                            {referenceCheckLine(engine.refCheck)}
                           </span>
                         </div>
                       )}

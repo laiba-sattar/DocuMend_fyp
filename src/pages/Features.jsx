@@ -60,7 +60,7 @@ import './features.css';
 
 /**
  * The writing checks, grouped into the families a reader actually cares
- * about rather than one card per rule — `engine/checks.js` has 26 individual
+ * about rather than one card per rule — `engine/checks.js` has 29 individual
  * rules, and listing every one made this page read as the same few ideas
  * (spelling, structure, references…) repeated many times over. Settings
  * still lists every rule individually, where per-rule control belongs; this
@@ -188,7 +188,7 @@ const otherCapabilities = [
   {
     id: 'offline',
     title: 'Works with the internet off',
-    description: 'The editor and every check run on this computer. Only signing in, sync and Share need a connection.',
+    description: 'The editor and every check run on this computer. Only signing in, sync, Share and looking references up online need a connection.',
     group: 'Privacy',
     status: 'now',
     where: 'Everywhere',
@@ -250,10 +250,10 @@ const otherCapabilities = [
   {
     id: 'citations',
     title: 'Looking references up online',
-    description: 'Checking each reference against CrossRef and Semantic Scholar, to confirm it exists and fill in a missing year or DOI. The style checks are built; this part is not.',
-    group: 'Planned',
-    status: 'planned',
-    where: 'Section S8 of the build plan',
+    description: 'Checks each reference against CrossRef, then Semantic Scholar or the DOI registry: does the source exist, do its year, title and first author match the published record, and is a DOI missing. Off by default, because it sends a reference’s DOI or title (never your text) to those services; turned on from Settings.',
+    group: 'Writing checks',
+    status: 'now',
+    where: 'Settings → Checks',
     icon: BookOpen,
     tone: 'blue',
   },

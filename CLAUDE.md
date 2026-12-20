@@ -168,3 +168,8 @@ anything listed here is still live.
   `IssueHoverCard.jsx`), 2 `refs` (`Editor.jsx`) and 1 `purity`
   (`MyDocuments.jsx`). Bringing them down is one of the quality tasks in
   `docs/remaining-work.md`.
+- **S8 online reference check, low:** Semantic Scholar's keyless tier answers
+  most requests with 429, and that 429 has no CORS header, so title lookups
+  usually end at CrossRef ("Semantic Scholar did not answer" in the panel). A
+  key would have to sit behind a small route on our API, never in the
+  frontend. `VITE_CROSSREF_MAILTO` is empty until the team picks an address.

@@ -113,6 +113,41 @@ Structure checks (`engine/src/structure.rs`), which read the outline:
    "Abstract"). Repair: rename it, keeping any "3." numbering. The section
    still counts as present, so it is never also reported as missing.
 
-Planned next: citation checks (S8) and the on-device NLI model for softer
-contradictions (S7). The templates will move into Settings so a user can edit
-them.
+Planned next: the templates will move into Settings so a user can edit them.
+
+## Checking references online (S8)
+
+Separate from the checks above, JavaScript only, and off until the writer turns
+on "Check references online" in Settings (the `referenceLookup` preference).
+It is the one part of the engine that sends anything off the device: a
+reference's DOI, or its title and first author's surname, to CrossRef, then
+doi.org (DOIs) or Semantic Scholar (titles) when CrossRef has nothing.
+
+| Piece | Path |
+| --- | --- |
+| Reading entries, comparing with the record, making issues | `src/engine/referenceParse.js` |
+| The requests, their pacing, the cache | `src/engine/referenceLookup.js` |
+| Answers kept in the browser | `src/storage/referenceCache.js` (Dexie store `referenceCache`) |
+| Tests (no network) | `scripts/reference-lookup.test.mjs`, `npm run test:refs` |
+
+The page sends `{ type: 'enable-refcheck' }` or `{ type: 'disable-refcheck' }`
+when the setting changes. While it is on, after every `result` the worker
+answers:
+
+```js
+{
+  type: 'refcheck-result',
+  id: 7,                       // the analysis it belongs to; older ones are dropped
+  state: 'done',               // waiting | checking | done | offline | busy | error
+  issues: [...],               // the usual issue shape, kind 'citation'
+  summary: { entries, checkable, checked, verified, flagged, partial, unavailable },
+}
+```
+
+Straight after the `result` it answers from the cache alone; about four
+seconds after typing stops it asks about the rest, one reference at a time,
+answering again after each. The titles it can raise are "Reference not found
+online", "DOI not found", "DOI belongs to a different work", "Year / Title /
+First author differs from the published record" and "DOI missing"
+(`src/engine/checks.js` groups them as `reference-not-found`,
+`reference-differs` and `doi-missing`).
