@@ -33,6 +33,7 @@ import { BrandMark } from '../components/BrandMark';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import { navigate } from '../router';
+import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { listDocuments } from '../storage/documents';
 import { createVersion, deleteVersion, getVersionText, listVersions, restoreVersion } from '../storage/versions';
@@ -70,7 +71,7 @@ function toCard(version, older) {
     version: `v${version.number}`,
     title: version.label || (manual ? 'Named snapshot' : 'Auto-saved checkpoint'),
     type: manual ? 'Manual snapshot' : 'Auto-saved',
-    detail: version.note || (manual ? 'A snapshot you created' : 'Saved automatically while you were writing'),
+    detail: version.note || (manual ? 'A snapshot you created' : 'Automatic save'),
     author: 'You',
     date: when(version.createdAt),
     createdAt: version.createdAt,
@@ -88,7 +89,7 @@ function currentCard(doc, latest) {
     version: 'Now',
     title: 'Current version',
     type: 'Auto-saved',
-    detail: 'What the editor shows right now',
+    detail: 'Latest saved version',
     author: 'You',
     date: when(doc.updatedAt),
     createdAt: doc.updatedAt,
@@ -113,12 +114,12 @@ function docIdFromUrl() {
 
 // The local mark is gone; the logo comes from components/BrandMark.jsx.
 
-function VersionBadge({ type }) {
-  const isManual = type === "Manual snapshot";
+/** Marks the versions the writer saved by hand; automatic ones carry no badge. */
+function ManualBadge() {
   return (
-    <span className={`history-type-badge ${isManual ? "history-type-manual" : "history-type-auto"}`}>
-      {isManual ? <Star size={10} /> : <Sparkles size={10} />}
-      {isManual ? "Manual snapshot" : "Auto-saved"}
+    <span className="history-type-badge history-type-manual">
+      <Star size={10} />
+      Manual snapshot
     </span>
   );
 }
@@ -135,7 +136,7 @@ function VersionCard({ version, compareSelected, onCompare, onPreview, onRestore
             <strong>{version.version}</strong>
             <h3>{version.title}</h3>
             {version.current && <span className="history-current-badge">Current</span>}
-            <VersionBadge type={version.type} />
+            {version.type === "Manual snapshot" && <ManualBadge />}
           </div>
           <time dateTime={new Date(version.createdAt).toISOString()}>{version.date}</time>
         </div>
@@ -314,7 +315,7 @@ export default function VersionHistory() {
 
   // Workspace Chrome Shell States
   const [activeNav, setActiveNav] = useState('Version history');
-  const [privacyMode, setPrivacyMode] = useState(true);
+  const [privacyMode, setPrivacyMode] = usePreference('privacyMode');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
@@ -510,7 +511,7 @@ export default function VersionHistory() {
         onNavigate={selectNav}
         privacyMode={privacyMode}
         onPrivacyToggle={() => {
-          setPrivacyMode((prev) => !prev);
+          setPrivacyMode(!privacyMode);
           notify(`Privacy mode ${privacyMode ? 'paused' : 'enabled'}`);
         }}
         darkMode={darkMode}
@@ -525,7 +526,7 @@ export default function VersionHistory() {
         onClose={() => setMobileSidebar(false)}
         activeNav={activeNav}
         onNavigate={selectNav}
-        onPrivacyToggle={() => setPrivacyMode((prev) => !prev)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         onLogout={() => setModal('logout')}
       />
 
@@ -750,7 +751,7 @@ export default function VersionHistory() {
                 <div className="history-section-heading">
                   <div>
                     <span className="history-eyebrow">Document timeline</span>
-                    <h2>{selectedDocTitle} <small>{visibleVersions.length} moments shown</small></h2>
+                    <h2>{selectedDocTitle} <small>{visibleVersions.length} {visibleVersions.length === 1 ? 'moment' : 'moments'} shown</small></h2>
                   </div>
                   <button className="history-snapshot-button" type="button" onClick={() => setSnapshotOpen(true)}>
                     <Plus size={14} />
@@ -775,7 +776,7 @@ export default function VersionHistory() {
                     ))}
                     {storedVersions.length === 0 && doc && (
                       <p className="history-no-versions">
-                        No saved versions yet. DocuMend keeps one automatically every 10 minutes while you write, or you can create a snapshot now.
+                        No saved versions yet.
                       </p>
                     )}
                   </div>
