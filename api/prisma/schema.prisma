@@ -1,9 +1,10 @@
 // DocuMend's database.
 //
 // The rule that shapes this whole file: **no document text is ever stored
-// here.** The server knows a document exists, who owns it, its title and how
-// big it is — nothing of what it says. The text stays in the browser
-// (IndexedDB), and later syncs as an encrypted blob to object storage (S9).
+// here in a form the server can read.** The server knows a document exists, who
+// owns it, its title and how big it is — nothing of what it says. The text
+// stays in the browser (IndexedDB). What arrives here for encrypted sync
+// (DocumentBlob) and sharing (SharedDocument) is already sealed.
 
 generator client {
   provider = "prisma-client-js"
@@ -62,8 +63,8 @@ model UserVault {
   updatedAt         DateTime @updatedAt
 }
 
-/// One encrypted document body. The bytes live on disk (see routes/vault.js);
-/// this row only says where, which version, and the IV they were sealed with.
+/// One encrypted document body: the sealed bytes, which version they are, and
+/// the IV they were sealed with. The server has no key to open them.
 model DocumentBlob {
   docId     String   @id
   userId    String
@@ -71,6 +72,9 @@ model DocumentBlob {
   version   Int      @default(1)
   iv        String
   sizeBytes Int
+  /// Empty only for copies saved before 20 Dec 2026, which were files on the
+  /// API's own disk. routes/vault.js still reads those.
+  bytes     Bytes?
   updatedAt DateTime @updatedAt
 
   @@index([userId])
