@@ -4,21 +4,28 @@
  * Adds these attributes to every paragraph and heading (saved in the HTML):
  *   indent      0–8 steps of 0.5 inch     → data-indent + margin-left
  *   lineHeight  "1", "1.15", "1.5", "2"…  → line-height
- *   spacing     "none" = No Spacing style → data-spacing
+ *   spacing     "none" = No Spacing style, "wide" = more room → data-spacing
  *   styleName   "title" | "subtitle"      → data-style
  *   border      "bottom" | "top" | "box"  → data-border
  *
  * Commands:
  *   editor.commands.setBlockAttributes({ lineHeight: '1.5' })
  *   editor.commands.changeIndent(1)   // or -1
+ *   editor.commands.clearMarks()      // back to plain text
+ *   editor.commands.clearFormatting() // the same, and back to plain paragraphs
  *
- * Plus two text helpers used by the ribbon: changeCase() and sortBlocks().
+ * Plus the helpers used by the ribbon: changeCase(), sortBlocks() and
+ * toggleRhythm().
  */
 import { Extension } from '@tiptap/core';
 
 const BLOCK_TYPES = ['paragraph', 'heading'];
 const SEPARATOR = '\uE000'; // a private-use character that never appears in normal text
 const MAX_INDENT = 8;
+/** Marks that say what a piece of text is, not how it looks. Clearing the formatting leaves them. */
+const KEPT_MARKS = ['link', 'jump', 'insertion', 'deletion'];
+
+export const isFormatting = (markName) => !KEPT_MARKS.includes(markName);
 
 export const ParagraphFormat = Extension.create({
   name: 'paragraphFormat',
@@ -84,6 +91,26 @@ export const ParagraphFormat = Extension.create({
         });
         return changed;
       },
+      clearMarks: () => ({ state, tr, dispatch }) => {
+        if (!dispatch) return true;
+        const { from, to, empty } = state.selection;
+        if (empty) tr.setStoredMarks([]);
+        Object.values(state.schema.marks).filter((type) => isFormatting(type.name)).forEach((type) => tr.removeMark(from, to, type));
+        return true;
+      },
+      clearFormatting: () => ({ state, tr, commands }) => {
+        commands.clearMarks();
+        // clearNodes() makes new paragraphs; what other places point to has to come along.
+        const anchors = [];
+        eachBlock(state, ({ attrs: { anchor, bookmark } }, pos) => { if (anchor) anchors.push({ pos, anchor, bookmark }); });
+        const steps = tr.steps.length;
+        commands.clearNodes();
+        anchors.forEach(({ pos, anchor, bookmark }) => {
+          const $inside = tr.doc.resolve(tr.mapping.slice(steps).map(pos + 1));
+          if ($inside.depth) tr.setNodeMarkup($inside.before(), undefined, { ...$inside.parent.attrs, anchor, bookmark });
+        });
+        return true;
+      },
     };
   },
 });
@@ -122,6 +149,25 @@ export function changeCase(editor, mode) {
   if (!tr.docChanged) return true;
   editor.view.dispatch(tr);
   return true;
+}
+
+/**
+ * Gives the selected paragraphs, or the whole document when nothing is
+ * selected, one attribute; or takes it away when they all have it already.
+ * Returns { on, all }.
+ */
+export function toggleRhythm(editor, name, value) {
+  const { doc, selection, tr } = editor.state;
+  const all = selection.empty;
+  const blocks = [];
+  doc.nodesBetween(all ? 0 : selection.from, all ? doc.content.size : selection.to, (node, pos) => {
+    if (BLOCK_TYPES.includes(node.type.name)) blocks.push({ node, pos });
+    return node.type.name !== 'tableOfContents';
+  });
+  const on = blocks.some(({ node }) => node.attrs[name] !== value);
+  blocks.forEach(({ node, pos }) => tr.setNodeMarkup(pos, undefined, { ...node.attrs, [name]: on ? value : null }));
+  editor.view.dispatch(tr);
+  return { on, all };
 }
 
 /**

@@ -27,9 +27,11 @@ import {
   Bookmark,
   BookOpen,
   Check,
+  CheckCheck,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   Cloud,
   Copy,
   Download,
@@ -48,7 +50,7 @@ import {
   ListOrdered,
   LockKeyhole,
   Maximize2,
-  MessageSquare,
+  PanelTop,
   Pencil,
   PanelRightClose,
   PanelRightOpen,
@@ -63,11 +65,12 @@ import {
   ShieldCheck,
   Sparkles,
   Table2,
+  TableColumnsSplit,
+  TableRowsSplit,
   Trash2,
   TriangleAlert,
   Type,
   Undo2,
-  WandSparkles,
   X,
   ZoomIn,
   ZoomOut,
@@ -80,6 +83,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import { useAuth } from '../components/AuthContext';
 import { navigate } from '../router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -99,7 +103,7 @@ import {
 import { clockTime, countWords, pageLabel, pagesFor } from '../storage/format';
 import { createVersion, maybeAutoVersion } from '../storage/versions';
 import { createFolder, deleteFolder, listFolderOptions } from '../storage/folders';
-import { listRemote } from '../sync/metadata';
+import { listRemote, remoteListAsked } from '../sync/metadata';
 import { pullRemoteDocument } from '../sync/blobs';
 import { vaultStatus } from '../sync/vaultSetup';
 import { peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
@@ -107,14 +111,24 @@ import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { checkShare, getShare, holdOpen, isBehind, loadChange, shareMessage } from '../share/sharedDocs';
 import { buildExtensions } from '../editor/extensions';
-import { findRanges, replaceAll } from '../editor/highlights';
+import { findRanges, replaceAll, replaceMatch } from '../editor/highlights';
+import {
+  bookmarkAtCursor, goTo, hasContents, insertCrossReference, listPlaces, removeBookmark, removeContents, setBookmark, updateContents,
+} from '../editor/anchors';
+import { insertWords } from '../editor/insertWords';
+import { PICTURE_ACCEPT, PICTURE_WIDTHS, insertPicture, readPicture } from '../editor/images';
+import { toggleRhythm } from '../editor/paragraphFormat';
+import { changesAtSelection, listChanges, settleChanges } from '../editor/trackChanges';
 import { IMPORT_ACCEPT, IMPORT_EXTENSIONS, importFile } from '../editor/importers';
 import { exportDocx, exportTxt, printDocument } from '../editor/exporters';
 import FileDialog from '../editor/FileDialog';
 import CitationDialog from '../editor/CitationDialog';
+import InsertDialog from '../editor/InsertDialog';
+import PrivacyPanel from '../editor/PrivacyPanel';
 import IssueHoverCard, { useIssueHover } from '../editor/IssueHoverCard';
 import HomeRibbon from '../editor/HomeRibbon';
 import { useEngine } from '../engine/useEngine';
+import { buildTextMap } from '../engine/textmap';
 import { findReferenceRegion, formatEntryText, formatInText, listNameFor, nextIeeeNumber } from '../editor/citations';
 
 /* ==========================================================================
@@ -137,6 +151,9 @@ function docIdFromUrl() {
 }
 
 const modeTabs = ['Home', 'Insert', 'Layout', 'References', 'Review', 'View', 'AI Tools'];
+
+/** The words the writer has written: no list of contents, no text marked as deleted. */
+const wordsIn = (editor) => countWords(buildTextMap(editor.state.doc).text);
 
 /** How the engine's issues are shown in the review panel. */
 const ISSUE_TONE = { high: 'coral', medium: 'amber', low: 'plum' };
@@ -176,12 +193,29 @@ function ToolbarButton({ icon: Icon, label, onClick, active = false }) {
   );
 }
 
+/** A ribbon button with its name written out. */
+function ChoiceButton({ icon: Icon, label, title = label, onClick, active = false, disabled = false }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      disabled={disabled}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={onClick}
+      className={`editor-ribbon-choice ${active ? 'is-active' : ''}`}
+    >
+      {Icon && <Icon size={14} />} {label}
+    </button>
+  );
+}
+
 /* ==========================================================================
    The page
    ========================================================================== */
 function Editor() {
   // Global Shared Theme Context
   const { darkMode, toggleDarkMode } = useTheme();
+  const { user } = useAuth();
 
   // --- shell state ---
   const [activeNav, setActiveNav] = useState('Editor');
@@ -222,13 +256,13 @@ function Editor() {
   const [showFind, setShowFind] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [trackedChanges, setTrackedChanges] = useState(false);
-  const [_commentCount, setCommentCount] = useState(2);
   // ?review=1 opens the panel straight away (used by the development samples).
   const [showReviewPanel, setShowReviewPanel] = useState(
     () => new URLSearchParams(window.location.search).get('review') === '1',
   );
   const [focusMode, setFocusMode] = useState(false);
   const [pageLayout, setPageLayout] = useState('standard');
+  const [showGuides, setShowGuides] = useState(false);
   const [documentSearch, _setDocumentSearch] = useState('');
   const [showFileMenu, setShowFileMenu] = useState(false);
   const [showRecent, setShowRecent] = useState(false);
@@ -237,14 +271,16 @@ function Editor() {
   // The References tab's dialog: { mode: 'insert' | 'manage' } or null.
   const [citationDialog, setCitationDialog] = useState(null);
   const insertCitationAtRef = useRef(null); // the cursor position to insert into, captured when the dialog opens
+  // A dialog of the Insert or References tab: { kind, start } or null (see InsertDialog.jsx).
+  const [insertDialog, setInsertDialog] = useState(null);
   const folderOptions = useLiveQuery(listFolderOptions, []) ?? [];
   const [heatmapEnabled, _setHeatmapEnabled] = useState(true);
   const [_documentPanelExpanded, _setDocumentPanelExpanded] = useState(true);
-  const [findMatches, setFindMatches] = useState(0);
+  const [findMatches, setFindMatches] = useState({ count: 0, current: 0 });
   const [replaceText, setReplaceText] = useState('');
   const [importing, setImporting] = useState(false);
   // Set when `selectedId` names a document the account knows about but this
-  // device has not pulled yet: null | 'downloading' | 'locked' | 'none' | 'error'.
+  // device has not pulled yet: null | 'searching' | 'downloading' | 'locked' | 'none' | 'error'.
   // Also 'sealed' when the text is here but locked, and any other sentence is
   // shown as it is (a document another account locked, a damaged copy).
   const [remoteNotice, setRemoteNotice] = useState(null);
@@ -260,12 +296,15 @@ function Editor() {
   const heldRef = useRef(null); // tells the sharing code this document is on screen
   const declinedRef = useRef(null); // the document whose "Unlock" question was answered with "Not now"
   const findQueryRef = useRef('');
+  const findIndexRef = useRef(0); // which match is the current one
   const editorRef = useRef(null); // the Tiptap editor instance, for callbacks
   const onEditorUpdateRef = useRef(() => {});
   const issuesRef = useRef([]); // kept in sync with engine.issues below — see IssueHoverCard's doc comment for why
   const hover = useIssueHover(issuesRef);
   const fileInputRef = useRef(null);
   const folderInputRef = useRef(null);
+  const pictureInputRef = useRef(null);
+  const reviewPanelRef = useRef(null);
   const fileActionsRef = useRef({}); // the latest File-menu actions, for keyboard shortcuts
 
   const currentDocument = documents.find((doc) => doc.id === selectedId) ?? null;
@@ -286,7 +325,7 @@ function Editor() {
 
   // One Tiptap editor for the page; documents are swapped into it with setContent.
   const editorOptions = useMemo(() => ({
-    extensions: buildExtensions({ onHighlightHover: hover.handleHover }),
+    extensions: buildExtensions({ onHighlightHover: hover.handleHover, onPictureProblem: (message) => setToast(message) }),
     editable: false, // becomes editable once a document is loaded
     editorProps: {
       attributes: { class: 'editor-prose', 'aria-label': 'Document editor', spellcheck: 'true' },
@@ -314,32 +353,31 @@ function Editor() {
   // directly — see IssueHoverCard's doc comment for why.
   useEffect(() => { issuesRef.current = engine.allIssues; }, [engine.allIssues]);
 
-  // Which toolbar buttons should look pressed for the text under the cursor.
-  const _formats = useEditorState({
+  // What the cursor is in, for the tabs after Home (HomeRibbon has its own).
+  const at = useEditorState({
     editor,
     selector: ({ editor: e }) => {
       if (!e) return null;
-      let block = 'p';
-      if (e.isActive('heading', { level: 1 })) block = 'h1';
-      else if (e.isActive('heading', { level: 2 })) block = 'h2';
-      else if (e.isActive('heading', { level: 3 })) block = 'h3';
-      else if (e.isActive('blockquote')) block = 'blockquote';
+      const block = e.state.selection.$from.parent.attrs;
       return {
-        bold: e.isActive('bold'),
-        italic: e.isActive('italic'),
-        underline: e.isActive('underline'),
-        strike: e.isActive('strike'),
-        highlight: e.isActive('highlight'),
-        superscript: e.isActive('superscript'),
-        subscript: e.isActive('subscript'),
-        bulletList: e.isActive('bulletList'),
-        orderedList: e.isActive('orderedList'),
-        taskList: e.isActive('taskList'),
-        align: ['center', 'right', 'justify'].find((align) => e.isActive({ textAlign: align })) ?? 'left',
-        block,
+        table: e.isActive('table'),
+        picture: e.isActive('image') ? e.getAttributes('image').width : null,
+        quote: e.isActive('blockquote'),
+        link: e.isActive('link'),
+        bookmark: Boolean(block.bookmark),
+        roomy: block.spacing === 'wide',
+        readable: block.lineHeight === '1.5',
+        contents: hasContents(e.state.doc),
+        changes: activeTool === 'Review' ? listChanges(e.state.doc).length : 0,
       };
     },
   }) ?? {};
+
+  // A table or a picture brings its own tab, as long as the cursor is in it.
+  const extraTabs = [at.table && 'Table', at.picture && 'Picture'].filter(Boolean);
+  const shownTool = modeTabs.includes(activeTool) || extraTabs.includes(activeTool) ? activeTool : 'Insert';
+
+  useEffect(() => { editor?.commands.setTrackChanges(trackedChanges, user?.name ?? ''); }, [editor, trackedChanges, user?.name]);
 
   const announce = useCallback((message) => setToast(message), []);
 
@@ -361,7 +399,7 @@ function Editor() {
     if (!id || !instance || instance.isDestroyed || loadedIdRef.current !== id) return true;
     dirtyIdRef.current = null;
     const html = instance.getHTML();
-    const words = countWords(instance.getText());
+    const words = wordsIn(instance);
     writingRef.current += 1;
     try {
       const ask = options?.ask === true || declinedRef.current !== id;
@@ -404,13 +442,17 @@ function Editor() {
 
   useEffect(() => { if (selectedId && vaultKey) checkShare(selectedId); }, [selectedId, vaultKey]);
 
-  /** Paints find-bar matches on the page and updates the count. */
+  /** Paints find-bar matches on the page, the current one stronger. Returns the current one. */
   const refreshFind = useCallback((query = findQueryRef.current) => {
     const instance = editorRef.current;
-    if (!instance || instance.isDestroyed) return;
+    if (!instance || instance.isDestroyed) return null;
     const ranges = query ? findRanges(instance.state.doc, query) : [];
-    instance.commands.setHighlights('find', ranges);
-    setFindMatches(ranges.length);
+    const current = Math.min(findIndexRef.current, Math.max(0, ranges.length - 1));
+    findIndexRef.current = current;
+    instance.commands.setHighlights('find', ranges.map((range, index) => (
+      { ...range, className: `editor-find-match ${index === current ? 'is-current' : ''}` })));
+    setFindMatches({ count: ranges.length, current });
+    return ranges[current] ?? null;
   }, []);
 
   // Every edit: mark the document dirty, save it once the typing pauses, and keep find matches current.
@@ -459,7 +501,7 @@ function Editor() {
       dirtyIdRef.current = null;
       setIsSaved(true);
       setLastSavedAt(doc.updatedAt);
-      setWordCount(doc.wordCount ?? countWords(editor.getText()));
+      setWordCount(doc.wordCount ?? wordsIn(editor));
       refreshFind();
       window.history.replaceState({}, '', `/editor?doc=${doc.id}`);
     };
@@ -474,10 +516,19 @@ function Editor() {
       // Not on this device. Still wait for the account's document list before
       // deciding this is a bad link — it may simply not have arrived yet.
       if (remoteDocuments === undefined) return;
-      const remoteRow = remoteDocuments.find((row) => row.id === selectedId);
+      let remoteRow = remoteDocuments.find((row) => row.id === selectedId);
+      if (!remoteRow) {
+        // This browser's copy of that list can be empty or old.
+        showNotice('searching');
+        await remoteListAsked();
+        if (cancelled || editor.isDestroyed) return;
+        remoteRow = (await listRemote()).find((row) => row.id === selectedId);
+        if (cancelled || editor.isDestroyed) return;
+      }
       if (!remoteRow) {
         setRemoteNotice(null);
         setSelectedId(null); // deleted or a bad link: fall back to the latest document
+        setToast('That document was not found. It may have been deleted.');
         return;
       }
 
@@ -623,10 +674,7 @@ function Editor() {
 
   /** Runs a toolbar command on the selection (command names kept from the old editor). */
   const runCommand = (command, value) => {
-    if (!canEdit()) {
-      announce('Open or create a document first.');
-      return;
-    }
+    if (!ready()) return;
     if (command === 'copy') {
       const { from, to } = editor.state.selection;
       const text = editor.state.doc.textBetween(from, to, '\n');
@@ -645,7 +693,7 @@ function Editor() {
       case 'backColor': chain.toggleHighlight({ color: value }); break;
       case 'superscript': chain.toggleSuperscript(); break;
       case 'subscript': chain.toggleSubscript(); break;
-      case 'removeFormat': chain.unsetAllMarks().clearNodes(); break;
+      case 'removeFormat': chain.clearFormatting(); break;
       case 'foreColor': chain.setColor(value); break;
       case 'justifyLeft': chain.setTextAlign('left'); break;
       case 'justifyCenter': chain.setTextAlign('center'); break;
@@ -656,8 +704,9 @@ function Editor() {
       case 'insertTaskList': chain.toggleTaskList(); break;
       case 'indent': chain.sinkListItem(listItem); break;
       case 'outdent': chain.liftListItem(listItem); break;
-      case 'pageBreak': chain.setHorizontalRule(); break;
-      case 'insertTable': chain.insertTable({ rows: 2, cols: 2, withHeaderRow: true }); break;
+      // What is selected stays: the new part goes after it.
+      case 'pageBreak': chain.setTextSelection(editor.state.selection.to).setHorizontalRule(); break;
+      case 'insertTable': chain.setTextSelection(editor.state.selection.to).insertTable({ rows: 2, cols: 2, withHeaderRow: true }); break;
       case 'fontName': chain.setFontFamily(value); break;
       case 'fontSize': chain.setFontSize(FONT_SIZES[value] ?? value); break;
       case 'formatBlock':
@@ -671,21 +720,106 @@ function Editor() {
     chain.run();
   };
 
-  const insertHtml = (html, message) => {
-    if (!canEdit()) {
-      announce('Open or create a document first.');
-      return;
+  /** Is there a document to work on? Says why when there is none. */
+  function ready() {
+    if (canEdit()) return true;
+    announce(['locked', 'sealed'].includes(remoteNotice) ? 'This document is locked. Unlock it first.' : 'Open or create a document first.');
+    return false;
+  }
+
+  const insertTable = () => {
+    if (!ready()) return;
+    runCommand('insertTable');
+    setActiveTool('Table');
+  };
+
+  /** One step in the table the cursor is in: a Tiptap command, by name. */
+  const changeTable = (command) => {
+    if (ready()) editor.chain().focus()[command]().run();
+  };
+
+  const addPicture = async (files) => {
+    const file = files?.[0];
+    if (!file || !ready()) return;
+    const id = loadedIdRef.current;
+    try {
+      const src = await readPicture(file);
+      if (loadedIdRef.current !== id) return; // another document was opened meanwhile
+      if (insertPicture(editor, { src, alt: '' })) announce('Picture added. Click it to change its size or describe it.');
+    } catch (error) {
+      announce(error.message);
     }
-    editor.chain().focus().insertContent(html).run();
-    announce(message);
+  };
+
+  const changePicture = (attributes) => {
+    const { from } = editor.state.selection;
+    editor.chain().focus().updateAttributes('image', attributes).setNodeSelection(from).run();
+  };
+
+  /** More room between lines or paragraphs: for what is selected, or for the whole document. */
+  const changeRhythm = (name, value, what) => {
+    if (!ready()) return;
+    const { on, all } = toggleRhythm(editor, name, value);
+    announce(`${what} ${on ? 'set' : 'back to normal'} for ${all ? 'the whole document' : 'the selected text'}`);
+  };
+
+  const refreshContents = () => {
+    if (!ready()) return;
+    const { headings, added } = updateContents(editor);
+    if (!headings) announce('Give your sections headings first (Home → Styles). The list is made from them.');
+    else announce(added ? `Contents added, with ${headings} ${headings === 1 ? 'heading' : 'headings'}` : 'Contents and cross-references updated');
+  };
+
+  /** Accepts or rejects every change, or only the one at the cursor (or in the selection). */
+  const settle = (accept, all) => {
+    if (!ready()) return;
+    const done = accept ? 'accepted' : 'rejected';
+    const count = all ? settleChanges(editor, accept) : settleChanges(editor, accept, changesAtSelection(editor.state));
+    if (count) announce(`${count} ${count === 1 ? 'change' : 'changes'} ${done}`);
+    else announce(all ? 'There are no tracked changes.' : 'Put the cursor in a tracked change first.');
+  };
+
+  const openInsertDialog = (kind) => {
+    if (!ready()) return;
+    const { doc, selection } = editor.state;
+    const places = ['bookmark', 'reference'].includes(kind) ? listPlaces(doc) : [];
+    const start = {
+      link: () => ({ href: editor.getAttributes('link').href, needsText: selection.empty && !editor.isActive('link') }),
+      bookmark: () => ({ name: bookmarkAtCursor(editor), places: places.filter((place) => place.kind === 'bookmark') }),
+      reference: () => ({ places }),
+      mention: () => ({}),
+      picture: () => ({ alt: editor.getAttributes('image').alt }),
+    }[kind]();
+    setInsertDialog({ kind, start });
+  };
+
+  const submitInsertDialog = (values) => {
+    const { kind } = insertDialog;
+    setInsertDialog(null);
+    if (!canEdit()) return;
+    const after = editor.state.selection.to; // what is selected stays
+    if (kind === 'link') {
+      const chain = editor.chain().focus().extendMarkRange('link');
+      if (!values.href) chain.unsetLink().run();
+      else if (insertDialog.start.needsText) {
+        insertWords(editor, after, values.text || values.href.replace(/^mailto:/, ''), [{ type: 'link', attrs: { href: values.href } }]);
+      } else chain.setLink({ href: values.href }).run();
+    } else if (kind === 'bookmark') {
+      announce(setBookmark(editor, values.value) ? `Bookmark “${values.value}” set on this paragraph` : 'Put the cursor in a paragraph first.');
+      editor.commands.focus();
+    } else if (kind === 'reference') {
+      announce(insertCrossReference(editor, values.place) ? 'Cross-reference added' : 'Put the cursor in a line of text first.');
+    } else if (kind === 'mention') {
+      insertWords(editor, after, `@${values.value.replace(/^@/, '')}`);
+    } else if (kind === 'picture') {
+      changePicture({ alt: values.value });
+      announce('Description saved');
+    }
   };
 
   /** Opens the References dialog, remembering where the cursor was so a citation lands there. */
   const openCitationDialog = (mode) => {
-    if (!canEdit()) {
-      announce('Open or create a document first.');
-      return;
-    }
+    if (!ready()) return;
     insertCitationAtRef.current = editor.state.selection.to;
     setCitationDialog({ mode, region: findReferenceRegion(editor.state.doc) });
   };
@@ -714,7 +848,7 @@ function Editor() {
     const at = insertCitationAtRef.current ?? editor.state.doc.content.size;
     const paragraphNode = (text) => ({ type: 'paragraph', content: text ? [{ type: 'text', text }] : [] });
     const headingNode = (text) => ({ type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text }] });
-    const insertCiteText = (text) => editor.chain().focus().insertContentAt(at, { type: 'text', text: `${text} ` }).run();
+    const insertCiteText = (text) => insertWords(editor, at, text);
     const appendEntry = (entryText) => {
       const region = findReferenceRegion(editor.state.doc);
       if (region) {
@@ -745,32 +879,27 @@ function Editor() {
     setCitationDialog(null);
   };
 
-  /** Adds, changes or removes the link on the selected text. */
-  const insertLink = () => {
-    if (!canEdit()) {
-      announce('Open or create a document first.');
-      return;
-    }
-    const previous = editor.getAttributes('link').href;
-    const url = window.prompt('Link address (leave empty to remove the link)', previous || 'https://');
-    if (url === null) return;
-    const chain = editor.chain().focus().extendMarkRange('link');
-    if (!url.trim()) {
-      chain.unsetLink().run();
-      return;
-    }
-    if (editor.state.selection.empty && !previous) {
-      const safe = url.trim().replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      editor.chain().focus().insertContent(`<a href="${safe}">${safe}</a> `).run();
-    } else {
-      chain.setLink({ href: url.trim() }).run();
-    }
+  /** Brings the current find match into view. */
+  const showMatch = () => {
+    editor?.view.dom.querySelector('.editor-find-match.is-current')?.scrollIntoView({ block: 'center' });
   };
 
   const updateFind = (query) => {
     setFindQuery(query);
     findQueryRef.current = query;
-    refreshFind(query);
+    // Start at the cursor, not at the top of the document.
+    const from = editor && !editor.isDestroyed ? editor.state.selection.from : 0;
+    const next = query && editor ? findRanges(editor.state.doc, query).findIndex((range) => range.from >= from) : 0;
+    findIndexRef.current = Math.max(0, next);
+    if (refreshFind(query)) showMatch();
+  };
+
+  /** To the next match, or with -1 to the previous one. After the last comes the first. */
+  const stepFind = (step) => {
+    if (!findMatches.count) return;
+    findIndexRef.current = (findMatches.current + step + findMatches.count) % findMatches.count;
+    refreshFind();
+    showMatch();
   };
 
   const openFind = () => {
@@ -784,9 +913,23 @@ function Editor() {
   };
 
   const closeFind = () => {
+    const match = findQuery ? refreshFind() : null;
+    if (match && canEdit()) editor.chain().focus().setTextSelection(match).run(); // carry on where the search ended
     updateFind('');
     setReplaceText('');
     setShowFind(false);
+  };
+
+  const handleReplace = () => {
+    if (!canEdit() || !findQuery) return;
+    const match = refreshFind();
+    if (!match) return;
+    replaceMatch(editor, match, replaceText);
+    // The next one now has this one's number, unless the new text holds the search words too.
+    const at = findRanges(editor.state.doc, findQuery).findIndex((range) => range.from >= match.from + replaceText.length);
+    findIndexRef.current = Math.max(0, at);
+    refreshFind();
+    showMatch();
   };
 
   const handleReplaceAll = () => {
@@ -805,7 +948,7 @@ function Editor() {
     }
     try {
       if (format === 'docx') await exportDocx(currentTitle(), editor.getJSON());
-      else if (format === 'txt') exportTxt(currentTitle(), editor.getText({ blockSeparator: '\n\n' }));
+      else if (format === 'txt') exportTxt(currentTitle(), editor.getJSON());
       else printDocument(currentTitle(), editor.getHTML());
       logEvent('export', { docId: loadedIdRef.current, detail: format });
       if (format === 'pdf') announce('Choose "Save as PDF" in the print window');
@@ -815,11 +958,6 @@ function Editor() {
       console.error(error);
       announce('The export did not work. Try again, or export as .txt.');
     }
-  };
-
-  const addComment = () => {
-    setCommentCount((count) => count + 1);
-    announce('Comment added to the document');
   };
 
   /** Imports a .docx / .txt / .md file as a new document and opens it. */
@@ -1133,6 +1271,18 @@ function Editor() {
     setMobileSidebar(false);
   };
 
+  const changeZoom = (delta) => setZoom((value) => Math.min(200, Math.max(50, value + delta)));
+
+  /** Opens the review panel on a tab, and brings it into view where it sits below the page (phones). */
+  const openPanel = (tab) => {
+    setReviewTab(tab);
+    setShowReviewPanel(true);
+    window.setTimeout(() => {
+      const top = reviewPanelRef.current?.getBoundingClientRect().top ?? 0;
+      if (top > window.innerHeight * 0.7 || top < 0) reviewPanelRef.current.scrollIntoView({ block: 'start' });
+    }, 0);
+  };
+
   const issueCount = engine.counts.total;
 
   /**
@@ -1311,12 +1461,13 @@ function Editor() {
                     </div>
                   )}
                 </div>
-                {modeTabs.map((item) => (
+                {[...modeTabs, ...extraTabs].map((item) => (
                   <button
                     key={item}
                     type="button"
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => { setActiveTool(item); announce(`${item} tools selected`); }}
-                    className={`editor-mode-tab ${activeTool === item ? 'is-active' : ''}`}
+                    className={`editor-mode-tab ${shownTool === item ? 'is-active' : ''} ${extraTabs.includes(item) ? 'is-extra' : ''}`}
                   >
                     {item === 'AI Tools' ? <Sparkles size={13} /> : item === 'Review' ? <CheckCircle2 size={13} /> : null}{item}
                   </button>
@@ -1326,7 +1477,7 @@ function Editor() {
                 <button
                   type="button"
                   className={`editor-review-switch ${showReviewPanel ? 'is-on' : ''}`}
-                  onClick={() => setShowReviewPanel((value) => !value)}
+                  onClick={() => { if (showReviewPanel) setShowReviewPanel(false); else openPanel(reviewTab); }}
                   aria-pressed={showReviewPanel}
                   title={showReviewPanel ? 'Hide the review panel' : 'Show contradictions, gaps and other checks'}
                 >
@@ -1337,43 +1488,89 @@ function Editor() {
             </div>
 
             <input ref={fileInputRef} type="file" hidden accept={IMPORT_ACCEPT} onChange={(event) => { handleOpenFile(event.target.files); event.target.value = ''; }} />
+            <input ref={pictureInputRef} type="file" hidden accept={PICTURE_ACCEPT} onChange={(event) => { const picked = Array.from(event.target.files); event.target.value = ''; addPicture(picked); }} />
             <input ref={folderInputRef} type="file" hidden multiple webkitdirectory="" directory="" onChange={(event) => { const picked = Array.from(event.target.files); event.target.value = ''; handleOpenFolder(picked); }} />
 
             {/* The ribbon itself */}
-            <div className="editor-toolkit" aria-label={`${activeTool} ribbon`}>
-              {activeTool === 'Home' && (
+            <div className="editor-toolkit" aria-label={`${shownTool} ribbon`}>
+              {shownTool === 'Home' && (
                 <HomeRibbon editor={editor} canEdit={canEdit} announce={announce} onFind={openFind} onReplace={openReplace} />
               )}
 
-              {activeTool === 'Insert' && (
+              {shownTool === 'Insert' && (
                 <>
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Pages</span>
                     <div className="editor-tool-group">
                       <ToolbarButton icon={FilePlus2} label="Insert page break" onClick={() => runCommand('pageBreak')} />
-                      <ToolbarButton icon={Quote} label="Insert quote" onClick={() => insertHtml('<blockquote>Write the sentence you want your reader to remember.</blockquote>', 'Quote block inserted')} />
+                      <ToolbarButton icon={Quote} label="Turn this paragraph into a quote" onClick={() => runCommand('formatBlock', 'blockquote')} active={at.quote} />
                     </div>
                   </div>
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Media</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={ImagePlus} label="Add image (coming soon)" onClick={() => announce('Images are coming in a later update')} />
-                      <ToolbarButton icon={Link2} label="Insert or edit link" onClick={insertLink} />
-                      <ToolbarButton icon={Table2} label="Insert 2 by 2 table" onClick={() => runCommand('insertTable')} />
+                      <ToolbarButton icon={ImagePlus} label="Add a picture" onClick={() => { if (ready()) pictureInputRef.current?.click(); }} />
+                      <ToolbarButton icon={Link2} label="Insert or edit link" onClick={() => openInsertDialog('link')} active={at.link} />
+                      <ToolbarButton icon={Table2} label="Insert 2 by 2 table" onClick={insertTable} />
                     </div>
                   </div>
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Annotations</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={MessageSquare} label="Add comment" onClick={addComment} />
-                      <ToolbarButton icon={Bookmark} label="Add bookmark" onClick={() => announce('Bookmark added at cursor')} />
-                      <ToolbarButton icon={AtSign} label="Mention collaborator" onClick={() => insertHtml('<span class="editor-mention">@collaborator</span>&nbsp;', 'Mention inserted')} />
+                      <ToolbarButton icon={Bookmark} label="Bookmark" onClick={() => openInsertDialog('bookmark')} active={at.bookmark} />
+                      <ToolbarButton icon={AtSign} label="Mention a person" onClick={() => openInsertDialog('mention')} />
                     </div>
                   </div>
                 </>
               )}
 
-              {activeTool === 'Layout' && (
+              {shownTool === 'Table' && (
+                <>
+                  <div className="editor-ribbon-section">
+                    <span className="editor-ribbon-label">Rows</span>
+                    <div className="editor-tool-group">
+                      <ChoiceButton icon={TableRowsSplit} label="Add row" title="Add a row below this one" onClick={() => changeTable('addRowAfter')} />
+                      <ChoiceButton label="Delete row" onClick={() => changeTable('deleteRow')} />
+                      <ChoiceButton icon={PanelTop} label="Header row" title="Make the first row a header row, or a normal one" onClick={() => changeTable('toggleHeaderRow')} />
+                    </div>
+                  </div>
+                  <div className="editor-ribbon-section">
+                    <span className="editor-ribbon-label">Columns</span>
+                    <div className="editor-tool-group">
+                      <ChoiceButton icon={TableColumnsSplit} label="Add column" title="Add a column to the right of this one" onClick={() => changeTable('addColumnAfter')} />
+                      <ChoiceButton label="Delete column" onClick={() => changeTable('deleteColumn')} />
+                    </div>
+                  </div>
+                  <div className="editor-ribbon-section">
+                    <span className="editor-ribbon-label">Table</span>
+                    <div className="editor-tool-group">
+                      <ChoiceButton icon={Trash2} label="Delete table" onClick={() => changeTable('deleteTable')} />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {shownTool === 'Picture' && (
+                <>
+                  <div className="editor-ribbon-section">
+                    <span className="editor-ribbon-label">Width</span>
+                    <div className="editor-tool-group">
+                      {PICTURE_WIDTHS.map((width) => (
+                        <ChoiceButton key={width} label={`${width}%`} title={`${width}% of the page`} active={at.picture === width} onClick={() => changePicture({ width })} />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="editor-ribbon-section">
+                    <span className="editor-ribbon-label">Picture</span>
+                    <div className="editor-tool-group">
+                      <ChoiceButton icon={Pencil} label="Describe" title="What the picture shows, for people who cannot see it" onClick={() => openInsertDialog('picture')} />
+                      <ChoiceButton icon={Trash2} label="Remove" onClick={() => editor.chain().focus().deleteSelection().run()} />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {shownTool === 'Layout' && (
                 <>
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Page setup</span>
@@ -1385,15 +1582,15 @@ function Editor() {
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Document rhythm</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={Type} label="Increase paragraph spacing" onClick={() => insertHtml('<p><br></p>', 'Paragraph spacing increased')} />
-                      <ToolbarButton icon={AlignJustify} label="Set readable line spacing" onClick={() => announce('Readable line spacing enabled')} active />
-                      <ToolbarButton icon={ListFilter} label="Show layout guides" onClick={() => announce('Layout guides enabled')} />
+                      <ToolbarButton icon={Type} label="More space between paragraphs" onClick={() => changeRhythm('spacing', 'wide', 'More space between paragraphs')} active={at.roomy} />
+                      <ToolbarButton icon={AlignJustify} label="Readable line spacing (1.5)" onClick={() => changeRhythm('lineHeight', '1.5', '1.5 line spacing')} active={at.readable} />
+                      <ToolbarButton icon={ListFilter} label="Show layout guides" onClick={() => setShowGuides((value) => !value)} active={showGuides} />
                     </div>
                   </div>
                 </>
               )}
 
-              {activeTool === 'References' && (
+              {shownTool === 'References' && (
                 <>
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Citations</span>
@@ -1404,7 +1601,7 @@ function Editor() {
                         icon={BookOpen}
                         label="Bibliography"
                         onClick={() => {
-                          if (!canEdit()) { announce('Open or create a document first.'); return; }
+                          if (!ready()) return;
                           if (findReferenceRegion(editor.state.doc)) { openCitationDialog('manage'); return; }
                           editor.chain().focus().insertContentAt(editor.state.doc.content.size, [
                             { type: 'heading', attrs: { level: 1 }, content: [{ type: 'text', text: listNameFor(citationStyle || 'APA') }] },
@@ -1418,83 +1615,87 @@ function Editor() {
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Navigation</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={ListOrdered} label="Table of contents" onClick={() => announce('Table of contents refreshed')} />
-                      <ToolbarButton icon={FileCheck2} label="Cross-reference" onClick={() => announce('Cross-reference picker opened')} />
+                      <ToolbarButton icon={ListOrdered} label={at.contents ? 'Update the table of contents' : 'Table of contents'} onClick={refreshContents} />
+                      <ToolbarButton icon={FileCheck2} label="Cross-reference" onClick={() => openInsertDialog('reference')} />
+                      {at.contents && <ChoiceButton icon={X} label="Remove contents" onClick={() => { if (ready()) removeContents(editor); }} />}
                     </div>
                   </div>
                 </>
               )}
 
-              {activeTool === 'Review' && (
+              {shownTool === 'Review' && (
                 <>
                   <div className="editor-ribbon-section">
-                    <span className="editor-ribbon-label">Changes</span>
+                    <span className="editor-ribbon-label">Track changes</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={CheckCircle2} label="Track changes" onClick={() => { setTrackedChanges((value) => !value); announce(`Track changes ${trackedChanges ? 'off' : 'on'}`); }} active={trackedChanges} />
-                      <ToolbarButton icon={Check} label="Accept all changes" onClick={() => announce('All suggested changes accepted')} />
-                      <ToolbarButton icon={RotateCcw} label="Reject all changes" onClick={() => announce('All suggested changes rejected')} />
+                      <ChoiceButton
+                        icon={Pencil}
+                        label={trackedChanges ? 'Tracking is on' : 'Track changes'}
+                        title="Mark what you type and delete, until it is accepted or rejected"
+                        active={trackedChanges}
+                        onClick={() => {
+                          setTrackedChanges((value) => !value);
+                          announce(trackedChanges
+                            ? 'Track changes off. The changes marked so far stay.'
+                            : 'Track changes on. What you type and delete is marked; formatting is not.');
+                        }}
+                      />
                     </div>
                   </div>
                   <div className="editor-ribbon-section">
-                    <span className="editor-ribbon-label">Comments</span>
+                    <span className="editor-ribbon-label">{at.changes ? `${at.changes} ${at.changes === 1 ? 'change' : 'changes'}` : 'No changes'}</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={MessageSquare} label="New comment" onClick={addComment} />
-                      <ToolbarButton icon={ListFilter} label="Show comments" onClick={() => setReviewTab('Issues')} />
-                      <ToolbarButton icon={WandSparkles} label="Resolve with AI" onClick={() => announce('AI prepared a review summary')} />
+                      <ChoiceButton icon={Check} label="Accept" title="Accept the change at the cursor, or the ones you selected" disabled={!at.changes} onClick={() => settle(true, false)} />
+                      <ChoiceButton icon={X} label="Reject" title="Reject the change at the cursor, or the ones you selected" disabled={!at.changes} onClick={() => settle(false, false)} />
+                      <ChoiceButton icon={CheckCheck} label="Accept all" disabled={!at.changes} onClick={() => settle(true, true)} />
+                      <ChoiceButton icon={RotateCcw} label="Reject all" disabled={!at.changes} onClick={() => settle(false, true)} />
                     </div>
                   </div>
                 </>
               )}
 
-              {activeTool === 'View' && (
+              {shownTool === 'View' && (
                 <>
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Zoom</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={ZoomOut} label="Zoom out" onClick={() => setZoom((value) => Math.max(85, value - 5))} />
+                      <ToolbarButton icon={ZoomOut} label="Zoom out" onClick={() => changeZoom(-10)} />
                       <span className="editor-zoom-label">{zoom}%</span>
-                      <ToolbarButton icon={ZoomIn} label="Zoom in" onClick={() => setZoom((value) => Math.min(115, value + 5))} />
+                      <ToolbarButton icon={ZoomIn} label="Zoom in" onClick={() => changeZoom(10)} />
                     </div>
                   </div>
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Window</span>
                     <div className="editor-tool-group">
                       <ToolbarButton icon={Maximize2} label="Focus mode" onClick={() => setFocusMode((value) => !value)} active={focusMode} />
-                      <ToolbarButton icon={LayoutPanelTop} label="Toggle review panel" onClick={() => setShowReviewPanel((value) => !value)} active={showReviewPanel} />
+                      <ToolbarButton icon={LayoutPanelTop} label="Toggle review panel" onClick={() => { if (showReviewPanel) setShowReviewPanel(false); else openPanel(reviewTab); }} active={showReviewPanel} />
                     </div>
                   </div>
                 </>
               )}
 
-              {activeTool === 'AI Tools' && (
-                <>
-                  <div className="editor-ribbon-section">
-                    <span className="editor-ribbon-label">Writing assistant</span>
-                    <div className="editor-tool-group">
-                      <ToolbarButton icon={WandSparkles} label="Improve clarity" onClick={() => announce('Clarity suggestions ready')} />
-                      <ToolbarButton icon={Sparkles} label="Continue writing" onClick={() => insertHtml('<p class="editor-ai-suggestion">A clearer next step could begin here…</p>', 'Draft suggestion inserted')} />
-                      <ToolbarButton icon={CheckCircle2} label="Check tone" onClick={() => announce('Tone check: measured and academic')} />
-                    </div>
+              {shownTool === 'AI Tools' && (
+                <div className="editor-ribbon-section">
+                  <span className="editor-ribbon-label">Checks on this device</span>
+                  <div className="editor-tool-group">
+                    <ChoiceButton icon={ShieldCheck} label="Privacy scan" title="Find personal details in the text" onClick={() => openPanel('Privacy')} />
+                    <ChoiceButton icon={ListFilter} label="Structure gaps" title="Find missing and empty sections" onClick={() => openPanel('Structure')} />
+                    <ChoiceButton icon={Search} label="Contradictions" title="Find statements that do not agree" onClick={() => { openPanel('Issues'); engine.reanalyze(); }} />
                   </div>
-                  <div className="editor-ribbon-section">
-                    <span className="editor-ribbon-label">Document intelligence</span>
-                    <div className="editor-tool-group">
-                      <ToolbarButton icon={ShieldCheck} label="Run privacy scan" onClick={() => setReviewTab('Privacy')} />
-                      <ToolbarButton icon={ListFilter} label="Find structure gaps" onClick={() => setReviewTab('Structure')} />
-                      <ToolbarButton icon={Search} label="Find contradictions" onClick={() => { setReviewTab('Issues'); setShowReviewPanel(true); engine.reanalyze(); }} />
-                    </div>
-                  </div>
-                </>
+                </div>
               )}
             </div>
 
             {showFind && (
               <div className="editor-findbar">
                 <Search size={15} />
-                <input id="editor-find-input" autoFocus value={findQuery} onChange={(event) => updateFind(event.target.value)} placeholder="Find in document" aria-label="Find in document" onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); }} />
-                <span>{findQuery ? `${findMatches} ${findMatches === 1 ? 'match' : 'matches'}` : 'Type to search'}</span>
-                <input id="editor-replace-input" className="editor-replace-input" value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with…" aria-label="Replace with" onKeyDown={(event) => { if (event.key === 'Enter') handleReplaceAll(); }} />
-                <button type="button" className="editor-replace-button" onClick={handleReplaceAll} disabled={!findMatches}>Replace all</button>
+                <input id="editor-find-input" autoFocus value={findQuery} onChange={(event) => updateFind(event.target.value)} placeholder="Find in document" aria-label="Find in document" onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); if (event.key === 'Enter') { event.preventDefault(); stepFind(event.shiftKey ? -1 : 1); } }} />
+                <span role="status">{!findQuery ? 'Type to search' : findMatches.count ? `${findMatches.current + 1} of ${findMatches.count}` : 'No matches'}</span>
+                <button type="button" className="editor-find-step" onClick={() => stepFind(-1)} disabled={!findMatches.count} aria-label="Previous match" title="Previous match (Shift+Enter)"><ChevronUp size={14} /></button>
+                <button type="button" className="editor-find-step" onClick={() => stepFind(1)} disabled={!findMatches.count} aria-label="Next match" title="Next match (Enter)"><ChevronDown size={14} /></button>
+                <input id="editor-replace-input" className="editor-replace-input" value={replaceText} onChange={(event) => setReplaceText(event.target.value)} placeholder="Replace with…" aria-label="Replace with" onKeyDown={(event) => { if (event.key === 'Escape') closeFind(); if (event.key === 'Enter') handleReplace(); }} />
+                <button type="button" className="editor-replace-button" onClick={handleReplace} disabled={!findMatches.count}>Replace</button>
+                <button type="button" className="editor-replace-button" onClick={handleReplaceAll} disabled={!findMatches.count}>Replace all</button>
                 <button type="button" onClick={closeFind} aria-label="Close find bar"><X size={14} /></button>
               </div>
             )}
@@ -1519,6 +1720,7 @@ function Editor() {
                   )}
                   {remoteNotice ? (
                     <div className="editor-empty-note" role="status">
+                      {remoteNotice === 'searching' && <p>Looking for this document in your account…</p>}
                       {remoteNotice === 'downloading' && <p>Bringing this document over from your other device…</p>}
                       {remoteNotice === 'locked' && (
                         <>
@@ -1539,7 +1741,7 @@ function Editor() {
                           <button type="button" onClick={() => requestUnlock()}><LockKeyhole size={14} /> Unlock</button>
                         </>
                       )}
-                      {!['downloading', 'locked', 'none', 'error', 'sealed'].includes(remoteNotice) && <p>{remoteNotice}</p>}
+                      {!['searching', 'downloading', 'locked', 'none', 'error', 'sealed'].includes(remoteNotice) && <p>{remoteNotice}</p>}
                     </div>
                   ) : noDocuments && (
                     <div className="editor-empty-note" role="status">
@@ -1548,7 +1750,7 @@ function Editor() {
                     </div>
                   )}
                   <div
-                    className={`editor-paper ${pageLayout === 'wide' ? 'is-wide' : ''} ${heatmapEnabled ? '' : 'heatmap-muted'} ${currentDocument ? '' : 'is-disabled'}`}
+                    className={`editor-paper ${pageLayout === 'wide' ? 'is-wide' : ''} ${showGuides ? 'has-guides' : ''} ${heatmapEnabled ? '' : 'heatmap-muted'} ${currentDocument ? '' : 'is-disabled'}`}
                     style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', marginBottom: `${(zoom - 100) * 1.5}px` }}
                     onMouseDown={(event) => {
                       // Clicking the page margin puts the cursor at the end of the text.
@@ -1569,7 +1771,7 @@ function Editor() {
                   <button
                     type="button"
                     className={`editor-engine-pill engine-${engine.status} ${engine.analyzing ? 'is-busy' : ''}`}
-                    onClick={() => { setShowReviewPanel(true); setReviewTab('Issues'); }}
+                    onClick={() => openPanel('Issues')}
                     title={engine.status === 'ready' ? 'Open the review panel' : 'The analysis engine is starting'}
                   >
                     <span className="editor-engine-dot" />
@@ -1578,14 +1780,14 @@ function Editor() {
                   </button>
                   <span className="editor-statusbar-spacer" />
                   <div className="editor-zoom" aria-label="Zoom">
-                    <button type="button" onClick={() => setZoom((value) => Math.max(50, value - 10))} aria-label="Zoom out" title="Zoom out">−</button>
+                    <button type="button" onClick={() => changeZoom(-10)} aria-label="Zoom out" title="Zoom out">−</button>
                     <span>{zoom}%</span>
-                    <button type="button" onClick={() => setZoom((value) => Math.min(200, value + 10))} aria-label="Zoom in" title="Zoom in">+</button>
+                    <button type="button" onClick={() => changeZoom(10)} aria-label="Zoom in" title="Zoom in">+</button>
                   </div>
                 </div>
               </section>
 
-              <aside className="editor-review-panel" aria-label="Document review">
+              <aside ref={reviewPanelRef} className="editor-review-panel" aria-label="Document review">
                 <div className="editor-review-header">
                   <div className="editor-review-tabs">
                     {['Issues', 'Structure', 'Privacy', 'Stats'].map((tab) => (
@@ -1787,27 +1989,26 @@ function Editor() {
                 )}
 
                 {reviewTab === 'Privacy' && (
-                  <div className="editor-insight-panel privacy-insight">
-                    <div className="editor-privacy-icon"><LockKeyhole size={22} /></div>
-                    <p className="editor-insight-kicker">Privacy mode</p>
-                    <h3>Protected by default</h3>
-                    <p>Your document stays on this device while DocuMend checks structure and clarity locally.</p>
-                    <div className="editor-security-row"><span><Check size={13} /> Encrypted in this browser</span><strong>{vaultKey || currentRecord?.sealed ? 'On' : 'Off'}</strong></div>
-                    <div className="editor-security-row"><span><Check size={13} /> External sharing</span><strong>Off</strong></div>
-                  </div>
+                  <PrivacyPanel
+                    editor={editor}
+                    docId={selectedId}
+                    encrypted={Boolean(currentRecord?.sealed)}
+                    vaultOpen={Boolean(vaultKey)}
+                    sharedWith={sharedRow?.people.length ?? 0}
+                    referenceLookup={Boolean(engine.referenceLookup)}
+                  />
                 )}
 
                 {reviewTab === 'Stats' && (
                   <div className="editor-insight-panel">
                     <p className="editor-insight-kicker">Writing signals</p>
-                    <h3>Steady, focused progress</h3>
+                    <h3>{engine.stats?.sentences ? `${Math.round(wordCount / engine.stats.sentences)} words per sentence on average` : 'Nothing to count yet'}</h3>
                     <div className="editor-stat-grid">
                       <div><strong>{wordCount.toLocaleString()}</strong><span>Words</span></div>
                       <div><strong>{Math.max(1, Math.ceil(wordCount / 200))} min</strong><span>Read time</span></div>
                       <div><strong>{engine.stats?.headings ?? 0}</strong><span>Headings</span></div>
                       <div><strong>{issueCount}</strong><span>Open issues</span></div>
                     </div>
-                    <div className="editor-stat-bar"><span style={{ width: `${Math.max(4, 100 - Math.min(100, issueCount * 10))}%` }} /></div>
                     <p className="editor-stat-caption">
                       {engine.lastRunMs !== null
                         ? `Last check took ${engine.lastRunMs} ms on this device${engine.stats?.numbers ? ` · ${engine.stats.numbers} numbers read` : ''}.`
@@ -1843,6 +2044,18 @@ function Editor() {
           folders={folderOptions}
           onClose={() => setFileDialog(null)}
           onSubmit={submitFileDialog}
+        />
+      )}
+
+      {insertDialog && currentRecord && (
+        <InsertDialog
+          key={insertDialog.kind}
+          kind={insertDialog.kind}
+          start={insertDialog.start}
+          onClose={() => setInsertDialog(null)}
+          onSubmit={submitInsertDialog}
+          onGo={(place) => { setInsertDialog(null); editor.commands.focus(); goTo(editor, place.pos); }}
+          onRemove={(place) => { removeBookmark(editor, place.pos); openInsertDialog('bookmark'); }}
         />
       )}
 

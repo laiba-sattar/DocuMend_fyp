@@ -11,12 +11,31 @@
  *   toRange(map, 120, 130)      // → { from, to } for a highlight
  */
 
+/** A heading's text the way the map below writes it. */
+function liveText(heading) {
+  let text = '';
+  heading.forEach((node) => {
+    if (node.marks.some((mark) => mark.type.name === 'deletion')) return;
+    if (node.isText) text += node.text;
+    else if (node.type.name === 'hardBreak') text += ' ';
+  });
+  return text;
+}
+
 /** Plain text of the document, the map back to editor positions, and the headings. */
 export function buildTextMap(doc) {
   let text = '';
   const segments = []; // { start: index in text, from: position in the document, length }
   const outline = []; // { level, title, start, end } — the document's headings
   doc.descendants((node, pos) => {
+    // Not the writer's own text: the list of contents repeats the headings, and
+    // text that is marked as deleted (track changes) is on its way out.
+    if (node.type.name === 'tableOfContents') return false;
+    if (node.isInline && node.marks.some((mark) => mark.type.name === 'deletion')) return false;
+    if (node.type.name === 'hardBreak') { // or the last and first word of two lines become one
+      text += ' ';
+      return false;
+    }
     if (node.isText) {
       segments.push({ start: text.length, from: pos, length: node.text.length });
       text += node.text;
@@ -27,7 +46,7 @@ export function buildTextMap(doc) {
       // engine never joins the end of one paragraph to the start of the next.
       if (text.length > 0 && !text.endsWith('\n')) text += '\n';
       if (node.type.name === 'heading') {
-        const title = node.textContent;
+        const title = liveText(node);
         outline.push({
           level: node.attrs?.level ?? 1,
           title,

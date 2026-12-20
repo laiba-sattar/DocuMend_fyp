@@ -4,14 +4,16 @@
  *   .docx → built from the editor's JSON with the `docx` library (loaded on demand)
  *   .pdf  → the browser's print dialog with only the document on the page;
  *           choose "Save as PDF" as the printer
- *   .txt  → plain text
+ *   .txt  → plain text, with the bullets, numbers and ticks written out
  */
 import { downloadBlob, downloadText, sanitizeHtml } from '../storage/html';
+import { buildDocx } from './docxFile';
+import { toPlainText } from './plainText';
 
 const safeName = (title) => (title || 'Untitled document').trim();
 
-export function exportTxt(title, text) {
-  downloadText(`${safeName(title)}.txt`, text);
+export function exportTxt(title, json) {
+  downloadText(`${safeName(title)}.txt`, toPlainText(json));
 }
 
 /** Opens the print dialog for just the document (Save as PDF lives there). */
@@ -37,138 +39,37 @@ export function printDocument(title, html) {
   ul[data-type="taskList"] { list-style: none; padding-left: 0; }
   ul[data-type="taskList"] li { display: flex; gap: .5em; }
   mark { padding: 0 1px; }
+  pre { padding: .6em .8em; background: #f3f3f3; white-space: pre-wrap; }
+  pre, code { font-family: 'Courier New', monospace; font-size: 10.5pt; }
+  img { display: block; max-width: 100%; margin: .8em auto; break-inside: avoid; }
+  a { color: #0563c1; }
+  [data-toc] a, a[data-jump] { color: inherit; text-decoration: none; }
+  p[data-style="title"] { margin: 0 0 .3em; font-size: 26pt; line-height: 1.1; }
+  p[data-style="subtitle"] { margin: 0 0 1em; color: #555; font-size: 14pt; }
+  [data-spacing="none"] { margin-bottom: 0; }
+  [data-spacing="wide"] { margin-bottom: 1.6em; }
+  [data-border="bottom"] { padding-bottom: 3px; border-bottom: 1px solid; }
+  [data-border="top"] { padding-top: 3px; border-top: 1px solid; }
+  [data-border="box"] { padding: 4px 8px; border: 1px solid; }
+  ins[data-change] { color: #1a7f4b; text-decoration: underline; }
+  del[data-change] { color: #b3402a; text-decoration: line-through; }
 </style></head><body>${sanitizeHtml(html)}</body></html>`);
   page.close();
 
   const win = frame.contentWindow;
   const cleanup = () => window.setTimeout(() => frame.remove(), 500);
   win.addEventListener('afterprint', cleanup);
-  window.setTimeout(() => {
+  // A picture that is not ready yet would leave a hole on the page.
+  const ready = Promise.allSettled([...page.images].map((image) => image.decode()));
+  window.setTimeout(() => ready.then(() => {
     win.focus();
     win.print();
     window.setTimeout(cleanup, 60000); // in case afterprint never fires
-  }, 250);
+  }), 250);
 }
 
-/** Builds a Word file from Tiptap JSON (editor.getJSON()). */
+/** Builds a Word file from Tiptap JSON (editor.getJSON()) and saves it. */
 export async function exportDocx(title, json) {
-  const {
-    AlignmentType, Document, ExternalHyperlink, HeadingLevel, LevelFormat, Packer, PageBreak,
-    Paragraph, ShadingType, Table, TableCell, TableRow, TextRun, WidthType,
-  } = await import('docx');
-
-  const HEADINGS = { 1: HeadingLevel.HEADING_1, 2: HeadingLevel.HEADING_2, 3: HeadingLevel.HEADING_3 };
-  const ALIGN = {
-    left: AlignmentType.LEFT,
-    center: AlignmentType.CENTER,
-    right: AlignmentType.RIGHT,
-    justify: AlignmentType.JUSTIFIED,
-  };
-  const hex = (color) => (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color) ? color.slice(1) : undefined);
-  let orderedListCount = 0;
-
-  const runsOf = (node) => (node.content ?? []).flatMap((child) => {
-    if (child.type === 'hardBreak') return [new TextRun({ text: '', break: 1 })];
-    if (child.type !== 'text') return [];
-    const marks = Object.fromEntries((child.marks ?? []).map((mark) => [mark.type, mark.attrs ?? {}]));
-    const run = new TextRun({
-      text: child.text,
-      bold: Boolean(marks.bold),
-      italics: Boolean(marks.italic),
-      underline: marks.underline || marks.link ? {} : undefined,
-      strike: Boolean(marks.strike),
-      superScript: Boolean(marks.superscript),
-      subScript: Boolean(marks.subscript),
-      color: hex(marks.textStyle?.color) ?? (marks.link ? '0563C1' : undefined),
-      font: marks.textStyle?.fontFamily || undefined,
-      shading: marks.highlight
-        ? { type: ShadingType.CLEAR, color: 'auto', fill: hex(marks.highlight.color) ?? 'F4D995' }
-        : undefined,
-    });
-    return marks.link?.href ? [new ExternalHyperlink({ link: marks.link.href, children: [run] })] : [run];
-  });
-
-  const paragraph = (node, extra = {}) => new Paragraph({
-    children: runsOf(node),
-    alignment: ALIGN[node.attrs?.textAlign],
-    ...extra,
-  });
-
-  const list = (node, kind, level, instance) => (node.content ?? []).flatMap((item) => (
-    (item.content ?? []).flatMap((child) => {
-      if (child.type === 'bulletList') return list(child, 'bullet', level + 1, instance);
-      if (child.type === 'orderedList') return list(child, 'ordered', level + 1, instance);
-      if (child.type === 'taskList') return list(child, 'task', level + 1, instance);
-      if (child.type !== 'paragraph' && child.type !== 'heading') return blocks([child]);
-      const para = paragraph(child, kind === 'bullet'
-        ? { bullet: { level: Math.min(level, 3) } }
-        : kind === 'ordered'
-          ? { numbering: { reference: 'documend-numbers', level: Math.min(level, 3), instance } }
-          : { indent: { left: 360 * (level + 1) } });
-      if (kind === 'task') {
-        return [new Paragraph({
-          children: [new TextRun({ text: item.attrs?.checked ? '☑ ' : '☐ ' }), ...runsOf(child)],
-          indent: { left: 360 * (level + 1) },
-        })];
-      }
-      return [para];
-    })
-  ));
-
-  const blocks = (nodes) => nodes.flatMap((node) => {
-    switch (node.type) {
-      case 'paragraph':
-        return [paragraph(node)];
-      case 'heading':
-        return [paragraph(node, { heading: HEADINGS[node.attrs?.level] ?? HeadingLevel.HEADING_2 })];
-      case 'blockquote':
-        return (node.content ?? []).map((child) => paragraph(child, { indent: { left: 720 } }));
-      case 'bulletList':
-        return list(node, 'bullet', 0, 0);
-      case 'orderedList':
-        orderedListCount += 1;
-        return list(node, 'ordered', 0, orderedListCount); // each list restarts at 1
-      case 'taskList':
-        return list(node, 'task', 0, 0);
-      case 'horizontalRule':
-        return [new Paragraph({ children: [new PageBreak()] })];
-      case 'codeBlock':
-        return [new Paragraph({
-          children: [new TextRun({ text: (node.content ?? []).map((c) => c.text ?? '').join(''), font: 'Courier New' })],
-        })];
-      case 'table':
-        return [new Table({
-          width: { size: 100, type: WidthType.PERCENTAGE },
-          rows: (node.content ?? []).map((row) => new TableRow({
-            children: (row.content ?? []).map((cell) => {
-              const children = blocks(cell.content ?? []).filter((child) => child instanceof Paragraph);
-              return new TableCell({ children: children.length ? children : [new Paragraph('')] });
-            }),
-          })),
-        })];
-      default:
-        return node.content ? blocks(node.content) : [];
-    }
-  });
-
-  const children = blocks(json?.content ?? []);
-  const doc = new Document({
-    creator: 'DocuMend',
-    title: safeName(title),
-    numbering: {
-      config: [{
-        reference: 'documend-numbers',
-        levels: [0, 1, 2, 3].map((level) => ({
-          level,
-          format: LevelFormat.DECIMAL,
-          text: `%${level + 1}.`,
-          alignment: AlignmentType.START,
-          style: { paragraph: { indent: { left: 720 * (level + 1), hanging: 360 } } },
-        })),
-      }],
-    },
-    sections: [{ children: children.length ? children : [new Paragraph('')] }],
-  });
-
-  downloadBlob(`${safeName(title)}.docx`, await Packer.toBlob(doc));
+  const { Packer } = await import('docx');
+  downloadBlob(`${safeName(title)}.docx`, await Packer.toBlob(await buildDocx(title, json)));
 }

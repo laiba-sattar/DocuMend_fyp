@@ -54,7 +54,8 @@ import {
   Superscript,
   Underline,
 } from 'lucide-react';
-import { changeCase, sortBlocks } from './paragraphFormat';
+import { insertPicture, readPicture } from './images';
+import { changeCase, isFormatting, sortBlocks } from './paragraphFormat';
 import './home-ribbon.css';
 
 /* ==========================================================================
@@ -150,6 +151,18 @@ function editorDom(editor) {
     return null;
   }
 }
+
+/** The font and size the paragraph at the cursor has by itself (a heading is bigger than the text). */
+function blockLook(editor) {
+  const { $from } = editor.state.selection;
+  const dom = editorDom(editor);
+  const block = dom && $from.depth ? editor.view.nodeDOM($from.before()) : null;
+  if (!(block instanceof Element)) return { font: DEFAULT_FONT, size: DEFAULT_SIZE };
+  const { fontFamily, fontSize } = window.getComputedStyle(block);
+  return { font: firstFont(fontFamily), size: sizeInPoints(fontSize) };
+}
+
+const firstFont = (family) => family.split(',')[0].replace(/['"]/g, '').trim();
 
 /* ==========================================================================
    Building blocks
@@ -331,6 +344,7 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
     selector: ({ editor: e }) => {
       if (!e) return null;
       const textStyle = e.getAttributes('textStyle');
+      const look = blockLook(e);
       const block = e.state.selection.$from.parent;
       let style = 'normal';
       if (e.isActive('blockquote')) style = 'quote';
@@ -338,8 +352,8 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
       else if (block.attrs.styleName) style = block.attrs.styleName;
       else if (block.attrs.spacing === 'none') style = 'nospacing';
       return {
-        font: textStyle.fontFamily ? textStyle.fontFamily.split(',')[0].replace(/['"]/g, '').trim() : DEFAULT_FONT,
-        size: sizeInPoints(textStyle.fontSize),
+        font: textStyle.fontFamily ? firstFont(textStyle.fontFamily) : look.font,
+        size: textStyle.fontSize ? sizeInPoints(textStyle.fontSize) : look.size,
         color: textStyle.color ?? null,
         bold: e.isActive('bold'),
         italic: e.isActive('italic'),
@@ -364,7 +378,7 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
     if (!dom || !painter) return undefined;
     const apply = () => window.setTimeout(() => {
       if (editor.state.selection.empty) return;
-      const chain = editor.chain().focus().unsetAllMarks();
+      const chain = editor.chain().focus().clearMarks();
       painter.marks.forEach((mark) => chain.setMark(mark.type, mark.attrs));
       if (painter.align) chain.setTextAlign(painter.align);
       chain.run();
@@ -439,6 +453,13 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
             editor.chain().focus().insertContent(html).run();
             return;
           }
+          const picture = item.types.find((type) => type.startsWith('image/'));
+          if (picture && !item.types.includes('text/plain')) {
+            const file = new File([await item.getType(picture)], 'picture', { type: picture });
+            const src = await readPicture(file).catch((error) => { announce(error.message); return null; });
+            if (src) insertPicture(editor, { src, alt: '' });
+            return;
+          }
         }
       }
       const text = await navigator.clipboard.readText();
@@ -459,9 +480,14 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
   const startPainter = () => {
     if (!canEdit()) return;
     const { state: editorState } = editor;
-    const marks = (editorState.storedMarks ?? editorState.selection.$from.marks())
+    const { $from, from, to } = editorState.selection;
+    // With text selected, its own formatting: $from.marks() is that of the letter before it.
+    let first = null;
+    editorState.doc.nodesBetween(from, to, (node) => { if (node.isText) first ??= node; });
+    const marks = (first?.marks ?? editorState.storedMarks ?? $from.marks())
+      .filter((mark) => isFormatting(mark.type.name))
       .map((mark) => ({ type: mark.type.name, attrs: mark.attrs }));
-    setPainter({ marks, align: editorState.selection.$from.parent.attrs.textAlign ?? null });
+    setPainter({ marks, align: $from.parent.attrs.textAlign ?? null });
     announce('Now select the text to apply this formatting to (Esc to cancel)');
   };
 
@@ -580,7 +606,7 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
               />
             ))}
           </RibbonMenu>
-          <IconButton icon={RemoveFormatting} title="Clear all formatting" onClick={() => run((c) => c.unsetAllMarks().setBlockAttributes({ lineHeight: null, border: null, indent: 0, spacing: null, styleName: null }).setTextAlign('left'))} />
+          <IconButton icon={RemoveFormatting} title="Clear all formatting" onClick={() => run((c) => c.clearFormatting())} />
         </div>
         <div className="hr-row">
           <IconButton icon={Bold} title="Bold (Ctrl+B)" active={state.bold} onClick={() => run((c) => c.toggleBold())} />

@@ -18,7 +18,7 @@ import { db, newId } from '../storage/db';
 import { api } from '../api/client';
 import { encryptContent, decryptContent } from '../storage/vault';
 import { getVaultKey } from '../storage/vaultSession';
-import { countWords } from '../storage/format';
+import { wordsInHtml } from '../storage/html';
 import { copyFields, isForeign, openText, sealFields, textLength } from '../storage/textSeal.js';
 import { logEvent } from '../storage/auditLog';
 
@@ -41,7 +41,6 @@ function logTransfer(event, ids) {
 }
 
 const bytesOf = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-const htmlToText = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
 
 async function fingerprint(text) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -94,7 +93,7 @@ async function resolveConflict(id, key) {
     });
   }
   if (!same) {
-    await db.documents.update(id, { ...await sealFields(key, remoteHtml), wordCount: countWords(htmlToText(remoteHtml)) });
+    await db.documents.update(id, { ...await sealFields(key, remoteHtml), wordCount: wordsInHtml(remoteHtml) });
     await db.shares.update(id, { pending: Date.now() }); // if it is shared, the others need this text too
   }
   await db.blobMeta.put({ docId: id, version: remote.version, hash: await fingerprint(remoteHtml) });
@@ -155,7 +154,7 @@ export async function pullBlob(id) {
   if (!key) throw new Error('Unlock your vault first.');
   const remote = await api.getBlob(id);
   const html = await decryptContent(key, remote);
-  await db.documents.update(id, { ...await sealFields(key, html), wordCount: countWords(htmlToText(html)) });
+  await db.documents.update(id, { ...await sealFields(key, html), wordCount: wordsInHtml(html) });
   await db.blobMeta.put({ docId: id, version: remote.version, hash: await fingerprint(html) });
   return html;
 }

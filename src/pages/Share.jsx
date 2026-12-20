@@ -34,13 +34,12 @@ import { navigate } from '../router';
 import { createDocument, getDocument, listDocuments, updateDocument } from '../storage/documents';
 import { getOrCreateKeyPair, importPublicKeyBase64, rotateKeyPair } from '../storage/shareKeys';
 import { encryptForRecipient, decryptPackage } from '../storage/shareCrypto';
-import { countWords } from '../storage/format';
+import { wordsInHtml } from '../storage/html';
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { createHostSession, generateRoomCode, joinSession } from '../share/p2p';
 import './share.css';
 
-const htmlToText = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
 
 export default function Share() {
   // Global Shared Theme Context
@@ -324,7 +323,7 @@ export default function Share() {
       const created = await createDocument({ title: decrypted.title, source: 'imported' });
       await updateDocument(created.id, {
         content: decrypted.html,
-        wordCount: countWords(htmlToText(decrypted.html)),
+        wordCount: wordsInHtml(decrypted.html),
         format: 'DOCX',
       });
       logEvent('receive', { docId: created.id, detail: decrypted.source === 'p2p' ? 'room code' : 'encrypted file' });

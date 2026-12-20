@@ -5,6 +5,8 @@
  * load while we read it, unlike innerHTML on a live element.
  */
 
+import { countWords } from './format.js';
+
 function parse(html) {
   return new DOMParser().parseFromString(html || '', 'text/html');
 }
@@ -12,6 +14,7 @@ function parse(html) {
 /** The document's text as a list of paragraphs (headings, list items and quotes count too). */
 export function paragraphsOf(html) {
   const doc = parse(html);
+  doc.body.querySelectorAll('del[data-change]').forEach((node) => node.remove()); // marked as deleted by track changes
   const blocks = [...doc.body.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, blockquote, td')]
     .filter((node) => !node.querySelector('p, li, blockquote, td')) // skip wrappers, keep the innermost blocks
     .map((node) => node.textContent.replace(/\s+/g, ' ').trim())
@@ -19,6 +22,14 @@ export function paragraphsOf(html) {
   if (blocks.length) return blocks;
   const text = doc.body.textContent.replace(/\s+/g, ' ').trim();
   return text ? [text] : [];
+}
+
+/** The words the writer has written, counted the way the editor counts them. */
+export function wordsInHtml(html) {
+  const { body } = parse(html);
+  body.querySelectorAll('[data-toc], del[data-change]').forEach((node) => node.remove());
+  body.querySelectorAll('p, h1, h2, h3, h4, h5, h6, li, pre, td, th, br').forEach((node) => node.after(' '));
+  return countWords(body.textContent);
 }
 
 /* ---------------------------------------------------------------------------
@@ -30,15 +41,23 @@ export function paragraphsOf(html) {
    check that used to be here.
    ------------------------------------------------------------------------- */
 
-const TAGS = new Set(('p h1 h2 h3 h4 h5 h6 br hr strong b em i u s del strike sub sup mark span a '
+const TAGS = new Set(('p h1 h2 h3 h4 h5 h6 br hr strong b em i u s ins del strike sub sup mark span a img '
   + 'ul ol li blockquote pre code table colgroup col thead tbody tfoot tr th td div label input').split(' '));
 /** Removed together with what is inside them. Any other unknown tag only loses the tag. */
 const DROPPED = 'script, style, iframe, frame, object, embed, link, meta, base, template, noscript, svg, math, '
-  + 'form, button, select, textarea, img, picture, video, audio, canvas, title, xmp, plaintext, noembed, noframes';
+  + 'form, button, select, textarea, picture, video, audio, canvas, title, xmp, plaintext, noembed, noframes';
 const ATTRIBUTES = new Set(['data-type', 'data-checked', 'data-indent', 'data-spacing', 'data-style', 'data-border',
-  'data-color', 'start', 'type', 'checked', 'colspan', 'rowspan', 'colwidth']);
+  'data-color', 'data-anchor', 'data-bookmark', 'data-jump', 'data-toc', 'data-change', 'data-by', 'data-at',
+  'start', 'type', 'checked', 'colspan', 'rowspan', 'colwidth']);
 const STYLES = new Set(['color', 'background-color', 'font-family', 'font-size', 'line-height', 'text-align',
   'margin-left', 'min-width', 'width']);
+
+/**
+ * A picture that is part of the document itself. One that has to be fetched is
+ * refused: it would tell that server who opened the document. So is SVG, which
+ * can hold scripts.
+ */
+export const allowedPicture = (value) => /^data:image\/(png|jpeg|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(value ?? '');
 
 /** A web, mail or phone link, or one inside this site. Browsers skip control characters and spaces, so this does too. */
 export function allowedUrl(value) {
@@ -68,6 +87,10 @@ export function sanitizeHtml(html) {
   doc.body.querySelectorAll(DROPPED).forEach((node) => node.remove());
   doc.body.querySelectorAll('*').forEach((node) => {
     const tag = node.localName;
+    if (tag === 'img' && !allowedPicture(node.getAttribute('src'))) {
+      node.remove();
+      return;
+    }
     if (!TAGS.has(tag)) {
       node.replaceWith(...node.childNodes);
       return;
@@ -82,10 +105,15 @@ export function sanitizeHtml(html) {
       const keep = ATTRIBUTES.has(name)
         || (tag === 'a' && ((name === 'href' && allowedUrl(value)) || (name === 'target' && value === '_blank')
           || name === 'rel')) // its value is set below
+        || (tag === 'img' && ['src', 'alt', 'data-width'].includes(name))
         || (tag === 'code' && name === 'class' && /^language-[\w-]+$/.test(value));
       if (!keep) node.removeAttribute(name);
     });
-    if (tag === 'a') node.setAttribute('rel', 'noopener noreferrer nofollow');
+    if (tag === 'a') {
+      // A jump inside the document (data-jump) has no address, and the editor writes no rel for it.
+      if (node.hasAttribute('href')) node.setAttribute('rel', 'noopener noreferrer nofollow');
+      else node.removeAttribute('rel');
+    }
     if (tag === 'input') node.setAttribute('type', 'checkbox');
   });
   return doc.body.innerHTML;

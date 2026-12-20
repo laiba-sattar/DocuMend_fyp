@@ -1,13 +1,16 @@
 /**
  * importers.js — turns a file the user picks into editor HTML (PB-06).
  *
- *   .docx      → mammoth (keeps headings, lists, bold/italic, tables; images are skipped)
- *   .txt / .md → plain paragraphs
+ *   .docx → mammoth (keeps headings, lists, bold/italic, tables and pictures)
+ *   .md   → markdown.js
+ *   .txt  → plain paragraphs
  *
  * The libraries are loaded only when a file is imported, so they don't slow
  * down the first page load. Nothing leaves the device.
  */
-import { countWords } from '../storage/format';
+import { wordsInHtml } from '../storage/html';
+import { PICTURE_ACCEPT, readPicture } from './images';
+import { markdownToHtml } from './markdown';
 
 export const IMPORT_EXTENSIONS = /\.(docx|txt|md)$/i;
 export const IMPORT_ACCEPT = '.docx,.txt,.md';
@@ -28,17 +31,50 @@ export function textToHtml(text) {
     .join('');
 }
 
-function htmlToText(html) {
-  return new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
-}
-
 async function docxToHtml(file) {
   const mammoth = (await import('mammoth')).default;
+  /** Made smaller like any other picture. One the browser cannot show (Word's own EMF, WMF) is left out. */
+  const picture = async (image) => {
+    if (!PICTURE_ACCEPT.split(',').includes(image.contentType)) return { src: '' };
+    try {
+      const bytes = await image.readAsArrayBuffer();
+      return { src: await readPicture(new File([bytes], 'picture', { type: image.contentType })) };
+    } catch {
+      return { src: '' };
+    }
+  };
   const result = await mammoth.convertToHtml(
     { arrayBuffer: await file.arrayBuffer() },
-    { convertImage: mammoth.images.imgElement(() => Promise.resolve({ src: '' })) }, // skip images for now
+    {
+      convertImage: mammoth.images.imgElement(picture),
+      styleMap: ["p[style-name='Title'] => p.title:fresh", "p[style-name='Subtitle'] => p.subtitle:fresh"],
+    },
   );
-  return result.value.replace(/<img[^>]*>/g, '');
+  const page = new DOMParser().parseFromString(result.value, 'text/html').body;
+  page.querySelectorAll('p.title, p.subtitle').forEach((node) => {
+    node.setAttribute('data-style', node.className);
+    node.removeAttribute('class');
+  });
+  // Word puts a picture inside a paragraph; in the editor it stands on its own.
+  [...page.querySelectorAll('img')].reverse().forEach((image) => { // last first, so two in a row keep their order
+    const around = image.closest('p, h1, h2, h3, h4, h5, h6');
+    if (!image.getAttribute('src')) image.remove();
+    else if (around) around.after(image);
+    if (around && !around.childNodes.length) around.remove();
+  });
+  // Word's own bookmarks: keep the ones something jumps to, as our cross-references.
+  page.querySelectorAll('a[href^="#"]').forEach((jump) => {
+    const id = jump.getAttribute('href').slice(1);
+    const block = page.querySelector(`a[id="${CSS.escape(id)}"]`)?.closest('p, h1, h2, h3');
+    if (!block) {
+      jump.replaceWith(...jump.childNodes);
+      return;
+    }
+    if (!block.hasAttribute('data-anchor')) block.setAttribute('data-anchor', id);
+    jump.removeAttribute('href');
+    jump.setAttribute('data-jump', block.getAttribute('data-anchor'));
+  });
+  return page.innerHTML;
 }
 
 /**
@@ -57,6 +93,7 @@ export async function importFile(file) {
   let html;
   try {
     if (extension === 'docx') html = await docxToHtml(file);
+    else if (extension === 'md') html = markdownToHtml(await file.text());
     else html = textToHtml(await file.text());
   } catch (error) {
     console.error(error);
@@ -68,14 +105,15 @@ export async function importFile(file) {
     throw new Error(`“${file.name}” could not be read: ${error?.message ?? 'unknown error'}`);
   }
 
-  if (!htmlToText(html).trim()) {
+  const wordCount = wordsInHtml(html);
+  if (!wordCount && !html.includes('<img')) {
     throw new Error('That file has no text to import.');
   }
 
   return {
     title: file.name.replace(/\.[^/.]+$/, '') || 'Imported document',
     html,
-    wordCount: countWords(htmlToText(html)),
+    wordCount,
     format: extension.toUpperCase(),
   };
 }
