@@ -15,6 +15,7 @@ import { ThemeProvider } from './components/ThemeContext'; // <-- Global theme p
 import { AuthProvider } from './components/AuthContext';    // <-- Who is signed in (S5)
 import { RequireAccount } from './components/RequireAccount';
 import PwaStatus from './components/PwaStatus';                // <-- Offline / new-version notes
+import UnlockDialog from './components/UnlockDialog';          // <-- Sync password, when text is locked (S3)
 
 // Page Components
 import Dashboard from './pages/Dashboard';
@@ -97,6 +98,7 @@ function App() {
       <ThemeProvider>
         <AuthProvider>
           <Router />
+          <UnlockDialog />
           <PwaStatus />
         </AuthProvider>
       </ThemeProvider>

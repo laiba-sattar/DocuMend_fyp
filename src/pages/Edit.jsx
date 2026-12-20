@@ -33,6 +33,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { listDocuments } from '../storage/documents';
 import { formatModified, pagesFor } from '../storage/format';
 import { formatBytes } from '../storage/quota';
+import { textLength } from '../storage/textSeal';
 
 const ICON_BY_TYPE = {
   Thesis: BookOpen,
@@ -86,7 +87,7 @@ function toCard(doc) {
       ? `${words.toLocaleString()} words · checked ${formatModified(doc.issuesCheckedAt)}`
       : `${words.toLocaleString()} words · open it to run the checks`,
     icon: ICON_BY_TYPE[doc.type] ?? FileText,
-    size: formatBytes(new Blob([doc.content ?? '']).size),
+    size: formatBytes(textLength(doc) * 2), // JS strings are UTF-16, as on the Storage page
     tone: TONE_BY_TINT[doc.tint] ?? 'mint',
   };
 }

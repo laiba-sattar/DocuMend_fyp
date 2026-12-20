@@ -1,15 +1,18 @@
 /**
  * documents.js — every read and write of a document goes through here.
  *
- * Pages never touch db.documents directly. Keeping all writes in one file
- * means the encryption layer (section S3) can be added here later without
- * changing any page.
+ * Pages never touch db.documents directly. Text is encrypted on the way in and
+ * decrypted on the way out (atRest.js), so a page only ever sees plain text
+ * from getDocument. The lists hand out records as stored: use textLength() for
+ * a size, never `content`, which is empty once a document is encrypted.
  */
 import { db, newId } from './db';
 import { requestPersistentStorage } from './quota';
 import { queueDelete, queueUpsert } from '../sync/metadata';
 import { queueBlobDelete, queueBlobUpload } from '../sync/blobs';
 import { assertCanCreateDocument } from '../plans/limits';
+import { ensureUnlocked, fieldsFor, openRecord } from './atRest';
+import { getVaultKey } from './vaultSession';
 
 /** The Create document screen asks for a type; My documents filters by category. */
 const CATEGORY_BY_TYPE = {
@@ -48,6 +51,9 @@ export async function createDocument({
   // The plan's document limit is real, and this is where it is real. Throws a
   // message meant to be shown to the reader (see plans/limits.js).
   await assertCanCreateDocument();
+  // Asked now rather than at the first save, so an import cannot leave an
+  // empty document behind when the reader decides not to unlock.
+  await ensureUnlocked();
 
   const now = Date.now();
   const doc = {
@@ -73,17 +79,54 @@ export async function createDocument({
   return doc;
 }
 
-export function getDocument(id) {
-  return db.documents.get(id);
+/**
+ * One document with its text. When the text is locked this asks for the sync
+ * password, and throws `vault_locked` if it is not given.
+ */
+export async function getDocument(id) {
+  return openRecord(await db.documents.get(id));
 }
 
-/** Newest first. */
+/** Is this document here? Needs no password. */
+export async function hasDocument(id) {
+  return Boolean(await db.documents.get(id));
+}
+
+/** Newest first, without opening any text. */
 export function listDocuments() {
   return db.documents.orderBy('updatedAt').reverse().toArray();
 }
 
-export async function updateDocument(id, changes) {
-  const result = await db.documents.update(id, { ...changes, updatedAt: Date.now() });
+/**
+ * Text saves of one document run one after the other. Encrypting takes a
+ * moment and not always the same moment, so without this an older save could
+ * finish after a newer one and win.
+ */
+const saving = new Map();
+function inOrder(id, save) {
+  const mine = (saving.get(id) ?? Promise.resolve()).then(save, save);
+  saving.set(id, mine);
+  const done = () => { if (saving.get(id) === mine) saving.delete(id); };
+  mine.then(done, done);
+  return mine;
+}
+
+/** Saves changes. `ask: false` fails with `vault_locked` instead of asking for the password. */
+export async function updateDocument(id, changes, { ask = true } = {}) {
+  const updatedAt = Date.now();
+  const { content, ...rest } = changes;
+  let result;
+  if ('content' in changes) {
+    // Taken before anything is awaited: signing out saves the open document
+    // and forgets the key in the same breath.
+    const key = getVaultKey();
+    result = await inOrder(id, async () => {
+      const fields = await fieldsFor(content ?? '', await db.documents.get(id), { key, ask });
+      return db.documents.update(id, { ...rest, ...fields, updatedAt });
+    });
+  } else {
+    result = await db.documents.update(id, { ...rest, updatedAt });
+  }
   // Autosave calls this every few seconds. queueUpsert only leaves one row per
   // document, and the queue is drained on a debounce, so a long writing
   // session is still one small request every couple of seconds at most.
@@ -198,7 +241,7 @@ export async function setDocumentStatus(id, status) {
  * slot like anything else.
  */
 export async function duplicateDocument(id) {
-  const original = await db.documents.get(id);
+  const original = await getDocument(id);
   if (!original) throw new Error('That document is no longer here.');
 
   const title = await nextCopyTitle(original.title);

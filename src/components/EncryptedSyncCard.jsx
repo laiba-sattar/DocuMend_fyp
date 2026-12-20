@@ -5,7 +5,9 @@ import { getVaultKey, subscribeVaultKey } from '../storage/vaultSession';
 
 /**
  * Settings → Account: turns encrypted sync on, unlocks it on this device, and
- * locks it again. The recovery code is shown exactly once, at setup.
+ * locks it again. The same password encrypts the documents inside this
+ * browser (storage/atRest.js). The recovery code is shown exactly once, at
+ * setup.
  */
 export default function EncryptedSyncCard() {
   const [status, setStatus] = useState('checking');
@@ -58,16 +60,9 @@ export default function EncryptedSyncCard() {
   const handleUnlock = (event) => {
     event.preventDefault();
     run(async () => {
-      try {
-        await unlockSync(secret, { recovery: useRecovery });
-        setSecret('');
-        setStatus('unlocked');
-      } catch (error) {
-        if (useRecovery && error?.message?.includes('right format')) throw error;
-        throw new Error(useRecovery
-          ? "That backup code didn't work."
-          : "That password didn't work.");
-      }
+      await unlockSync(secret, { recovery: useRecovery });
+      setSecret('');
+      setStatus('unlocked');
     });
   };
 
@@ -85,9 +80,10 @@ export default function EncryptedSyncCard() {
             <h4>Sync across devices</h4>
             <p>
               Open your documents on your other devices. Your text is locked with a password only
-              you know before it ever leaves this one — nobody else, including us, can read it.
-              That also means if you lose both your password and your backup code, it's gone for
-              good.
+              you know, both before it leaves this device and in the copy kept in this browser —
+              nobody else, including us, can read it. You type it once each time you open
+              DocuMend. If you lose both the password and your backup code, your documents are
+              gone for good, here as well.
             </p>
           </div>
         </div>
@@ -150,7 +146,7 @@ export default function EncryptedSyncCard() {
 
       {!recoveryCode && status === 'locked' && (
         <form className="set-v2-form" onSubmit={handleUnlock}>
-          <p className="set-v2-field-note">Sync is already set up for your account — unlock it on this device to use it here too.</p>
+          <p className="set-v2-field-note">Your documents are locked. Enter your sync password to open them on this device.</p>
           <div className="set-v2-input-field set-v2-mt-20">
             <label htmlFor="vault-secret">{useRecovery ? 'Backup code' : 'Sync password'}</label>
             <div className="set-v2-input-shell">
@@ -176,7 +172,7 @@ export default function EncryptedSyncCard() {
 
       {!recoveryCode && status === 'unlocked' && (
         <div className="set-v2-form">
-          <p className="set-v2-field-note">Sync is on for this device.</p>
+          <p className="set-v2-field-note">Sync is on, and the documents in this browser are encrypted. Locking asks for the password again before any of them opens.</p>
           <div className="set-v2-mt-20">
             <button
               type="button"

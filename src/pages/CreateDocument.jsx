@@ -44,6 +44,7 @@ import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { DOCUMENT_TYPES, createDocument as saveNewDocument } from '../storage/documents';
+import { messageFor } from '../storage/atRest';
 import { listFolderOptions, ROOT_FOLDER } from '../storage/folders';
 
 const MAX_NAME = 64;
@@ -154,9 +155,7 @@ export default function CreateDocument() {
     } catch (error) {
       console.error(error);
       // A plan limit is a decision, not a failure — say which one it was.
-      announce(error?.code === 'plan_limit'
-        ? error.message
-        : 'The document could not be saved. Check that your browser allows site storage, then try again.');
+      announce(messageFor(error, 'The document could not be saved. Check that your browser allows site storage, then try again.'));
       setSaving(false);
     }
   };

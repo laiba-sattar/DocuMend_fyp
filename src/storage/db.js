@@ -97,6 +97,30 @@ db.version(5).stores({
   referenceCache: 'key, checkedAt',
 });
 
+/**
+ * Version 6 (section S3) — text encrypted inside the browser.
+ *   vaults    this browser's copy of each account's locked key. A row means
+ *             that account's text is sealed here (storage/atRest.js)
+ *   auditLog  append-only activity log, each entry hashing the one before it
+ *             (storage/auditLog.js)
+ * There is no upgrade step: sealing the text needs the sync password, so it
+ * happens after the vault is unlocked, one record at a time.
+ */
+db.version(6).stores({
+  documents: 'id, folderId, category, updatedAt',
+  folders: 'id, parentId, name',
+  versions: 'id, docId, createdAt',
+  settings: 'key',
+  syncQueue: 'id, queuedAt',
+  remoteDocs: 'id, deviceUpdatedAt',
+  shareKeys: 'docId',
+  blobQueue: 'id, queuedAt',
+  blobMeta: 'docId',
+  referenceCache: 'key, checkedAt',
+  vaults: 'userId',
+  auditLog: '++seq',
+});
+
 /** An id that also works on http:// LAN addresses, where crypto.randomUUID is missing. */
 export function newId() {
   if (window.crypto?.randomUUID) return window.crypto.randomUUID();

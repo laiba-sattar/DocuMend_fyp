@@ -101,7 +101,9 @@ import { createFolder, deleteFolder, listFolderOptions } from '../storage/folder
 import { listRemote } from '../sync/metadata';
 import { pullRemoteDocument } from '../sync/blobs';
 import { vaultStatus } from '../sync/vaultSetup';
-import { getVaultKey, subscribeVaultKey } from '../storage/vaultSession';
+import { getVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
+import { messageFor } from '../storage/atRest';
+import { logEvent } from '../storage/auditLog';
 import { buildExtensions } from '../editor/extensions';
 import { findRanges, replaceAll } from '../editor/highlights';
 import { IMPORT_ACCEPT, IMPORT_EXTENSIONS, importFile } from '../editor/importers';
@@ -240,10 +242,13 @@ function Editor() {
   const [importing, setImporting] = useState(false);
   // Set when `selectedId` names a document the account knows about but this
   // device has not pulled yet: null | 'downloading' | 'locked' | 'none' | 'error'.
+  // Also 'sealed' when the text is here but locked, and any other sentence is
+  // shown as it is (a document another account locked, a damaged copy).
   const [remoteNotice, setRemoteNotice] = useState(null);
 
   const loadedIdRef = useRef(null); // the document currently shown in the editor
   const dirtyIdRef = useRef(null); // set when that document has changes not yet written
+  const declinedRef = useRef(null); // the document whose "Unlock" question was answered with "Not now"
   const findQueryRef = useRef('');
   const editorRef = useRef(null); // the Tiptap editor instance, for callbacks
   const onEditorUpdateRef = useRef(() => {});
@@ -334,24 +339,38 @@ function Editor() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  /** Writes whatever was typed since the last save. Safe to call at any time. */
-  const saveNow = useCallback(async () => {
+  /**
+   * Writes whatever was typed since the last save. Safe to call at any time.
+   * Answers whether everything typed is now stored. If another tab locked the
+   * text, the timer asks for the password once; after "Not now" only an
+   * explicit save (`ask: true`) asks again.
+   */
+  const saveNow = useCallback(async (options) => {
     const id = dirtyIdRef.current;
     const instance = editorRef.current;
-    if (!id || !instance || instance.isDestroyed || loadedIdRef.current !== id) return;
+    if (!id || !instance || instance.isDestroyed || loadedIdRef.current !== id) return true;
     dirtyIdRef.current = null;
     const html = instance.getHTML();
     const words = countWords(instance.getText());
     try {
-      await updateDocument(id, { content: html, wordCount: words });
+      const ask = options?.ask === true || declinedRef.current !== id;
+      await updateDocument(id, { content: html, wordCount: words }, { ask });
+      declinedRef.current = null;
       maybeAutoVersion(id).catch((error) => console.error(error)); // history checkpoint, at most every 10 min
       setLastSavedAt(Date.now());
       setWordCount(words);
       if (!dirtyIdRef.current) setIsSaved(true);
+      return true;
     } catch (error) {
-      console.error(error);
       if (!dirtyIdRef.current) dirtyIdRef.current = id; // retry on the next tick
+      if (error?.code === 'vault_locked') {
+        declinedRef.current = id;
+        setToast('Not saved: your documents are locked. Press Ctrl+S to unlock and save.');
+        return false;
+      }
+      console.error(error);
       setToast('Auto-save failed. Your text is still on screen; check that the browser allows site storage.');
+      return false;
     }
   }, []);
 
@@ -380,7 +399,21 @@ function Editor() {
   // Load the chosen document into the editor and keep its id in the URL.
   useEffect(() => {
     if (!selectedId || !editor) return undefined;
+    // Already on screen. Loading it again, because the account's list arrived
+    // or the vault was opened, would throw away whatever was typed since the
+    // last save.
+    if (loadedIdRef.current === selectedId) return undefined;
+    // "Not now" was the answer: the notice has a button, so don't ask again.
+    if (declinedRef.current === selectedId && !vaultKey) return undefined;
     let cancelled = false;
+
+    /** Nothing to show and nothing to edit, with the reason where the page would be. */
+    const showNotice = (notice) => {
+      loadedIdRef.current = null;
+      editor.setEditable(false, false);
+      editor.commands.setContent('', { emitUpdate: false });
+      setRemoteNotice(notice);
+    };
 
     const applyDoc = (doc) => {
       if (cancelled || editor.isDestroyed) return;
@@ -440,6 +473,15 @@ function Editor() {
       const status = await vaultStatus().catch(() => 'locked');
       if (cancelled || editor.isDestroyed) return;
       setRemoteNotice(status === 'none' ? 'none' : 'locked');
+    }).catch((error) => {
+      if (cancelled || editor.isDestroyed) return;
+      if (error?.code === 'vault_locked') {
+        declinedRef.current = selectedId;
+        showNotice('sealed');
+        return;
+      }
+      console.error(error);
+      showNotice(messageFor(error, 'This document could not be opened. Reload the page and try again.'));
     });
     return () => { cancelled = true; };
   }, [selectedId, editor, refreshFind, remoteDocuments, vaultKey]);
@@ -477,7 +519,7 @@ function Editor() {
         fileActionsRef.current.saveAs?.();
       } else if (key === 's') {
         event.preventDefault();
-        saveNow().then(() => setToast('Document saved'));
+        saveNow({ ask: true }).then((saved) => { if (saved) setToast('Document saved'); });
       }
       if (key === 'o') {
         event.preventDefault();
@@ -703,6 +745,7 @@ function Editor() {
       if (format === 'docx') await exportDocx(currentTitle(), editor.getJSON());
       else if (format === 'txt') exportTxt(currentTitle(), editor.getText({ blockSeparator: '\n\n' }));
       else printDocument(currentTitle(), editor.getHTML());
+      logEvent('export', { docId: loadedIdRef.current, detail: format });
       if (format === 'pdf') announce('Choose "Save as PDF" in the print window');
       else if (format === 'print') announce('Print window opened');
       else announce(`Saved "${currentTitle()}.${format}" to your Downloads`);
@@ -757,7 +800,7 @@ function Editor() {
       announce(doneMessage);
     } catch (error) {
       console.error(error);
-      announce(error?.code === 'plan_limit' ? error.message : 'The copy could not be saved.');
+      announce(messageFor(error, 'The copy could not be saved.'));
     }
   };
 
@@ -796,7 +839,7 @@ function Editor() {
           firstId ??= doc.id;
           imported += 1;
         } catch (error) {
-          if (error?.code === 'plan_limit') {
+          if (error?.code === 'plan_limit' || error?.code === 'vault_locked') {
             stoppedByPlan = error.message;
             break;
           }
@@ -982,7 +1025,7 @@ function Editor() {
 
   const changeDocument = async (id) => {
     if (id === selectedId) return;
-    await saveNow(); // finish the current document before switching
+    if (!(await saveNow({ ask: true }))) return; // finish the current document before switching
     setSelectedId(id);
   };
 
@@ -996,12 +1039,12 @@ function Editor() {
       announce('New document created');
     } catch (error) {
       console.error(error);
-      announce('The document could not be saved. Check that your browser allows site storage, then try again.');
+      announce(messageFor(error, 'The document could not be saved. Check that your browser allows site storage, then try again.'));
     }
   };
 
   const saveAndAnnounce = (message) => {
-    saveNow().then(() => announce(message));
+    saveNow({ ask: true }).then((saved) => { if (saved) announce(message); });
   };
 
   const selectNav = (label) => {
@@ -1417,6 +1460,13 @@ function Editor() {
                         </>
                       )}
                       {remoteNotice === 'error' && <p>Could not fetch this document. Check your connection and try again.</p>}
+                      {remoteNotice === 'sealed' && (
+                        <>
+                          <p>This document is locked. Enter your sync password to read it.</p>
+                          <button type="button" onClick={() => requestUnlock()}><LockKeyhole size={14} /> Unlock</button>
+                        </>
+                      )}
+                      {!['downloading', 'locked', 'none', 'error', 'sealed'].includes(remoteNotice) && <p>{remoteNotice}</p>}
                     </div>
                   ) : noDocuments && (
                     <div className="editor-empty-note" role="status">
@@ -1669,7 +1719,7 @@ function Editor() {
                     <p className="editor-insight-kicker">Privacy mode</p>
                     <h3>Protected by default</h3>
                     <p>Your document stays on this device while DocuMend checks structure and clarity locally.</p>
-                    <div className="editor-security-row"><span><Check size={13} /> AES-256 encryption</span><strong>On</strong></div>
+                    <div className="editor-security-row"><span><Check size={13} /> Encrypted in this browser</span><strong>{vaultKey || currentRecord?.sealed ? 'On' : 'Off'}</strong></div>
                     <div className="editor-security-row"><span><Check size={13} /> External sharing</span><strong>Off</strong></div>
                   </div>
                 )}

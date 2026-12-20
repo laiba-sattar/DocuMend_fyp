@@ -5,7 +5,9 @@
  *
  * The server only receives ciphertext sealed with the vault key
  * (storage/vault.js). This file never sends plaintext, and it does nothing at
- * all while the vault is locked.
+ * all while the vault is locked. Text it brings in is sealed again for this
+ * browser before it is stored, and text another account sealed here is left
+ * alone.
  *
  * Writes go through a queue, like metadata: one row per document, drained a
  * few seconds after the last change. Each upload says which server version it
@@ -17,10 +19,26 @@ import { api } from '../api/client';
 import { encryptContent, decryptContent } from '../storage/vault';
 import { getVaultKey } from '../storage/vaultSession';
 import { countWords } from '../storage/format';
+import { copyFields, isForeign, openText, sealFields, textLength } from '../storage/textSeal.js';
+import { logEvent } from '../storage/auditLog';
 
 const DEBOUNCE_MS = 4000;
 let timer = null;
 let draining = false;
+
+/**
+ * One line in the activity log for one round of uploads or downloads. Writing
+ * for an hour uploads hundreds of times, so a document that was logged in the
+ * last hour is not logged again.
+ */
+const LOG_AGAIN_AFTER_MS = 60 * 60 * 1000;
+const loggedAt = new Map();
+function logTransfer(event, ids) {
+  const fresh = ids.filter((id) => Date.now() - (loggedAt.get(event + id) ?? 0) >= LOG_AGAIN_AFTER_MS);
+  fresh.forEach((id) => loggedAt.set(event + id, Date.now()));
+  if (fresh.length === 1) logEvent(event, { docId: fresh[0] });
+  else if (fresh.length > 1) logEvent(event, { detail: `${fresh.length} documents` });
+}
 
 const bytesOf = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 const htmlToText = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
@@ -62,18 +80,18 @@ async function resolveConflict(id, key) {
   const remote = await api.getBlob(id);
   const remoteHtml = await decryptContent(key, remote);
 
-  if (local?.content) {
+  if (textLength(local)) {
     await db.versions.add({
       id: newId(),
       docId: id,
       kind: 'auto',
       label: 'Before another device’s change',
-      content: local.content,
+      ...copyFields(local),
       wordCount: local.wordCount ?? 0,
       createdAt: Date.now(),
     });
   }
-  await db.documents.update(id, { content: remoteHtml, wordCount: countWords(htmlToText(remoteHtml)) });
+  await db.documents.update(id, { ...await sealFields(key, remoteHtml), wordCount: countWords(htmlToText(remoteHtml)) });
   await db.blobMeta.put({ docId: id, version: remote.version, hash: await fingerprint(remoteHtml) });
 }
 
@@ -82,16 +100,17 @@ export async function drainBlobs() {
   const key = getVaultKey();
   if (!key || draining) return;
   draining = true;
+  const sent = [];
   try {
     const waiting = await db.blobQueue.orderBy('queuedAt').toArray();
     for (const entry of waiting) {
       const doc = await db.documents.get(entry.id);
-      if (!doc) {
+      if (!doc || await isForeign(key, doc)) {
         await db.blobQueue.delete(entry.id);
         continue;
       }
       try {
-        const text = doc.content ?? '';
+        const text = await openText(key, doc);
         const sealed = await encryptContent(key, text);
         const meta = await db.blobMeta.get(entry.id);
         const saved = await api.putBlob(entry.id, bytesOf(sealed.ciphertext), {
@@ -100,9 +119,16 @@ export async function drainBlobs() {
         });
         await db.blobMeta.put({ docId: entry.id, version: saved.version, hash: await fingerprint(text) });
         await db.blobQueue.delete(entry.id);
+        sent.push(entry.id);
       } catch (error) {
         if (error?.status === 409) {
           await resolveConflict(entry.id, key);
+          await db.blobQueue.delete(entry.id);
+          continue;
+        }
+        // This browser's copy cannot be opened, so there is nothing to send;
+        // the copy on the server stays as it is.
+        if (error?.code === 'unreadable') {
           await db.blobQueue.delete(entry.id);
           continue;
         }
@@ -114,6 +140,7 @@ export async function drainBlobs() {
     }
   } finally {
     draining = false;
+    logTransfer('sync-up', sent);
   }
 }
 
@@ -123,7 +150,7 @@ export async function pullBlob(id) {
   if (!key) throw new Error('Unlock your vault first.');
   const remote = await api.getBlob(id);
   const html = await decryptContent(key, remote);
-  await db.documents.update(id, { content: html, wordCount: countWords(htmlToText(html)) });
+  await db.documents.update(id, { ...await sealFields(key, html), wordCount: countWords(htmlToText(html)) });
   await db.blobMeta.put({ docId: id, version: remote.version, hash: await fingerprint(html) });
   return html;
 }
@@ -134,10 +161,11 @@ export async function pullBlob(id) {
  * Shared by `pullMissingBlobs` (every remote document, run right after
  * unlock) and `pullRemoteDocument` (one document, on demand — e.g. MyDocuments
  * opening a card for a document that only exists on another device so far).
+ * Answers whether anything was downloaded.
  */
 async function materializeAndPull(row) {
   const local = await db.documents.get(row.id);
-  if (local?.content) return;
+  if (textLength(local)) return false;
   // A placeholder row is only created so `pullBlob`'s `db.documents.update`
   // has something to write into — it is not a real document until the text
   // actually arrives. If the fetch fails, remove it again rather than leaving
@@ -171,6 +199,7 @@ async function materializeAndPull(row) {
     if (createdPlaceholder) await db.documents.delete(row.id);
     throw error;
   }
+  return true;
 }
 
 /**
@@ -181,13 +210,15 @@ async function materializeAndPull(row) {
 export async function pullMissingBlobs() {
   if (!getVaultKey()) return;
   const remote = await db.remoteDocs.toArray();
+  const received = [];
   for (const row of remote) {
     try {
-      await materializeAndPull(row);
+      if (await materializeAndPull(row)) received.push(row.id);
     } catch (error) {
       if (!error?.status || error.status === 401) break;
     }
   }
+  logTransfer('sync-down', received);
 }
 
 /**
@@ -200,7 +231,7 @@ export async function pullRemoteDocument(id) {
   if (!getVaultKey()) throw new Error('Unlock your vault first.');
   const row = await db.remoteDocs.get(id);
   if (!row) throw new Error('That document is not in this account.');
-  await materializeAndPull(row);
+  if (await materializeAndPull(row)) logTransfer('sync-down', [id]);
 }
 
 /**
@@ -209,12 +240,16 @@ export async function pullRemoteDocument(id) {
  * have added.
  */
 export async function startBlobSync() {
-  if (!getVaultKey()) return;
+  const key = getVaultKey();
+  if (!key) return;
   const docs = await db.documents.toArray();
   for (const doc of docs) {
-    if (!doc.content) continue;
+    if (!textLength(doc) || await isForeign(key, doc)) continue;
     const meta = await db.blobMeta.get(doc.id);
-    if (!meta || meta.hash !== (await fingerprint(doc.content))) {
+    // A copy this browser cannot open must not stop the others from syncing.
+    const text = await openText(key, doc).catch(() => null);
+    if (text === null) continue;
+    if (!meta || meta.hash !== (await fingerprint(text))) {
       await db.blobQueue.put({ id: doc.id, queuedAt: Date.now() });
     }
   }

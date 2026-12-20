@@ -25,6 +25,7 @@
 import { db } from '../storage/db';
 import { api } from '../api/client';
 import { pagesFor } from '../storage/format';
+import { textLength } from '../storage/textSeal.js';
 
 const DEBOUNCE_MS = 2500;
 
@@ -51,7 +52,7 @@ function metadataOf(doc) {
     wordCount: words,
     pages: Math.max(1, pagesFor(words)),
     // How much room the text takes, not the text. Useful on the Storage page.
-    sizeBytes: (doc.content?.length ?? 0) * 2, // JS strings are UTF-16
+    sizeBytes: textLength(doc) * 2, // JS strings are UTF-16
     deviceUpdatedAt: new Date(doc.updatedAt ?? Date.now()).toISOString(),
   };
 }

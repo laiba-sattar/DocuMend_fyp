@@ -56,7 +56,7 @@ import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import { navigate } from '../router';
 import { IMPORT_ACCEPT, IMPORT_EXTENSIONS, importFile } from '../editor/importers';
-import { createDocument, getDocument, updateDocument } from '../storage/documents';
+import { createDocument, hasDocument, updateDocument } from '../storage/documents';
 
 const RECENT_STORAGE_KEY = 'documend-recent-documents';
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -302,9 +302,8 @@ export default function UploadDocument() {
   };
 
   const chooseRecent = async (entry) => {
-    const doc = entry.docId ? await getDocument(entry.docId) : null;
-    if (doc) {
-      navigate(`/editor?doc=${doc.id}`);
+    if (entry.docId && await hasDocument(entry.docId)) {
+      navigate(`/editor?doc=${entry.docId}`);
       return;
     }
     setFile(null);

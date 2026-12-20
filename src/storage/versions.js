@@ -6,10 +6,14 @@
  *   - "manual": a named snapshot you create on the Version history page
  *
  * Each version stores a full copy of the document's content, so restoring
- * one never depends on any other version.
+ * one never depends on any other version. The text is encrypted whenever the
+ * document's is (atRest.js): lists hand out versions unopened, and
+ * getVersionText opens one.
  */
 import { db, newId } from './db';
 import { getDocument, updateDocument } from './documents';
+import { openRecord } from './atRest';
+import { copyFields, textLength } from './textSeal.js';
 // How many automatic versions to keep per document is a plan limit now:
 // 10 on Basic, 50 on Premium, 200 on Enterprise. Versions a writer saved by
 // hand are never pruned, whatever the plan.
@@ -17,15 +21,23 @@ import { autoVersionsKept } from '../plans/limits';
 
 const AUTO_EVERY_MS = 10 * 60 * 1000; // at most one auto version per 10 minutes
 
-/** Newest first. */
+/** Newest first, without opening any text. */
 export async function listVersions(docId) {
   if (!docId) return [];
   return db.versions.where('docId').equals(docId).reverse().sortBy('createdAt');
 }
 
-/** Copies the document as it is right now into a new version. */
+/** The text of one version. Asks for the sync password when it is locked. */
+export async function getVersionText(version) {
+  return (await openRecord(version)).content;
+}
+
+/**
+ * Copies the document as it is right now into a new version. Encrypted text is
+ * copied as it stands, so this never needs the password.
+ */
 export async function createVersion(docId, { kind = 'manual', label = '', note = '' } = {}) {
-  const doc = await getDocument(docId);
+  const doc = await db.documents.get(docId);
   if (!doc) throw new Error('Document not found');
   const existing = await db.versions.where('docId').equals(docId).toArray();
   const number = existing.reduce((max, v) => Math.max(max, v.number ?? 0), 0) + 1;
@@ -36,7 +48,7 @@ export async function createVersion(docId, { kind = 'manual', label = '', note =
     kind,
     label: label.trim(),
     note: note.trim(),
-    content: doc.content ?? '',
+    ...copyFields(doc),
     wordCount: doc.wordCount ?? 0,
     createdAt: Date.now(),
   };
@@ -47,12 +59,23 @@ export async function createVersion(docId, { kind = 'manual', label = '', note =
 
 /** Called by the editor after each save; takes an auto version only when enough time has passed and the text changed. */
 export async function maybeAutoVersion(docId) {
-  const doc = await getDocument(docId);
-  if (!doc || !doc.content) return null;
+  const doc = await db.documents.get(docId);
+  if (!textLength(doc)) return null;
   const [latest] = await listVersions(docId);
   if (latest && Date.now() - latest.createdAt < AUTO_EVERY_MS) return null;
-  if (latest && latest.content === doc.content) return null;
+  if (latest && await sameText(latest, doc)) return null;
   return createVersion(docId, { kind: 'auto' });
+}
+
+/** Compares lengths first, so two texts are only opened when they could be equal. */
+async function sameText(a, b) {
+  if (textLength(a) !== textLength(b)) return false;
+  try {
+    const [first, second] = await Promise.all([a, b].map((record) => openRecord(record, { ask: false })));
+    return first.content === second.content;
+  } catch {
+    return false; // locked: an extra version costs nothing, a missing one might
+  }
 }
 
 /**
@@ -62,10 +85,11 @@ export async function maybeAutoVersion(docId) {
 export async function restoreVersion(version) {
   const doc = await getDocument(version.docId);
   if (!doc) throw new Error('Document not found');
-  if ((doc.content ?? '') !== version.content) {
+  const text = await getVersionText(version);
+  if (doc.content !== text) {
     await createVersion(version.docId, { kind: 'auto', label: `Before restoring v${version.number}` });
   }
-  await updateDocument(version.docId, { content: version.content, wordCount: version.wordCount });
+  await updateDocument(version.docId, { content: text, wordCount: version.wordCount });
 }
 
 export function deleteVersion(id) {
