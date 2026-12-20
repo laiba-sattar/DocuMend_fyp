@@ -104,7 +104,7 @@ const helpSections = [
         title: 'What DocuMend checks for',
         tag: 'Checks',
         content:
-          'Sixteen things. Three are about what you have written: figures that disagree (40% in one place, 45% in another about the same thing), two sentences that contradict each other, and a sentence that repeats one you already wrote. Seven are about shape: a section your kind of document usually has but yours does not, a heading under an unusual name, a heading with nothing under it, a jump from Heading 1 to Heading 3, two sections with the same name, no headings at all, and numbering that skips or repeats (1, 2, 4). Three are about references: an entry in your reference list with no year, a citation with no matching reference, and a reference nothing cites. Three more apply once you choose a citation style for the document: an entry that does not follow the style, a list in the wrong order, and a list with the wrong name. They read the reference list on your device and look nothing up online, unless you turn on Check references online in Settings (see What is sent when you check references online). The full list with descriptions is on the Features page.',
+          'Twenty-six things, in five groups. Four are about what you have written: figures that disagree (40% in one place, 45% in another about the same thing), two sentences that contradict each other, a sentence that repeats one you already wrote, and, only if you turn on the language model in Settings, two claims that disagree without sharing their words. Seven are about shape: a section your kind of document usually has but yours does not, a heading under an unusual name, a heading with nothing under it, a jump from Heading 1 to Heading 3, two sections with the same name, no headings at all, and numbering that skips or repeats (1, 2, 4). Eight are about references: an entry in your reference list with no year, a citation with no matching reference, a reference nothing cites, an ISBN or a DOI that is not valid, and three more once you choose a citation style for the document: an entry that does not follow the style, a list in the wrong order, and a list with the wrong name. Four are about punctuation and spacing: an extra space, a space before punctuation, a missing space after it, and punctuation typed twice. Three are about words: a word typed twice in a row, a word spelled two ways in the same document, and a misspelled word. They read the reference list on your device and look nothing up online, unless you turn on Check references online in Settings (see What is sent when you check references online). The full list with descriptions is on the Features page.',
       },
       {
         id: 'citation-style',
@@ -155,14 +155,14 @@ const helpSections = [
         title: 'What is stored, and where',
         tag: 'Privacy',
         content:
-          'The text of your documents is stored in this browser, in IndexedDB, and nowhere else. When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. That is why a document created on another computer appears in your list with its name but cannot be opened here.',
+          'The text of your documents is stored in this browser, in IndexedDB. When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. The text only leaves this browser in two ways, and both encrypt it on your device first: Sync across devices (Settings → Account), which keeps a copy on the server that the server cannot read, so the document opens on your other computers; and the Share page. If you turn on Check references online, a reference\u2019s DOI or title is also sent out to be looked up (see What is sent when you check references online). Without sync, a document created on another computer appears in your list with its name but cannot be opened here.',
       },
       {
         id: 'no-encryption-yet',
         title: 'Is my document encrypted on disk?',
         tag: 'Privacy',
         content:
-          'Not yet, and it is worth being straight about it. Documents sit in this browser\u2019s own storage, protected by your computer\u2019s login and by the browser keeping sites apart, but they are not encrypted with a password of yours. Encryption — a password that unlocks the documents, with the key never leaving your device — is section S3 of the build plan and will come with encrypted sync (S9). Until then, treat this browser profile as you would a folder on your desktop.',
+          'On disk, not yet, and it is worth being straight about it. Documents sit in this browser\u2019s own storage, protected by your computer\u2019s login and by the browser keeping sites apart, but they are not encrypted there with a password of yours. Encrypting them inside the browser is section S3 of the build plan. What is encrypted today is everything that leaves: Sync across devices (Settings → Account) seals each document with a key that is itself locked with your passphrase before anything is sent, so the server only ever holds unreadable data. A recovery code, shown once when you set sync up, opens it if you forget the passphrase. Until S3, treat this browser profile as you would a folder on your desktop.',
       },
       {
         id: 'privacy-mode',
@@ -176,7 +176,14 @@ const helpSections = [
         title: 'Working without the internet',
         tag: 'Offline',
         content:
-          'Everything except signing in works offline: writing, importing, exporting, version history and every check. Changes to your document list wait in a queue and go up the next time you are online.',
+          'Everything except signing in, sync, Share and the optional online reference check works offline: writing, importing, exporting, version history and every other check. Changes to your document list, and documents waiting to sync, wait in a queue and go up the next time you are online.',
+      },
+      {
+        id: 'sharing',
+        title: 'Sharing a document with someone',
+        tag: 'Sharing',
+        content:
+          'Open the Share page. Two ways work today, and both encrypt the document on your device first. A direct link: you give the other person a short room code, a link or a QR code, and the document goes from your browser straight to theirs; our server only introduces the two browsers and never sees the text. Or an encrypted file: the document is locked so that only the recipient’s key can open it, and you send the file however you like. Sharing between accounts, comments and a link a supervisor can open are not built yet (see "Not built yet").',
       },
     ],
   },
@@ -226,10 +233,10 @@ const helpSections = [
     articles: [
       {
         id: 'sharing-planned',
-        title: 'Sharing a document with someone',
+        title: 'Sharing between accounts, and comments',
         tag: 'Planned',
         content:
-          'Sharing, comments and a link a supervisor can open are section S9, and they depend on encryption (S3) coming first — sending a document anywhere before it can be encrypted would break the promise the rest of this page makes. For now, export to Word or PDF and send that.',
+          'Sending a document to another DocuMend account, comments, and a link a supervisor can open are section S9 of the build plan, and they have to stay end-to-end encrypted like everything else that leaves your device. Until then, use the Share page: a room code or an encrypted file (see "Sharing a document with someone").',
       },
       {
         id: 'mobile-planned',
@@ -245,6 +252,9 @@ const helpSections = [
 /** Only shortcuts that are really wired up. Checked against Editor.jsx. */
 const keyboardShortcuts = [
   { keys: ['Ctrl', 'S'], label: 'Save now' },
+  { keys: ['Ctrl', 'Shift', 'S'], label: 'Save a copy (Save as)' },
+  { keys: ['Ctrl', 'O'], label: 'Open a file' },
+  { keys: ['Ctrl', 'P'], label: 'Print, or save as PDF' },
   { keys: ['Ctrl', 'F'], label: 'Find in document' },
   { keys: ['Ctrl', 'H'], label: 'Find and replace' },
   { keys: ['Ctrl', 'B'], label: 'Bold' },
@@ -424,7 +434,7 @@ export default function Help() {
               <div className="help-quick-card-body">
                 <span className="help-quick-tag">The checks</span>
                 <h3>What DocuMend checks for</h3>
-                <p>Eight things, all of them found on your own computer.</p>
+                <p>Twenty-six things, all of them found on your own computer.</p>
               </div>
               <span className="help-quick-arrow">
                 Read Guide <ArrowRight size={13} />
@@ -443,7 +453,7 @@ export default function Help() {
               <div className="help-quick-card-body">
                 <span className="help-quick-tag">Privacy</span>
                 <h3>What is stored, and where</h3>
-                <p>Your text stays in this browser. The server only learns a title and a date.</p>
+                <p>Your text stays in this browser. With sync on, the server holds a copy it cannot read.</p>
               </div>
               <span className="help-quick-arrow">
                 Read Guide <ArrowRight size={13} />
@@ -555,7 +565,7 @@ export default function Help() {
                   actually gets answered. */}
               <div>
                 <h4>Want to see exactly what is being checked?</h4>
-                <p>Settings lists all nine checks, what each one looks for, and the sections expected of every document type. You can switch any of them off.</p>
+                <p>Settings lists all 26 checks, what each one looks for, and the sections expected of every document type. You can switch any of them off.</p>
               </div>
             </div>
             <button

@@ -1,7 +1,8 @@
 # DocuMend
 
 A privacy-first document editor — marketing site and signed-in workspace in one
-React app. Documents are analysed on the device; nothing is uploaded.
+React app. Documents are analysed on the device, and their text only leaves it
+encrypted (sync across devices, and the Share page).
 
 University final-year project.
 
@@ -12,15 +13,20 @@ University final-year project.
 | | |
 |---|---|
 | **React 19** | plain JSX — no TypeScript anywhere in `src/` |
-| **Vite 8** | dev server and production build |
+| **Vite 8** | dev server and production build, with vite-plugin-pwa (installable, works offline) |
 | **Plain CSS** | one stylesheet per page, no CSS framework |
 | **lucide-react** | icons |
 | **Tiptap 3** | the rich-text editor |
-| **Dexie** | browser database (IndexedDB) — documents, folders, versions |
-| **mammoth · pdf.js · docx** | import .docx/.pdf, export .docx (loaded only when used) |
+| **Dexie** | browser database (IndexedDB) — documents, folders, versions, the sync queues |
+| **Rust → WebAssembly** | the writing checks (`engine/`), run in a Web Worker; a JavaScript copy (`src/engine/fallback.js`) runs if WebAssembly cannot load |
+| **transformers.js** | the optional on-device language model for contradictions (off by default) |
+| **mammoth · docx** | import .docx, export .docx (loaded only when used) |
+| **Firebase Auth** | Google sign-in and email links |
+| **qrcode** | QR codes on the Share page |
+| **Fastify + Prisma** | the API in `api/`: accounts, document metadata and encrypted sync, on Postgres (Neon) |
 | **oxlint** | linting |
 
-No router library, no state library, no UI kit. Routing is under 20 lines in
+No router library, no state library, no UI kit. Routing is under 30 lines in
 [`src/router.js`](src/router.js); shared state is React context.
 
 > An earlier version of this project was built on Replit with TypeScript,
@@ -80,19 +86,34 @@ the next one — check the address it actually printed, not the one you expected
 ## Project structure
 
 ```
+api/                         the server: Fastify + Prisma (see api/README.md)
+engine/                      the writing checks in Rust, compiled to WebAssembly
+scripts/                     tests run with node (engine parity, vault, share, nli)
 src/
 ├── App.jsx                  route table
 ├── main.jsx                 entry point
 ├── router.js                navigate() + usePathname()
 ├── index.css                design tokens, reset, fonts
 ├── styles-utilities.css     vendored utility classes (see note below)
+├── api/                     client.js, the one way the app talks to the API
+├── auth/                    email-link sign-in
 ├── components/
 │   ├── BrandMark.jsx        the logo, used everywhere
 │   ├── WorkspaceChrome.jsx  sidebar, header, drawer, modal
 │   ├── workspace-nav.js     sidebar navigation data
-│   ├── ThemeContext.jsx     dark mode, persisted to localStorage
+│   ├── ThemeContext.jsx     dark mode, persisted to localStorage (hook: theme.js)
+│   ├── AuthContext.jsx      the signed-in user and their plan
+│   ├── EncryptedSyncCard.jsx  Settings → Account → Sync across devices
 │   ├── ErrorBoundary.jsx
 │   └── Reveal.jsx           scroll-in animation
+├── dev/                     sample documents for development
+├── editor/                  Tiptap extensions, import, export, highlights
+├── engine/                  the analysis worker, its JavaScript fallback, the check list
+├── plans/                   the plans, and the limits they enforce
+├── settings/                stored preferences
+├── share/                   browser-to-browser sharing (WebRTC)
+├── storage/                 IndexedDB (Dexie), the vault key, share encryption
+├── sync/                    document-list and encrypted document sync
 └── pages/                   one component + one stylesheet each
 ```
 
@@ -121,9 +142,17 @@ follows the dark-mode setting from `ThemeContext`.
 
 ## Status
 
-No backend yet, so sign-in and password reset are simulated. Documents,
-folders, versions and settings are stored in the browser (IndexedDB) and
-survive a reload; nothing is uploaded.
+Working: accounts on the API in `api/` (email and password, Google, email
+link, password reset); the editor with import and export; all 26 writing
+checks, run on the device; version history; encrypted sync across devices;
+encrypted sharing by room code or file; an optional online check of
+references (S8, below); plan limits; and offline use as an installable app.
+Documents, folders, versions and settings are stored in the browser
+(IndexedDB); the text only leaves it encrypted.
+
+Not built yet: encrypting documents inside the browser (S3),
+sharing between accounts and comments (S9), the Android app (S10) and
+payments. See [docs/remaining-work.md](docs/remaining-work.md).
 
 References can be checked online (S8): with "Check references online" turned
 on in Settings (it is off by default), each entry's DOI, or its title and first
