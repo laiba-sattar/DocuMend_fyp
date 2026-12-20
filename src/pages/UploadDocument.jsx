@@ -685,8 +685,8 @@ export default function UploadDocument() {
                 </div>
               ) : (
                 <div className="upload-recent-empty">
-                  Imported document names and details will appear here. Only metadata is stored
-                  locally; file bytes are never persisted.
+                  Imported document names and details will appear here. The original file is
+                  never stored; its text becomes a document in this browser.
                 </div>
               )}
 
@@ -748,13 +748,14 @@ export default function UploadDocument() {
             {dialog === 'privacy' ? (
               <>
                 <p className="upload-dialog-copy">
-                  DocuMend is a local-first editor entry point. Your document is read by this
-                  browser and is never uploaded to a DocuMend server.
+                  DocuMend is a local-first editor entry point. Your file is read by this
+                  browser and is never uploaded. If you turn on sync, the document made from
+                  it is encrypted here before it leaves.
                 </p>
                 <ul className="upload-dialog-list">
                   <li><ShieldCheck size={16} /> Original files remain in their existing folder.</li>
                   <li><HardDrive size={16} /> Recent entries store names, sizes, and dates only.</li>
-                  <li><LockKeyhole size={16} /> Refreshing the page does not preserve file bytes.</li>
+                  <li><LockKeyhole size={16} /> The original file is never copied; only its text is saved, as a document.</li>
                 </ul>
               </>
             ) : (
@@ -766,7 +767,7 @@ export default function UploadDocument() {
                 </p>
                 <ul className="upload-dialog-list">
                   <li><Check size={16} /> DOCX, TXT and MD files up to 20 MB.</li>
-                  <li><Check size={16} /> Import progress is simulated locally for this prototype.</li>
+                  <li><Check size={16} /> The progress bar follows the real steps: reading, converting, saving.</li>
                   <li><Check size={16} /> Recent documents are metadata reminders, not saved files.</li>
                 </ul>
               </>

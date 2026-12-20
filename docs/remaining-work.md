@@ -1,0 +1,184 @@
+# DocuMend: work left to finish the project
+
+Written 16 Dec 2026, after PR #1 was merged into `main`. Every task here
+follows `.claude/rules/before-you-code.md`: pre-checks, a plan approved before
+any code, post-checks, one task per branch and per pull request.
+
+Images in the editor are **out of scope for now** and will be decided later.
+Do not start them.
+
+Order: 0, 1, 2, 3, 4, 5, 6. Quality tasks (7) can be done between them.
+
+---
+
+## 0. Land the clean-up (do first)
+
+**Branch:** `docs/cleanup`
+
+- Apply `documend-step2-text-fixes.patch` (Help, Features, plans, Upload
+  screen, README, CLAUDE.md now match what is built).
+- Add `.claude/rules/before-you-code.md` and this file as
+  `docs/remaining-work.md`.
+- In `CLAUDE.md`, change "Commits are authored by Umairisgr6 alone" to: commits
+  are made by whoever is working (Laiba, Umair or Mahnoor). Keep the rule
+  against `Co-Authored-By` trailers.
+
+**Done when:** build passes, lint has not gone up, the PR is merged.
+
+---
+
+## 1. S8: check references online
+
+**Branch:** `feature/s8-reference-lookup`
+
+**Goal:** for each entry in a document's reference list, confirm that the
+source exists and that its details are right, using CrossRef (DOIs, titles)
+and Semantic Scholar (title search as a second source).
+
+**What exists:** the engine already finds the reference list, checks DOI and
+ISBN format and citation style (`engine/src/` and `src/engine/fallback.js`),
+and the Review panel shows engine findings.
+
+**Scope:**
+- A Settings switch "Check references online", **off by default**, saved with
+  the other preferences in `src/settings/preferences.js`.
+- When on: send only a DOI, or the reference's title (plus first author and
+  year if needed). Never the document text, never anything else.
+- Findings in the Review panel, in the same style as engine findings:
+  "not found", "year/title/authors differ from the published record",
+  "DOI missing, here it is" with a one-click fix.
+- Cache results in a new Dexie store (add `db.version(5)` repeating every store;
+  update `docs/data-model.md`) so the same reference is not looked up twice.
+- Respect rate limits; use CrossRef's polite pool (`mailto` parameter).
+- Offline or switched off: the editor and every other check work exactly as
+  now, with a quiet "online check unavailable" note.
+- In the plan, confirm whether both APIs allow calls from the browser (CORS).
+  If one does not, propose the smallest fix and say what our server would see.
+- Help page: a "What is sent when you check references online" answer.
+  Features page and `plans.js`: mark it as working.
+
+**Done when:** a document with one real DOI, one wrong year and one made-up
+reference shows the right three findings; nothing is sent with the switch off
+(check the browser's Network tab); offline use still works.
+
+---
+
+## 2. Deployment (so the project runs somewhere other than a laptop)
+
+**Branch:** `chore/deploy`
+
+**Goal:** a public address for the frontend and one for the API, for the demo
+and for the examiners.
+
+**What exists:** frontend is a Vite static build with a PWA; API is Fastify +
+Prisma; the database is already on Neon. API settings come from `api/.env`
+(`DATABASE_URL`, `JWT_SECRET`, `PORT`, `CORS_ORIGIN`, `FIREBASE_PROJECT_ID`);
+frontend settings from `.env.local` (`VITE_API_URL`, `VITE_FIREBASE_*`).
+
+**Scope:**
+- Propose free hosts in the plan (for example Vercel or Netlify for the
+  frontend, Render or Railway for the API) and wait for approval.
+- Single-page app fallback, so `/editor` and other addresses load on refresh.
+- `CORS_ORIGIN` set to the deployed frontend address. Production `JWT_SECRET`
+  different from the local one. No secret ever committed.
+- `npx prisma migrate deploy` as part of the API's start or release step.
+- A list of what a person must do by hand: add the new domain to Firebase
+  "Authorized domains", set env vars on each host.
+- README: a "Deploying" section.
+
+**Done when:** sign up, log in (email, Google, email link), create a document,
+encrypted sync and Share all work on the deployed addresses.
+
+---
+
+## 3. S3 (rest): encrypt documents inside the browser, and the audit log
+
+**Branch:** `feature/s3-at-rest`
+
+**Goal:** document text and version history are encrypted in IndexedDB, not
+only when they leave the device.
+
+**What exists:** `src/storage/vault.js` (PBKDF2 + AES-GCM, passphrase and
+recovery code) already protects synced copies.
+
+**Scope:**
+- Plan first how this works for someone who never set up encrypted sync, and
+  what the app shows while the vault is locked.
+- Encrypt `content` of documents and versions with the vault key; leave the
+  fields the library needs (title, dates, word count) readable.
+- Migrate existing plaintext documents safely: nothing may be lost if the tab
+  closes halfway. Describe how this is tested.
+- The `auditLog` store (planned in `docs/data-model.md`): append-only record of
+  sign-ins, exports, shares and sync, with no document text in it.
+- Update Help ("Is my document encrypted?") and `CLAUDE.md`.
+
+**Done when:** after setup, IndexedDB (browser DevTools) shows no readable
+document text; every item in the smoke-test list still works; a version
+restored from history opens correctly.
+
+---
+
+## 4. S9: sharing between accounts, comments, supervisor link
+
+**Branch:** `feature/s9-sharing`
+
+**Goal:** send a document to another DocuMend account, comment on it, and give a
+supervisor a link that opens in a browser. All of it end-to-end encrypted.
+
+**What exists:** per-device RSA-OAEP keys (`shareKeys` store,
+`src/storage/shareCrypto.js`), encrypted file sharing and room-code P2P on the
+Share page, encrypted blobs on the server.
+
+**Scope (plan it in parts, one PR each):**
+- 4a. Account-to-account share: the document key is wrapped for the
+  recipient's public key; the server stores only ciphertext and wrapped keys.
+  View or edit permission. Revoking access.
+- 4b. Comments on a range of text, encrypted the same way, shown in the editor
+  margin, with resolve.
+- 4c. Supervisor link: read-and-comment link where the key sits after `#` in
+  the URL, so the server never receives it. Expiry date.
+- New Prisma models through a new migration only.
+
+**Done when:** two accounts on two browsers can share, comment and revoke; the
+server database contains no readable text or comments; the supervisor link
+works signed out and stops working after revoke or expiry.
+
+---
+
+## 5. S10: Android app with Capacitor
+
+**Branch:** `feature/s10-android`
+
+**Scope:**
+- Wrap the built PWA with Capacitor; app name, icons and splash from
+  `public/icons`.
+- Check in the plan that the Rust engine (WASM), the NLI model and IndexedDB
+  work inside Android's WebView, and how Google sign-in and email-link sign-in
+  return to the app.
+- A debug APK build and the steps to build it, in the README.
+
+**Done when:** the APK installs on a phone; sign in, create, edit, check,
+export and offline use all work.
+
+---
+
+## 6. Payments (only if the proposal or SRS promised it)
+
+Ask before starting. If it is in scope: plan the provider, sandbox/test mode
+only, and how `src/plans/limits.js` and the API learn about a paid plan.
+
+---
+
+## 7. Quality (any time, each its own small PR)
+
+- **7a. Rust engine in every build:** today `src/engine/pkg` exists only after a
+  manual `wasm-pack build`, so a fresh clone silently uses the JavaScript
+  fallback. Make the build produce it, or decide to commit it, and make
+  `npm run test:engine` part of the checks.
+- **7b. Split the bundle:** the main JS file is about 1.3 MB. Load the editor,
+  engine and Firebase with dynamic `import()`. Report sizes before and after.
+- **7c. Lint:** bring the 21 warnings down without changing behaviour.
+- **7d. CI:** a GitHub Actions workflow that runs build, lint, the npm tests and
+  `cargo test` on every pull request.
+- **7e. `npm audit`:** report the 20 vulnerabilities and fix what can be fixed
+  without major-version jumps. Never run `npm audit fix --force` without asking.
