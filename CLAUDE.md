@@ -118,10 +118,25 @@ the undo history so Ctrl+Z cannot reach the previous document.
   decorations from `src/editor/highlights.js` -- they are never saved into
   the document. `src/engine/useEngine.js` calls
   `editor.commands.setHighlights('issues', ranges)`.
-- Import (.docx via mammoth, .txt/.md; a PDF is refused on purpose, save it
-  as .docx first) is `src/editor/importers.js`; export (.docx via `docx`, PDF
-  via the print dialog, .txt) is `src/editor/exporters.js`. Both load their
-  libraries on demand.
+- Import (.docx via mammoth, .txt, .md via `markdown.js`; a PDF is refused on
+  purpose, save it as .docx first) is `src/editor/importers.js`; export is
+  `src/editor/exporters.js` (PDF via the print dialog), with the Word file
+  built in `docxFile.js` and the text in `plainText.js`. The Word libraries
+  load on demand. **A new node or mark must be added to both**, or it is
+  missing from exported files.
+- `images.js`: a picture is a `data:` address inside the HTML, made smaller on
+  the way in. A picture from the web is never kept: loading it would tell that
+  site the document was opened.
+- `anchors.js`: bookmarks, cross-references and the list of contents. A jump
+  (`data-jump`) holds the `data-anchor` of a paragraph or heading.
+- `trackChanges.js` rewrites each change a person makes while tracking is on.
+  Code that changes the document for another reason (contents, accepting,
+  loading) wraps its transaction in `untracked(tr)`, or it is marked as typing.
+- Text marked as deleted, and the list of contents, are not the writer's words:
+  `src/engine/textmap.js` and `wordsInHtml()` both leave them out.
+- Words put into a sentence by a button (citation, link, mention) go through
+  `insertWords()`, which adds the spaces they need.
+- `npm run test:editor` covers the files, tracked changes and contents.
 - Documents are stored as HTML (`editor.getHTML()`), which Version history
   reads directly.
 
@@ -219,7 +234,11 @@ anything listed here is still live.
   text is gone unless the owner's DocuMend had already fetched it. The page
   says so before they choose. The owner's own text is always kept in Version
   history.
-- **A link to a document that is only on another device** says "You have no
-  documents yet" when this browser is empty (found 20 Dec 2026, older than
-  S3): `Editor.jsx` gives up before the account's list arrives. Opening it
-  from My documents works.
+- **Two accounts in one browser:** when a second account signs in, the titles,
+  dates and word counts of documents the first account left in this browser are
+  added to the second account's list on the server (found 20 Dec 2026, older
+  than S3). The text is not: sealed text stays locked. `src/sync/metadata.js`
+  has no check like `isForeign()` in `blobs.js`.
+- **Track changes, by design:** only words are tracked. Formatting, pictures,
+  tables and splitting or joining paragraphs change straight away, and typing
+  on `/shared` is not marked (that page has no Track changes button).

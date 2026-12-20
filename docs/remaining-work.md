@@ -4,8 +4,9 @@ Written 16 Dec 2026, after PR #1 was merged into `main`. Every task here
 follows `.claude/rules/before-you-code.md`: pre-checks, a plan approved before
 any code, post-checks, one task per branch and per pull request.
 
-Images in the editor are **out of scope for now** and will be decided later.
-Do not start them.
+The editor was finished on `feature/editor-complete` (20 Dec 2026): pictures,
+table tools, links, bookmarks, a list of contents, cross-references, track
+changes and the privacy scan. Comments come with 4b below.
 
 Order: 0, 1, 2, 3, 4, 5, 6. Quality tasks (7) can be done between them.
 

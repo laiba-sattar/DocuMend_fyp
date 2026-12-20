@@ -28,6 +28,21 @@ Indexed: `id` (key), `folderId`, `category`, `updatedAt`
 | `issueCount` | `0` | set by the engine (S6) |
 | `createdAt`, `updatedAt` | `1789000000000` | |
 
+#### What the HTML may hold
+
+`sanitizeHtml()` in `src/storage/html.js` is the full list. Besides ordinary
+headings, lists, tables and formatting:
+
+| HTML | Meaning |
+|---|---|
+| `<img src="data:image/…" alt data-width>` | a picture, stored inside the document; width in percent of the page |
+| `data-anchor`, `data-bookmark` on a paragraph or heading | a place something can jump to, and its bookmark name |
+| `<a data-jump="…">` | a cross-reference to the `data-anchor` with that value |
+| `<div data-toc>` | the list of contents |
+| `<ins data-change>`, `<del data-change>` with `data-by`, `data-at` | a tracked insertion or deletion, who made it and when |
+
+Older documents have none of these and need no migration.
+
 ### `folders`
 Indexed: `id` (key), `parentId`, `name`
 

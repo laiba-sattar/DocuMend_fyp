@@ -12,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Type,
   X,
 } from 'lucide-react';
 import {
@@ -74,7 +75,7 @@ const helpSections = [
         title: 'Opening a file you already have',
         tag: 'Basics',
         content:
-          'Word (.docx), plain text and Markdown files can be opened. Use "Upload / drop" on the dashboard, or drag the file straight onto that tile. The file is converted inside your browser — it is not uploaded anywhere — and becomes an ordinary DocuMend document you can edit. PDFs are not accepted: a PDF stores characters and positions, not headings and paragraphs, so its structure could only be guessed, and structure is the thing DocuMend checks. Open the PDF in Word, save it as .docx, and import that.',
+          'Word (.docx), plain text and Markdown files can be opened. Use "Upload / drop" on the dashboard, or drag the file straight onto that tile. The file is converted inside your browser — it is not uploaded anywhere — and becomes an ordinary DocuMend document you can edit. From a Word file you get the headings, lists, tables, links and pictures; fonts, colours and alignment are left behind, and so are drawings in Word\u2019s own picture formats. PDFs are not accepted: a PDF stores characters and positions, not headings and paragraphs, so its structure could only be guessed, and structure is the thing DocuMend checks. Open the PDF in Word, save it as .docx, and import that.',
       },
       {
         id: 'saving',
@@ -88,7 +89,44 @@ const helpSections = [
         title: 'Getting your document back out',
         tag: 'Basics',
         content:
-          'Editor → Export offers Word (.docx) and plain text, and printing to PDF through your browser\u2019s print dialogue. Nothing you write is locked inside DocuMend.',
+          'Editor → File → Export offers Word (.docx), PDF and plain text; the Export button at the top gives you the Word file. The Word file keeps your pictures, tables, formatting and list of contents, and tracked changes arrive as Word\u2019s own, so someone else can accept or reject them there. PDF goes through your browser\u2019s print dialogue and shows tracked changes the way they look on the page. Plain text has no pictures, only their descriptions, and leaves out words marked as deleted. Nothing you write is locked inside DocuMend.',
+      },
+    ],
+  },
+  {
+    id: 'editing',
+    title: 'Writing in the editor',
+    icon: Type,
+    tone: 'coral',
+    description: 'Pictures, tables, links, a list of contents, and tracking what changed.',
+    articles: [
+      {
+        id: 'pictures',
+        title: 'Adding pictures',
+        tag: 'Editor',
+        content:
+          'Insert → Add a picture, or paste one, or drop the file on the page. PNG, JPEG, GIF and WebP files up to 25 MB work; a large photo is made smaller first so the document stays quick to open. Click a picture and a Picture tab appears, where you set its width, describe it for people who cannot see it, or remove it. The picture is stored inside the document, so it is encrypted and shared together with the text. A picture that only exists on a website is not kept when you paste a page: save it and add the file.',
+      },
+      {
+        id: 'tables',
+        title: 'Working with tables',
+        tag: 'Editor',
+        content:
+          'Insert → Insert 2 by 2 table. While the cursor is in a table, a Table tab appears: add or delete a row or a column, turn the first row into a header row, or delete the table. Tab moves to the next cell, and adds a row after the last one.',
+      },
+      {
+        id: 'links-and-contents',
+        title: 'Links, bookmarks and a list of contents',
+        tag: 'Editor',
+        content:
+          'Insert has links (web and email addresses) and bookmarks: a bookmark names the paragraph you are in, and a small flag shows where it is. References → Table of contents lists your headings, and a click on one takes you there. References → Cross-reference puts the name of a heading or a bookmark into your sentence, as a link to it. When you add or rename headings, press Table of contents again: the list and every cross-reference are brought up to date. Insert → Mention a person only writes the name; nobody is told.',
+      },
+      {
+        id: 'track-changes',
+        title: 'Tracking changes',
+        tag: 'Editor',
+        content:
+          'Review → Track changes marks what you type in green and what you delete in red, with your name and the time kept in the document. Put the cursor on a change, or select several, and choose Accept or Reject; Accept all and Reject all settle the whole document. Only words are tracked. Formatting, pictures, tables, and splitting or joining paragraphs change straight away. Words marked as deleted are skipped by the writing checks and the word count. The switch is for the editor: someone you share the document with sees the marks, but what they type on their page is not marked.',
       },
     ],
   },
@@ -150,6 +188,13 @@ const helpSections = [
     tone: 'blue',
     description: 'What is on your computer, what the server knows, and what is not built yet.',
     articles: [
+      {
+        id: 'privacy-scan',
+        title: 'Looking for personal details before you share',
+        tag: 'Privacy',
+        content:
+          'In the editor, AI Tools → Privacy scan opens the Privacy tab of the Review panel. It lists email addresses, phone numbers, CNIC numbers, payment card numbers and bank account numbers (IBAN) found in the document; click one to go to it. It looks for the shape of a number, on your device, and sends nothing. It cannot tell that a name or a street address is private, so read those yourself. The same tab shows whether this document is encrypted here, synced, shared, and checked online.',
+      },
       {
         id: 'what-is-stored',
         title: 'What is stored, and where',

@@ -54,6 +54,7 @@ Then open **http://localhost:5173**.
 | `npm run build` | production build into `dist/` |
 | `npm run preview` | serve the built `dist/` locally |
 | `npm run lint` | run oxlint over the project |
+| `npm run test:editor` | test Word, text and Markdown files, track changes, contents |
 
 ### Viewing it on a phone
 
@@ -112,7 +113,8 @@ src/
 │   ├── ErrorBoundary.jsx
 │   └── Reveal.jsx           scroll-in animation
 ├── dev/                     sample documents for development
-├── editor/                  Tiptap extensions, import, export, highlights
+├── editor/                  Tiptap extensions (pictures, contents, track changes), import,
+│                            export, highlights
 ├── engine/                  the analysis worker, its JavaScript fallback, the check list
 ├── plans/                   the plans, and the limits they enforce
 ├── settings/                stored preferences
@@ -149,7 +151,8 @@ follows the dark-mode setting from `ThemeContext`.
 ## Status
 
 Working: accounts on the API in `api/` (email and password, Google, email
-link, password reset); the editor with import and export; all 26 writing
+link, password reset); the editor with pictures, tables, links, a list of
+contents, track changes, import and export; all 26 writing
 checks, run on the device; version history; encrypted sync across devices;
 encrypted sharing by room code or file, and with other accounts; an optional online check of
 references (S8, below); plan limits; and offline use as an installable app.
