@@ -55,6 +55,7 @@ import {
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import { navigate } from '../router';
+import { usePreference } from '../settings/preferences';
 import { IMPORT_ACCEPT, IMPORT_EXTENSIONS, importFile } from '../editor/importers';
 import { createDocument, hasDocument, updateDocument } from '../storage/documents';
 
@@ -140,7 +141,7 @@ export default function UploadDocument() {
 
   // Shared workspace chrome state
   const [activeNav, setActiveNav] = useState('Dashboard');
-  const [privacyMode, setPrivacyMode] = useState(true);
+  const [privacyMode, setPrivacyMode] = usePreference('privacyMode');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -347,7 +348,7 @@ export default function UploadDocument() {
         activeNav={activeNav}
         onNavigate={selectNav}
         privacyMode={privacyMode}
-        onPrivacyToggle={() => setPrivacyMode((current) => !current)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         darkMode={darkMode}
         onThemeToggle={toggleDarkMode}
         onLogout={() => setChromeModal('logout')}
@@ -360,7 +361,7 @@ export default function UploadDocument() {
         onClose={() => setMobileSidebar(false)}
         activeNav={activeNav}
         onNavigate={selectNav}
-        onPrivacyToggle={() => setPrivacyMode((current) => !current)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         onLogout={() => setChromeModal('logout')}
       />
 
