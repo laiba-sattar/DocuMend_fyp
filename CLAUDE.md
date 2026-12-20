@@ -55,7 +55,7 @@ Three layers, in this order:
 
 Page styles are class-prefixed so they cannot collide: `landing-`, `signup-`,
 `login-`, `docs-`, `dash-`, `editor-`, `history-`, `features-`, `upload-`,
-`folder-`, `newdoc-`, `share-`, `pricing-`, `reset-`. Pick a new prefix for a new page
+`folder-`, `newdoc-`, `share-`, `people-`, `shared-`, `pricing-`, `reset-`. Pick a new prefix for a new page
 and check it against the others first — `.page-heading`, `.sidebar` and
 `.notice` have all collided across files before.
 
@@ -135,7 +135,8 @@ The API in `api/` (Fastify + Prisma, Postgres on Neon) holds accounts and
 document metadata only -- a title, a type, a date, a word count -- and
 refuses any request that carries document content. Document text reaches it
 only through encrypted sync (`src/sync/blobs.js`, sealed with the vault key
-from `src/storage/vault.js`), as data the server cannot read.
+from `src/storage/vault.js`) and sharing between accounts (below), as data the
+server cannot read.
 
 **Text is encrypted in the browser too (S3)**, for accounts with a sync
 password. A row in `db.vaults` means "protected here". `documents.content` and
@@ -155,6 +156,23 @@ password. A row in `db.vaults` means "protected here". `documents.content` and
   `docx`, never text or a title.
 - `npm run test:atrest` covers sealing, the migration being cut off at every
   write, and the log's hash chain.
+
+**Sharing between accounts (S9, first part)** is `src/share/sharedDocs.js` (what
+happens when) and `src/share/accountKeys.js` (the encryption). So:
+
+- Text from another account is untrusted. It goes through `sanitizeHtml()`
+  (`src/storage/html.js`), an allow-list of what the editor writes. **A new
+  editor extension that writes a new tag, attribute or style must be added
+  there**, or it disappears from shared documents.
+- `sanitizeHtml()` must leave clean HTML the same to the letter. The owner's
+  devices compare texts, and one moved attribute looks like a change by
+  somebody else.
+- An open editor holds its document (`holdOpen()`), so a change from somebody
+  else never replaces text on screen; the editor shows a note instead.
+- Work done on a timer reads the key with `peekVaultKey()`. `getVaultKey()`
+  counts as someone using the tab and would keep it unlocked for ever.
+- A document shared *with* this account is never written to IndexedDB.
+- `npm run test:accounts` covers the keys and the clean-up rules.
 
 ## Git
 
@@ -196,6 +214,11 @@ anything listed here is still live.
   the page is closing is usually cut off, so `Editor.jsx` saves 1 second after
   typing stops and asks ("Leave site?") while anything is unsaved. Phones may
   close the page without asking, and then the last second can still be lost.
+- **S9, two editors at once, low:** when two people who may edit (neither of
+  them the owner) save over each other and one chooses "Keep mine", the other
+  text is gone unless the owner's DocuMend had already fetched it. The page
+  says so before they choose. The owner's own text is always kept in Version
+  history.
 - **A link to a document that is only on another device** says "You have no
   documents yet" when this browser is empty (found 20 Dec 2026, older than
   S3): `Editor.jsx` gives up before the account's list arrives. Opening it

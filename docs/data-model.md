@@ -127,6 +127,50 @@ each record is either still plain or fully sealed, and the next unlock carries
 on. `scripts/at-rest.test.mjs` stops the migration after every possible number
 of writes and checks that all the text is still there.
 
+## Version 7 (S9, documents shared between accounts)
+
+Repeats every store and adds one. A document shared *with* this account is not
+stored in this browser at all; it is read from the server each time.
+
+### `shares`
+Indexed: `docId` (key)
+
+One row per document this account shares. Written only by
+`src/share/sharedDocs.js`.
+
+| Field | Notes |
+|---|---|
+| `docId`, `userId` | the document, and the account that shares it |
+| `shareId` | its id on the server |
+| `ownerKey`, `keyVersion`, `rekeyNeeded` | the document's key, sealed with the vault key; its number; whether it must be replaced because someone was removed |
+| `revision` | the server's revision the text here is based on; `null` when not known yet |
+| `hash`, `receivedHash` | SHA-256 of the title and text both sides had then; the second only when that text came from somebody else |
+| `remoteRevision`, `remoteBy` | the newest revision on the server, and who made it (`null`: this account) |
+| `pending` | when the text here last changed and was not sent yet, or `0` |
+| `problem` | why the last text could not be sent, or `null` |
+| `people` | `[{ id, email, permission, publicKey, code, keyChanged }]`; `code` is the safety code seen when the document was shared |
+
+### On the server (Prisma)
+
+| Table | Holds |
+|---|---|
+| `UserKey` | an account's public key, its private key sealed with the vault key, and `discoverable` (Settings → Receive shared documents) |
+| `SharedDocument` | title and text, sealed with the document's own key; `ownerKey`; `keyVersion`, `revision` |
+| `ShareGrant` | one person's access: `VIEW` or `EDIT`, and the document's key locked with their public key |
+
+The server can see who shares with whom, the permission, dates and sizes. It
+cannot read titles or text.
+
+What the encryption does and does not promise (`src/share/accountKeys.js`):
+
+- A copied or leaked database is unreadable without somebody's sync password.
+- The owner is protected from a server that lies: their own copy of the key and
+  the pair of keys are tied to the vault key, and other people's keys can be
+  compared with the safety code.
+- A reader has no such check of the *owner*. A dishonest server could show them
+  a document it made up, and read what they type into it. Signed documents
+  would close that, and are not built.
+
 ## Planned (add as the next `db.version(n)`, never by editing an earlier one)
 
 | Store | Section | Holds |
