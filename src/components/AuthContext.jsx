@@ -15,6 +15,7 @@ import { api, cachedUser, hasStoredSession } from '../api/client';
 import { startSync, stopSync } from '../sync/metadata';
 import { clearVaultKey, restoreVaultKey } from '../storage/vaultSession';
 import { afterUnlock } from '../sync/vaultSetup';
+import { stopSharing } from '../share/sharedDocs';
 import { logEvent } from '../storage/auditLog';
 import { setCurrentTier } from '../plans/limits';
 
@@ -102,7 +103,7 @@ export function AuthProvider({ children }) {
     if (status === 'signed-in') {
       startSync();
       restoreVaultKey().then((restored) => { if (restored) afterUnlock(); });
-    } else if (status === 'signed-out') { stopSync(); clearVaultKey(); }
+    } else if (status === 'signed-out') { stopSync(); stopSharing(); clearVaultKey(); }
   }, [status]);
 
   const signIn = useCallback(async (credentials) => {

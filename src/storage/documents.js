@@ -10,6 +10,7 @@ import { db, newId } from './db';
 import { requestPersistentStorage } from './quota';
 import { queueDelete, queueUpsert } from '../sync/metadata';
 import { queueBlobDelete, queueBlobUpload } from '../sync/blobs';
+import { queueSharedCopy } from '../share/sharedDocs';
 import { assertCanCreateDocument } from '../plans/limits';
 import { ensureUnlocked, fieldsFor, openRecord } from './atRest';
 import { getVaultKey } from './vaultSession';
@@ -132,6 +133,7 @@ export async function updateDocument(id, changes, { ask = true } = {}) {
   // session is still one small request every couple of seconds at most.
   queueUpsert(id);
   if ('content' in changes) queueBlobUpload(id);
+  if ('content' in changes || 'title' in changes) queueSharedCopy(id);
   return result;
 }
 
@@ -280,10 +282,11 @@ async function nextCopyTitle(title) {
 
 /** Removes the document and all of its saved versions together. */
 export async function deleteDocument(id) {
-  await db.transaction('rw', db.documents, db.versions, async () => {
+  await db.transaction('rw', db.documents, db.versions, db.shares, async () => {
     await db.versions.where('docId').equals(id).delete();
     await db.documents.delete(id);
+    await db.shares.delete(id);
   });
-  queueDelete(id); // other devices need to hear that it went
+  queueDelete(id); // other devices need to hear that it went; the server also stops sharing it
   queueBlobDelete(id);
 }

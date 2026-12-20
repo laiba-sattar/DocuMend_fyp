@@ -55,6 +55,9 @@ export const getVaultKey = () => {
   return vaultKey;
 };
 
+/** The same key for work done on a timer, which must not count as someone using the tab. */
+export const peekVaultKey = () => vaultKey;
+
 export const clearVaultKey = () => {
   vaultKey = null;
   try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* already gone */ }

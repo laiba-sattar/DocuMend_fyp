@@ -13,6 +13,7 @@ import { setVaultKey, getVaultKey, clearVaultKey } from '../storage/vaultSession
 import { localVault, rememberVault, sealStoredText } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { startBlobSync } from './blobs';
+import { startSharing } from '../share/sharedDocs';
 
 const MIN_PASSPHRASE = 12;
 
@@ -30,6 +31,7 @@ export async function afterUnlock() {
   } catch { /* no connection: kept at the next unlock */ }
   await sealStoredText().catch((error) => console.error('[vault] some text is not encrypted yet:', error.message));
   await startBlobSync().catch(() => {});
+  startSharing();
 }
 
 /**
