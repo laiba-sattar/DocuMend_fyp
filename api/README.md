@@ -39,6 +39,8 @@ Check it is alive:
 curl http://localhost:4000/health
 ```
 
+Deploying it to Render: see "Deploying" in the main README, and `render.yaml`.
+
 ## Routes
 
 | Method | Route | Needs a token | What it does |

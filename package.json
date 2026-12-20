@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:engine": "wasm-pack build engine --target web --out-dir ../src/engine/pkg --release",
     "lint": "oxlint",
     "test:accounts": "node --test scripts/account-share.test.mjs",
     "test:atrest": "node --test scripts/at-rest.test.mjs",
