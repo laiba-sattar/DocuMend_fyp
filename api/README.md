@@ -54,6 +54,8 @@ Deploying it to Render: see "Deploying" in the main README, and `render.yaml`.
 | GET | `/documents` | yes | metadata for this account |
 | PUT | `/documents/:id` | yes | add/update metadata |
 | DELETE | `/documents/:id` | yes | mark deleted, and end its share |
+| GET, PUT | `/vault` | yes | the account's wrapped vault keys, for encrypted sync |
+| GET, PUT, DELETE | `/documents/:id/blob` | yes | one document's encrypted copy, kept in the database; a save names the version it replaces |
 | GET, POST, PATCH | `/sharing/key` | yes | this account's key pair (the private half sealed), and whether others may find it |
 | POST | `/sharing/lookup` | yes | `{ email }` → that person's public key, if they receive documents; 30 in 10 minutes |
 | POST | `/shares` | yes | share a document with a first person |

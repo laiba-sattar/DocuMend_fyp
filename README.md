@@ -87,19 +87,21 @@ the next one — check the address it actually printed, not the one you expected
 
 ## Deploying
 
-The website runs on **Vercel**, the API on **Render**, and the database on its
-own **Neon** branch, so the live site is kept apart from everyone's local
+The website runs on **Vercel**, the API on **Render**, and the database in its
+own **Neon** project, so the live site is kept apart from everyone's local
 testing. All three are free. Their settings are in the repo (`vercel.json`,
 `.vercelignore`, `scripts/build-engine.sh`, `render.yaml`); the values and
 secrets are not, and go into each host's dashboard.
 
 Do the steps in this order: each one needs an address from the one before.
 
-1. **Database (Neon).** In the Neon console, open the project → **Branches** →
-   **New branch**, name it `production`, from `main`. Open the new branch →
+1. **Database (Neon).** In the Neon console, make a **New project** named
+   `documend-live`. Not a branch of the team's project: a branch starts as a
+   copy, so everyone's test accounts would be on the live site. Open it →
    **Connect**, turn **Connection pooling** off, and copy the connection
    string. One always-on server does not need the pooler, and
-   `prisma migrate deploy` wants a direct connection.
+   `prisma migrate deploy` wants a direct connection. Make no tables by hand:
+   the API makes them when it first starts.
 2. **API (Render).** render.com → **New** → **Blueprint** → this GitHub
    repository. Render reads `render.yaml` and asks for three values:
    - `DATABASE_URL`: the string from step 1.
@@ -135,9 +137,12 @@ Good to know:
 
 - Render's free plan sleeps after 15 minutes without a request, and the next
   request waits up to about a minute. Open `/health` before a demo.
+- Render wipes the API's disk every time it restarts or goes to sleep. Nothing
+  is kept there: encrypted sync copies and shared documents are in the
+  database. Never make the API save a file.
 - Both hosts redeploy on every push to `main`. A new migration in
-  `api/prisma/migrations` is applied to the `production` branch the next time
-  the API starts.
+  `api/prisma/migrations` is applied to the live database the next time the API
+  starts.
 - Vercel's preview deployments (for branches and pull requests) get addresses
   of their own, which CORS and Firebase do not allow: sign-in and sync only
   work on the main address.
