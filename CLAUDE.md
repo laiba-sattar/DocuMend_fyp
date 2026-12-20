@@ -192,9 +192,10 @@ anything listed here is still live.
   usually end at CrossRef ("Semantic Scholar did not answer" in the panel). A
   key would have to sit behind a small route on our API, never in the
   frontend. `VITE_CROSSREF_MAILTO` is empty until the team picks an address.
-- **Closing the tab within 5 seconds of typing loses the last words**
-  (found 20 Dec 2026, older than S3). Auto-save runs every 5 seconds and
-  nothing saves on the way out. Moving to another page in the app does save.
+- **Closing the tab within a second of typing, low:** a save that starts while
+  the page is closing is usually cut off, so `Editor.jsx` saves 1 second after
+  typing stops and asks ("Leave site?") while anything is unsaved. Phones may
+  close the page without asking, and then the last second can still be lost.
 - **A link to a document that is only on another device** says "You have no
   documents yet" when this browser is empty (found 20 Dec 2026, older than
   S3): `Editor.jsx` gives up before the account's list arrives. Opening it
