@@ -10,6 +10,8 @@
  * -----------------------------------------------------------------------------
  */
 
+import { useEffect } from 'react';
+
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ThemeProvider } from './components/ThemeContext'; // <-- Global theme provider
 import { AuthProvider } from './components/AuthContext';    // <-- Who is signed in (S5)
@@ -44,11 +46,52 @@ import Edit from './pages/Edit';
 // Custom lightweight router hook
 import { usePathname } from './router';
 
+/* What each page is called in the browser tab. Never a document's own title:
+   tabs are readable over a shoulder, which is what Privacy mode is for. */
+const PAGE_TITLES = {
+  '/signup': 'Create an account',
+  '/login': 'Sign in',
+  '/forgot-password': 'Reset your password',
+  '/reset-password': 'Reset your password',
+  '/finish-sign-in': 'Signing in',
+  '/finish-signin': 'Signing in',
+  '/features': 'Features',
+  '/pricing': 'Subscription',
+  '/subscription': 'Subscription',
+  '/help': 'Help and guide',
+  '/help-and-guide': 'Help and guide',
+  '/dashboard': 'Dashboard',
+  '/set-password': 'Your password',
+  '/documents': 'My documents',
+  '/my-documents': 'My documents',
+  '/editor': 'Editor',
+  '/version': 'Version history',
+  '/version-history': 'Version history',
+  '/create-document': 'New document',
+  '/createdocument': 'New document',
+  '/create-folder': 'New folder',
+  '/createfolder': 'New folder',
+  '/settings': 'Settings',
+  '/storage': 'Storage',
+  '/upload': 'Upload',
+  '/upload-document': 'Upload',
+  '/share': 'Share document',
+  '/share-document': 'Share document',
+  '/shared': 'Shared document',
+  '/edit': 'Choose a document',
+  '/select-document': 'Choose a document',
+};
+
 function Router() {
   const rawPathname = usePathname();
 
   // Normalize pathname: convert to lowercase and strip trailing slashes to prevent 404s
   const pathname = rawPathname ? rawPathname.toLowerCase().replace(/\/$/, '') || '/' : '/';
+
+  useEffect(() => {
+    const name = pathname === '/' ? '' : PAGE_TITLES[pathname] ?? 'Page not found';
+    document.title = name ? `${name} · DocuMend` : 'DocuMend';
+  }, [pathname]);
 
   // Public & Auth Routes
   if (pathname === '/' || pathname === '') return <LandingPage />;

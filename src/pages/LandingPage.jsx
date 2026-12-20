@@ -223,7 +223,7 @@ function EditorWindow({ compact = false }) {
           </div>
           <div className="editor-scan" />
         </div>
-        <aside className="editor-insights border-l border-[#d8e0d6]/10 bg-[#10251f] px-4 py-5">
+        <div className="editor-insights border-l border-[#d8e0d6]/10 bg-[#10251f] px-4 py-5">
           <div className="mb-5 flex items-center justify-between">
             <span className="font-mono text-[9px] uppercase tracking-[.14em] text-[#91a89a]">readout</span>
             <span className="flex items-center gap-1 text-[10px] text-[#d8a53c]"><span className="h-1.5 w-1.5 rounded-full bg-[#d8a53c]" /> live</span>
@@ -249,7 +249,7 @@ function EditorWindow({ compact = false }) {
               {fixed ? <Check size={13} /> : <Wand2 size={13} />} {fixed ? 'Bridge added' : 'Show suggestion'}
             </button>
           </div>
-        </aside>
+        </div>
       </div>
       {!compact && (
         <div className="flex items-center justify-between border-t border-[#d8e0d6]/10 bg-[#10251f] px-4 py-3">
@@ -751,7 +751,7 @@ function LandingPage() {
             <button type="button" onClick={() => navigate('/login')} className="nav-link ml-1 text-xs text-[#53675c] transition-colors hover:text-[#b67d18]">Sign in</button>
             <button type="button" onClick={() => navigate('/signup')} className="btn-primary ml-1 border border-[#d8a53c] bg-[#d8a53c] px-4 py-2 text-xs font-semibold text-[#172d26]">Get started</button>
           </nav>
-          <button type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)} className="mobile-only text-[#172d26]"><Menu size={22} /></button>
+          <button type="button" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)} className="mobile-only landing-menu-btn text-[#172d26]"><Menu size={22} /></button>
         </div>
         {/* The dropdown. Deliberately no `md:hidden` on the <nav>: that would
             hide the menu from 768px up, while the hamburger that opens it
@@ -998,7 +998,7 @@ function LandingPage() {
             <div className="mt-12 grid gap-4 lg:grid-cols-3">
               {testimonials.map(({ quote, name, role }, index) => (
                 <figure key={name} className={`reveal reveal-delay-${index + 1} flex min-h-[260px] flex-col rounded-[8px] bg-[#3b554d] p-6 text-[#f3eee3] shadow-[0_14px_28px_rgba(23,45,38,.1)] sm:p-7`}>
-                  <div className="flex gap-1 text-[#d8a53c]" aria-label="5 out of 5 stars">
+                  <div className="flex gap-1 text-[#d8a53c]" role="img" aria-label="5 out of 5 stars">
                     {Array.from({ length: 5 }).map((_, starIndex) => <Star key={starIndex} size={18} fill="currentColor" strokeWidth={1.4} />)}
                   </div>
                   <blockquote className="mt-6 text-sm leading-[1.65]">"{quote}"</blockquote>

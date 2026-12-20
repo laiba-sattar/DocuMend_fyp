@@ -204,10 +204,10 @@ export default function CreateDocument() {
               <header className="newdoc-card-head">
                 <span className="newdoc-head-icon"><FileText size={20} /></span>
                 <div className="newdoc-head-copy">
-                  <p className="newdoc-eyebrow">New document · Setup</p>
-                  <h1>Customise your experience</h1>
+                  <p className="newdoc-eyebrow">New document</p>
+                  <h1>Create a document</h1>
                   <p className="newdoc-head-sub">
-                    Set up your new document before opening the editor.
+                    Choose a name, type and folder.
                   </p>
                 </div>
                 <button
@@ -299,7 +299,7 @@ export default function CreateDocument() {
 
                 {/* Analysis toggles */}
                 <div className="newdoc-field">
-                  <span className="newdoc-eyebrow">Run ODIE analysis on open</span>
+                  <span className="newdoc-eyebrow">Check when it opens</span>
                   <div className="newdoc-checks">
                     {ANALYSES.map((option) => {
                       const on = checks.includes(option.id);

@@ -77,13 +77,11 @@ export default function EncryptedSyncCard() {
         <div className="set-v2-diag-title-wrap">
           <Cloud size={18} className="set-v2-accent-icon" />
           <div>
-            <h4>Sync across devices</h4>
+            <h2>Sync across devices</h2>
             <p>
-              Open your documents on your other devices. Your text is locked with a password only
-              you know, both before it leaves this device and in the copy kept in this browser —
-              nobody else, including us, can read it. You type it once each time you open
-              DocuMend. If you lose both the password and your backup code, your documents are
-              gone for good, here as well.
+              Open your documents on your other devices. Your text is locked with a password only you
+              know, so nobody else can read it. If you lose both the password and your backup code,
+              your documents cannot be recovered.
             </p>
           </div>
         </div>

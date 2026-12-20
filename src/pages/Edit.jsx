@@ -221,7 +221,7 @@ export default function Edit() {
               <span>Dashboard</span>
             </button>
             <ChevronRight size={13} className="edit-crumb-sep" />
-            <span className="edit-crumb-active">Document Selection</span>
+            <span className="edit-crumb-active">Choose a document</span>
           </div>
 
           {/* Top Hero Banner */}
@@ -229,11 +229,11 @@ export default function Edit() {
             <div className="edit-hero-copy">
               <div className="edit-pill-badge">
                 <Sparkles size={13} className="edit-accent-gold" />
-                <span>DocuMend Edge Studio</span>
+                <span>Editor</span>
               </div>
-              <h1>Select a document to edit</h1>
+              <h1>Choose a document</h1>
               <p>
-                Choose a document below — it will launch inside the secure, offline-first AST studio.
+                Continue where you left off, or start a new one.
               </p>
             </div>
 
@@ -244,7 +244,7 @@ export default function Edit() {
                 onClick={() => navigate('/create-document')}
               >
                 <Plus size={16} strokeWidth={2.4} />
-                <span>New Document</span>
+                <span>New document</span>
               </button>
             </div>
           </header>
@@ -255,7 +255,7 @@ export default function Edit() {
               <Search size={16} className="edit-search-icon" />
               <input
                 type="text"
-                placeholder="Search by document title, category, or health status..."
+                placeholder="Search by title, type or status"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 aria-label="Search documents"
@@ -300,7 +300,7 @@ export default function Edit() {
               const IconComponent = doc.icon;
 
               return (
-                <article
+                <div
                   key={doc.id}
                   tabIndex={0}
                   role="button"
@@ -343,7 +343,7 @@ export default function Edit() {
 
                   {/* Card Body */}
                   <div className="edit-card-body">
-                    <h3 title={doc.name}>{doc.name}</h3>
+                    <h2 title={doc.name}>{doc.name}</h2>
                     <p className="edit-card-detail">{doc.statusDetail}</p>
                   </div>
 
@@ -353,15 +353,15 @@ export default function Edit() {
                     <span className="edit-meta-dot">•</span>
                     <span>{doc.modified}</span>
                   </div>
-                </article>
+                </div>
               );
             })}
 
             {filteredDocs.length === 0 && (
               <div className="edit-empty-state">
                 <FileQuestion size={36} className="edit-empty-icon" />
-                <h3>No documents matched your criteria</h3>
-                <p>Try searching for a different keyword or reset category filters.</p>
+                <h2>No documents found</h2>
+                <p>Try another word or clear the filters.</p>
                 <button
                   type="button"
                   className="edit-reset-btn"
@@ -370,7 +370,7 @@ export default function Edit() {
                     setSelectedCategory('all');
                   }}
                 >
-                  Reset Filters
+                  Clear filters
                 </button>
               </div>
             )}
@@ -380,7 +380,7 @@ export default function Edit() {
           <section className="edit-action-card-footer" aria-label="Selected Document Action Bar">
             <div className="edit-action-footer-inner">
               <div className="edit-action-left">
-                <span className="edit-action-label">Selected Document:</span>
+                <span className="edit-action-label">Selected:</span>
                 <strong className="edit-action-filename" title={selectedDoc?.name}>
                   {selectedDoc?.name ?? 'No documents yet'}
                 </strong>
@@ -405,7 +405,7 @@ export default function Edit() {
                   className="edit-action-open-btn"
                   onClick={handleOpenEditor}
                 >
-                  <span>Open in Editor</span>
+                  <span>Open in editor</span>
                   <ArrowRight size={15} strokeWidth={2.4} />
                 </button>
               </div>

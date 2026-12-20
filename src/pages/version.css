@@ -3,18 +3,26 @@
 /* ==========================================================================
    VERSION HISTORY BASE THEME & SHELL VARIABLES
    ========================================================================== */
-.history-shell {
+/* The dialogs and the toast are drawn outside .history-shell, so they need the
+   same colours given to them here. */
+.history-shell,
+.history-modal-backdrop,
+.history-toast {
   --history-forest: #21483e;
   --history-forest-deep: #17382f;
   --history-ink: #29483e;
-  --history-muted: #71847a;
+  --history-muted: #57685e;
   --history-paper: #fffdf8;
   --history-cream: #f3eee4;
   --history-mint: #dcebe0;
   --history-line: #dce6dc;
   --history-coral: #d96b54;
+  --history-coral-ink: #a03c27;
   --history-gold: #e5ad4e;
   --history-blue: #75a9b2;
+}
+
+.history-shell {
   min-height: 100dvh;
   position: relative;
   overflow-x: hidden;
@@ -195,11 +203,11 @@
 }
 
 .history-brand-copy strong span {
-  color: var(--history-coral);
+  color: var(--history-coral-ink);
 }
 
 .history-brand-copy > span {
-  color: #67796d;
+  color: #57685e;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -215,7 +223,7 @@
 .history-selected-file {
   min-width: 0;
   gap: 7px;
-  color: #597267;
+  color: #57685e;
   font-size: 13px;
   font-weight: 600;
 }
@@ -232,7 +240,7 @@
 
 .history-local-status {
   gap: 6px;
-  color: #688072;
+  color: #57685e;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
@@ -298,19 +306,19 @@
   align-items: center;
   gap: 7px;
   margin-bottom: 24px;
-  color: #6a7c6f;
+  color: #57685e;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.03em;
 }
 
 .history-breadcrumbs svg {
-  color: #8a9c8d;
+  color: #57685e;
   transform: rotate(-90deg);
 }
 
 .history-breadcrumbs strong {
-  color: #6d8175;
+  color: #57685e;
   font-weight: 700;
 }
 
@@ -329,7 +337,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #8b9d8f;
+  color: #57685e;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -348,14 +356,14 @@
 }
 
 .history-hero h1 em {
-  color: var(--history-coral);
+  color: var(--history-coral-ink);
   font-style: normal;
 }
 
 .history-hero-copy > p {
   max-width: 400px;
   margin: 0 0 18px;
-  color: #75877b;
+  color: #57685e;
   font-size: 14px;
   line-height: 1.6;
 }
@@ -392,14 +400,14 @@
 }
 
 .history-document-chip small {
-  color: #64766b;
+  color: #57685e;
   font-size: 11px;
 }
 
 .history-document-chip-state {
   gap: 4px;
   margin-left: 10px;
-  color: #679478;
+  color: #2b6645;
   font-size: 11px;
   font-weight: 700;
 }
@@ -446,13 +454,13 @@
 }
 
 .history-stat-card > span:not(.history-stat-icon) {
-  color: #5d7669;
+  color: #57685e;
   font-size: 11px;
   font-weight: 700;
 }
 
 .history-stat-card small {
-  color: #6c705a;
+  color: #57685e;
   font-size: 11px;
 }
 
@@ -483,7 +491,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: 7px;
-  color: #8a9a8d;
+  color: #57685e;
   background: transparent;
   font: 600 12px "DM Sans", sans-serif;
   cursor: pointer;
@@ -498,7 +506,7 @@
   min-width: 18px;
   padding: 3px 5px;
   border-radius: 5px;
-  color: #67796c;
+  color: #57685e;
   background: #eef3eb;
   font-size: 11px;
 }
@@ -527,7 +535,7 @@
   padding: 0 10px;
   border: 1px solid #d9e4da;
   border-radius: 7px;
-  color: #697b6d;
+  color: #57685e;
   background: #fffdf8;
 }
 
@@ -547,7 +555,7 @@
 }
 
 .history-search input::placeholder {
-  color: #7d8f81;
+  color: #57685e;
 }
 
 .history-filter-wrap {
@@ -561,7 +569,7 @@
   padding: 0 10px;
   border: 1px solid #d7e3d8;
   border-radius: 7px;
-  color: #668073;
+  color: #57685e;
   background: #fffdf8;
   font: 700 12px "DM Sans", sans-serif;
   cursor: pointer;
@@ -583,8 +591,8 @@
 
 .history-compare-button:hover,
 .history-compare-button-ready {
-  border-color: var(--history-coral);
-  background: var(--history-coral);
+  border-color: var(--history-coral-ink);
+  background: var(--history-coral-ink);
 }
 
 .history-compare-button span {
@@ -613,7 +621,7 @@
 .history-filter-menu span {
   display: block;
   padding: 3px 7px 6px;
-  color: #6d7f71;
+  color: #57685e;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -628,7 +636,7 @@
   padding: 8px 7px;
   border: 0;
   border-radius: 5px;
-  color: #648073;
+  color: #57685e;
   background: transparent;
   font: 600 12px "DM Sans", sans-serif;
   text-align: left;
@@ -662,7 +670,7 @@
 
 .history-section-heading h2 small {
   margin-left: 6px;
-  color: #67796c;
+  color: #57685e;
   font: 500 12px "DM Sans", sans-serif;
   letter-spacing: 0;
 }
@@ -672,7 +680,7 @@
   padding: 9px 12px;
   border: 1px solid rgba(229, 173, 78, 0.55);
   border-radius: 7px;
-  color: #86621f;
+  color: #7c5308;
   background: #faedcf;
   font: 700 12px "DM Sans", sans-serif;
   cursor: pointer;
@@ -797,7 +805,7 @@
 
 .history-version-topline time {
   flex: none;
-  color: #8f9d91;
+  color: #57685e;
   font-size: 11px;
   font-weight: 600;
 }
@@ -814,24 +822,24 @@
 }
 
 .history-current-badge {
-  color: #9b691d;
+  color: #7c5308;
   background: #f8e3ae;
 }
 
 .history-type-manual {
-  color: #a57927;
+  color: #7c5308;
   background: #fbefd0;
 }
 
 .history-version-detail {
   margin: 8px 0 13px;
-  color: #84948a;
+  color: #57685e;
   font-size: 12px;
   line-height: 1.45;
 }
 
 .history-version-detail span {
-  color: #718375;
+  color: #57685e;
 }
 
 .history-version-bottom {
@@ -852,12 +860,12 @@
 }
 
 .history-change-positive {
-  color: #8b762d;
+  color: #7c5308;
   background: #f8edc2;
 }
 
 .history-change-negative {
-  color: #a06d62;
+  color: #a03c27;
   background: #f8e2db;
 }
 
@@ -873,7 +881,7 @@
   padding: 0 9px;
   border: 1px solid #c5d9ca;
   border-radius: 6px;
-  color: #648174;
+  color: #57685e;
   background: rgba(255, 253, 248, 0.56);
   font: 700 11px "DM Sans", sans-serif;
   cursor: pointer;
@@ -898,7 +906,7 @@
 .history-compare-check {
   gap: 5px;
   height: 27px;
-  color: #8c9d91;
+  color: #57685e;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -912,7 +920,7 @@
 }
 
 .history-compare-check-selected {
-  color: var(--history-coral);
+  color: var(--history-coral-ink);
 }
 
 .history-empty-state {
@@ -922,7 +930,7 @@
   padding: 70px 20px;
   border: 1px dashed #cbdccb;
   border-radius: 12px;
-  color: #8a9b8e;
+  color: #57685e;
   background: rgba(255, 253, 248, 0.48);
   text-align: center;
 }
@@ -950,7 +958,7 @@
 .history-empty-state button {
   margin-top: 3px;
   border: 0;
-  color: var(--history-coral);
+  color: var(--history-coral-ink);
   background: transparent;
   font: 700 12px "DM Sans", sans-serif;
   cursor: pointer;
@@ -962,7 +970,7 @@
   margin-top: 25px;
   padding: 17px 1px 0;
   border-top: 1px solid #dbe5db;
-  color: #65776a;
+  color: #57685e;
   font-size: 11px;
 }
 
@@ -979,7 +987,7 @@
 
 .history-footer button {
   border: 0;
-  color: #8b7457;
+  color: #7c5308;
   background: transparent;
   font: 600 11px "DM Sans", sans-serif;
   cursor: pointer;
@@ -1035,7 +1043,7 @@
 }
 
 .history-compare-dock small {
-  color: #62746a;
+  color: #57685e;
   font-size: 11px;
 }
 
@@ -1049,7 +1057,7 @@
   padding: 0 9px;
   border: 0;
   border-radius: 6px;
-  color: #839188;
+  color: #57685e;
   background: transparent;
   font: 700 11px "DM Sans", sans-serif;
   cursor: pointer;
@@ -1122,7 +1130,7 @@
   flex: none;
   border: 1px solid #d8e4d8;
   border-radius: 7px;
-  color: #779083;
+  color: #57685e;
   background: #f5f8f1;
   cursor: pointer;
 }
@@ -1151,7 +1159,7 @@
 .history-compare-label {
   display: block;
   margin-bottom: 9px;
-  color: #a08049;
+  color: #7c5308;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1159,7 +1167,7 @@
 }
 
 .history-compare-column-after .history-compare-label {
-  color: #6e9980;
+  color: #2b6645;
 }
 
 .history-compare-column strong {
@@ -1170,7 +1178,7 @@
 
 .history-compare-column p {
   margin: 13px 0 17px;
-  color: #708177;
+  color: #57685e;
   font-size: 13px;
   line-height: 1.7;
 }
@@ -1185,12 +1193,12 @@
 }
 
 .history-removed {
-  color: #a46f61;
+  color: #a03c27;
   background: #f7e3dc;
 }
 
 .history-added {
-  color: #638c73;
+  color: #2b6645;
   background: #e1f0e1;
 }
 
@@ -1198,7 +1206,7 @@
   justify-content: space-between;
   gap: 17px;
   padding: 13px 23px 17px;
-  color: #8b9b8e;
+  color: #57685e;
   font-size: 11px;
 }
 
@@ -1230,7 +1238,7 @@
 
 .history-secondary-button {
   border: 1px solid #d4e1d5;
-  color: #73887a;
+  color: #57685e;
   background: #fffdf8;
 }
 
@@ -1241,8 +1249,8 @@
 }
 
 .history-primary-button:hover {
-  border-color: var(--history-coral);
-  background: var(--history-coral);
+  border-color: var(--history-coral-ink);
+  background: var(--history-coral-ink);
 }
 
 .history-snapshot-modal .history-modal-header {
@@ -1253,7 +1261,7 @@
   display: grid;
   gap: 6px;
   margin-top: 16px;
-  color: #6f8377;
+  color: #57685e;
   font-size: 12px;
   font-weight: 700;
 }
@@ -1299,7 +1307,7 @@
 
 .history-preview-paper-topline {
   justify-content: space-between;
-  color: #6d735e;
+  color: #57685e;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -1312,7 +1320,7 @@
 }
 
 .history-preview-kicker {
-  color: var(--history-coral);
+  color: var(--history-coral-ink);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1330,7 +1338,7 @@
 .history-preview-paper p {
   max-width: 425px;
   margin: 0 0 13px;
-  color: #607268;
+  color: #57685e;
   font-size: 13px;
   line-height: 1.75;
 }
@@ -1345,7 +1353,7 @@
   margin-top: 55px;
   padding-top: 10px;
   border-top: 1px solid #e3e5d7;
-  color: #727863;
+  color: #57685e;
   font-size: 11px;
 }
 
@@ -1697,7 +1705,7 @@
 .history-clickable-pill:hover,
 .history-clickable-pill.is-active {
   background: #e8e1d3;
-  border-color: #df8b29;
+  border-color: #d8a53c;
   color: #10221c;
 }
 
@@ -1732,7 +1740,7 @@
   font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #7a8a81;
+  color: #57685e;
   padding: 6px 10px;
   font-weight: 600;
 }
@@ -1805,7 +1813,7 @@
 }
 
 .history-profile-info small {
-  color: #7a8a81;
+  color: #57685e;
   font-size: 15px;
 }
 
@@ -1836,12 +1844,12 @@
 }
 
 .history-logout-item {
-  color: #de6a50;
+  color: #a03c27;
 }
 
 .history-logout-item:hover {
   background: #fff0ed;
-  color: #c9543b;
+  color: #a03c27;
 }
 
 /* ==========================================================================
@@ -1865,6 +1873,12 @@ body:has(.dash-dark) {
   padding-bottom: 60px !important;
   color: #e2ece6 !important;
 }
+
+.dash-dark .history-hero h1 em { color: #f0a08a !important; }
+.dash-dark .history-document-chip-state { color: #9ec9b1 !important; }
+
+.dash-dark .history-compare-check { color: #9cb5a6; }
+.dash-dark .history-compare-check-selected { color: #f0a08a; }
 
 .dash-dark .history-orbit {
   opacity: 0.15 !important;
@@ -1895,11 +1909,16 @@ body:has(.dash-dark) {
 .dash-dark .history-hero-copy p,
 .dash-dark .history-breadcrumbs span,
 .dash-dark .history-breadcrumbs strong,
-.dash-dark .history-eyebrow,
+.dash-dark .history-shell .history-eyebrow,
 .dash-dark .history-stat-card span,
 .dash-dark .history-stat-card small,
 .dash-dark .history-document-chip small,
+.dash-dark .history-local-status,
+.dash-dark .history-section-heading h2 small,
+.dash-dark .history-footer,
+.dash-dark .history-footer button,
 .dash-dark .history-version-detail,
+.dash-dark .history-version-detail span,
 .dash-dark .history-version-topline time {
   color: #9cb5a6 !important;
 }
@@ -2093,7 +2112,7 @@ body:has(.dash-dark) {
   font-size: 0.9rem;
   opacity: 0.8;
 }
-.history-preview-body { display: grid; gap: 10px; color: #607268; font-size: 13px; line-height: 1.75; }
+.history-preview-body { display: grid; gap: 10px; color: #57685e; font-size: 13px; line-height: 1.75; }
 .history-preview-body h1, .history-preview-body h2, .history-preview-paper .history-preview-body h3 {
   margin: 0;
   color: #24463a; /* the paper stays light in dark mode, so its text stays dark */
@@ -2136,4 +2155,9 @@ body:has(.dash-dark) {
   border-color: rgba(230, 130, 105, .5) !important;
   background: rgba(230, 130, 105, .16) !important;
   color: #f0a892 !important;
+}
+
+/* Easier to tap on a phone; the negative margin keeps the layout as it was. */
+@media (max-width: 767px) {
+  .history-footer button { padding-block: 9px; margin-block: -9px; }
 }

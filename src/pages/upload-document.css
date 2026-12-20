@@ -77,7 +77,7 @@
 }
 
 .upload-eyebrow strong {
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
   font-weight: 500;
 }
 
@@ -127,7 +127,7 @@
 .upload-inline-guide svg {
   flex: 0 0 auto;
   margin-top: 2px;
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
 }
 
 .upload-inline-guide p {
@@ -191,7 +191,7 @@
   align-items: center;
   gap: 6px;
   color: #d5e0d4;
-  font: 500 10px/1 'DM Mono', monospace;
+  font: 500 11px/1 'DM Mono', monospace;
   letter-spacing: 0.13em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -227,11 +227,6 @@
   background: #f8f4e9;
 }
 
-.upload-drop-zone:focus-visible {
-  outline: 2px solid var(--dash-gold);
-  outline-offset: 3px;
-}
-
 .upload-drop-zone.is-dragging {
   border-color: #e7bf68;
   background: rgba(216, 165, 60, 0.13);
@@ -264,7 +259,7 @@
 .upload-drop-zone:hover .upload-drop-icon,
 .upload-drop-zone.is-dragging .upload-drop-icon {
   border-color: var(--dash-gold);
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
 }
 
 .upload-drop-zone.has-file .upload-drop-icon,
@@ -301,12 +296,18 @@
 
 .upload-drop-desc {
   margin: 10px 0 0;
-  color: #7c8d82;
+  color: #566760;
   font-size: 12px;
 }
 
-.upload-drop-desc strong {
-  color: var(--dash-gold-strong);
+/* The drop zone is pale in both themes, so its text colours are fixed. */
+.upload-browse {
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #825608;
+  font-weight: 700;
+  cursor: pointer;
   text-decoration: underline;
   text-decoration-color: rgba(200, 149, 61, 0.5);
   text-underline-offset: 4px;
@@ -330,8 +331,8 @@
   border: 1px solid #d3d4c9;
   border-radius: 999px;
   background: #e9e6dc;
-  color: #77857c;
-  font: 400 10px/1 'DM Mono', monospace;
+  color: #566760;
+  font: 400 11px/1 'DM Mono', monospace;
   letter-spacing: 0.08em;
 }
 
@@ -412,13 +413,13 @@
 
 .upload-analysis-head span:first-child {
   color: #9db2a3;
-  font: 500 10px/1 'DM Mono', monospace;
+  font: 500 11px/1 'DM Mono', monospace;
   letter-spacing: 0.17em;
   text-transform: uppercase;
 }
 
 .upload-analysis-head span:last-child {
-  color: #849f90;
+  color: #a9c2b4;
   font-size: 11px;
 }
 
@@ -517,7 +518,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #8fa697;
+  color: #a9c2b4;
   font-size: 11px;
 }
 
@@ -680,7 +681,7 @@
 }
 
 .upload-privacy-line > svg {
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
 }
 
 .upload-dot {
@@ -871,7 +872,7 @@
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
   font-size: 12px;
   font-weight: 600;
   text-decoration: underline;
@@ -943,7 +944,7 @@
 
 .upload-dialog-kicker {
   margin: 0 0 6px;
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
   font: 500 11px/1 'DM Mono', monospace;
   letter-spacing: 0.17em;
   text-transform: uppercase;
@@ -1001,7 +1002,7 @@
 .upload-dialog-list svg {
   flex: 0 0 auto;
   margin-top: 2px;
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
 }
 
 /* ==========================================================================
@@ -1100,6 +1101,11 @@
   margin: 12px auto 0;
   font-size: 12px;
   line-height: 1.55;
-  opacity: .7;
+  color: #566760;
   text-align: center;
+}
+
+/* Easier to tap on a phone; the negative margin keeps the layout as it was. */
+@media (max-width: 767px) {
+  .upload-text-link { padding-block: 9px; margin-block: -9px; }
 }

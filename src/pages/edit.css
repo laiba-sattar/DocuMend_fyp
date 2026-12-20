@@ -37,7 +37,7 @@
   height: 520px;
   top: -60px;
   right: 2%;
-  background: radial-gradient(circle, rgba(223, 139, 41, 0.12), transparent 70%);
+  background: radial-gradient(circle, rgba(216, 165, 60, 0.12), transparent 70%);
 }
 
 .edit-glow-2 {
@@ -56,7 +56,7 @@
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin-bottom: 16px;
 }
 
@@ -66,7 +66,7 @@
   gap: 6px;
   background: transparent;
   border: none;
-  color: #557266;
+  color: var(--dash-ink-soft);
   font-weight: 600;
   cursor: pointer;
   padding: 4px 6px;
@@ -75,8 +75,8 @@
 }
 
 .edit-back-crumb:hover {
-  color: #df8b29;
-  background: rgba(223, 139, 41, 0.08);
+  color: var(--dash-gold-ink);
+  background: rgba(216, 165, 60, 0.08);
 }
 
 .edit-crumb-sep {
@@ -105,9 +105,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #df8b29;
-  background: #fff4e5;
-  border: 1px solid rgba(223, 139, 41, 0.25);
+  color: var(--dash-gold-ink);
+  background: rgba(216, 165, 60, .16);
+  border: 1px solid rgba(216, 165, 60, 0.25);
   padding: 4px 14px;
   border-radius: 9999px;
   margin-bottom: 10px;
@@ -123,7 +123,7 @@
 }
 
 .edit-hero-copy p {
-  color: #557266;
+  color: var(--dash-ink-soft);
   font-size: 14.5px;
   line-height: 1.5;
   margin: 0;
@@ -133,20 +133,20 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #df8b29;
-  color: #ffffff;
+  background: var(--dash-gold);
+  color: var(--dash-forest);
   border: none;
   padding: 11px 22px;
   border-radius: 12px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(223, 139, 41, 0.25);
+  box-shadow: 0 4px 14px rgba(216, 165, 60, 0.25);
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .edit-new-doc-btn:hover {
-  background: #c8791c;
+  background: var(--dash-gold-soft);
   transform: translateY(-1px);
 }
 
@@ -177,12 +177,12 @@
 }
 
 .edit-search-capsule:focus-within {
-  border-color: #df8b29;
-  box-shadow: 0 0 0 3px rgba(223, 139, 41, 0.15);
+  border-color: var(--dash-gold);
+  box-shadow: 0 0 0 3px rgba(216, 165, 60, 0.15);
 }
 
 .edit-search-icon {
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   margin-right: 10px;
 }
 
@@ -204,7 +204,7 @@
 .edit-clear-search {
   background: transparent;
   border: none;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   cursor: pointer;
   padding: 4px;
 }
@@ -232,15 +232,15 @@
 }
 
 .edit-filter-pill:hover {
-  border-color: #df8b29;
-  color: #df8b29;
+  border-color: var(--dash-gold);
+  color: var(--dash-gold-ink);
 }
 
 .edit-filter-pill.is-active {
-  background: #df8b29;
-  border-color: #df8b29;
-  color: #ffffff;
-  box-shadow: 0 2px 10px rgba(223, 139, 41, 0.28);
+  background: var(--dash-gold);
+  border-color: var(--dash-gold);
+  color: var(--dash-forest);
+  box-shadow: 0 2px 10px rgba(216, 165, 60, 0.28);
 }
 
 .edit-pill-count {
@@ -296,14 +296,14 @@
 
 .edit-doc-card:hover {
   transform: translateY(-3px);
-  border-color: #df8b29;
-  box-shadow: 0 10px 24px rgba(223, 139, 41, 0.08);
+  border-color: var(--dash-gold);
+  box-shadow: 0 10px 24px rgba(216, 165, 60, 0.08);
 }
 
 .edit-doc-card.is-selected {
   background: #fffdf9;
-  border-color: #df8b29 !important;
-  box-shadow: 0 0 0 3px rgba(223, 139, 41, 0.22), 0 10px 28px rgba(223, 139, 41, 0.12);
+  border-color: var(--dash-gold) !important;
+  box-shadow: 0 0 0 3px rgba(216, 165, 60, 0.22), 0 10px 28px rgba(216, 165, 60, 0.12);
 }
 
 .edit-card-topline {
@@ -333,7 +333,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   padding: 3px 9px;
@@ -341,22 +341,22 @@
   text-transform: uppercase;
 }
 
-.edit-badge-clean { background: #eaf6f0; color: #10b981; border: 1px solid #cce8dc; }
-.edit-badge-issues { background: #fff4e5; color: #df8b29; border: 1px solid #fed7aa; }
+.edit-badge-clean { background: rgba(49, 112, 77, .12); color: var(--dash-done-ink); border: 1px solid rgba(49, 112, 77, .25); }
+.edit-badge-issues { background: rgba(216, 165, 60, .16); color: var(--dash-gold-ink); border: 1px solid rgba(216, 165, 60, .4); }
 .edit-badge-conflict { background: #fee2e2; color: #dc2626; border: 1px solid #fecaca; }
-.edit-badge-gap { background: #fef3c7; color: #d97706; border: 1px solid #fde68a; }
+.edit-badge-gap { background: rgba(216, 165, 60, .2); color: var(--dash-gold-ink); border: 1px solid rgba(216, 165, 60, .4); }
 
 .edit-selected-checkmark {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #df8b29;
-  color: #ffffff;
+  background: var(--dash-gold);
+  color: var(--dash-forest);
   display: grid;
   place-items: center;
 }
 
-.edit-card-body h3 {
+.edit-card-body h2 {
   font-size: 15px;
   font-weight: 700;
   color: #112620;
@@ -369,7 +369,7 @@
 
 .edit-card-detail {
   font-size: 12px;
-  color: #648074;
+  color: var(--dash-ink-soft);
   margin: 0;
   line-height: 1.4;
   overflow: hidden;
@@ -383,7 +383,7 @@
   gap: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   margin-top: 18px;
   padding-top: 12px;
   border-top: 1px dashed #e8e2d7;
@@ -408,7 +408,7 @@
   margin-bottom: 12px;
 }
 
-.edit-empty-state h3 {
+.edit-empty-state h2 {
   font-size: 16px;
   color: #17362d;
   margin: 0 0 6px 0;
@@ -416,7 +416,7 @@
 
 .edit-empty-state p {
   font-size: 13.5px;
-  color: #648074;
+  color: var(--dash-ink-soft);
   margin: 0 0 16px 0;
 }
 
@@ -437,10 +437,10 @@
 .edit-action-card-footer {
   margin-top: 32px;
   background: #ffffff;
-  border: 1.5px solid #df8b29;
+  border: 1.5px solid var(--dash-gold);
   border-radius: 18px;
   padding: 16px 24px;
-  box-shadow: 0 10px 30px rgba(223, 139, 41, 0.1);
+  box-shadow: 0 10px 30px rgba(216, 165, 60, 0.1);
   transition: all 0.25s ease;
 }
 
@@ -461,13 +461,13 @@
 .edit-action-label {
   font-size: 13px;
   font-weight: 700;
-  color: #648074;
+  color: var(--dash-ink-soft);
   white-space: nowrap;
 }
 
 .edit-action-filename {
   font-size: 15px;
-  color: #df8b29;
+  color: var(--dash-gold-ink);
   font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -511,20 +511,20 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #df8b29;
-  color: #ffffff;
+  background: var(--dash-gold);
+  color: var(--dash-forest);
   border: none;
   padding: 10px 24px;
   border-radius: 11px;
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(223, 139, 41, 0.28);
+  box-shadow: 0 4px 14px rgba(216, 165, 60, 0.28);
   transition: all 0.2s ease;
 }
 
 .edit-action-open-btn:hover {
-  background: #c8791c;
+  background: var(--dash-gold-soft);
   transform: translateY(-1px);
 }
 
@@ -557,7 +557,7 @@
   z-index: 120;
 }
 
-.edit-accent-gold { color: #df8b29; }
+.edit-accent-gold { color: var(--dash-gold-ink); }
 
 /* ==========================================================================
    6. DARK FOREST MODE OVERRIDES (.dash-dark)
@@ -569,7 +569,7 @@
 
 .dash-dark .edit-hero-copy h1,
 .dash-dark .edit-crumb-active,
-.dash-dark .edit-empty-state h3 {
+.dash-dark .edit-empty-state h2 {
   color: #ffffff !important;
 }
 
@@ -600,14 +600,14 @@
 }
 
 .dash-dark .edit-filter-pill:hover {
-  border-color: #df8b29 !important;
-  color: #df8b29 !important;
+  border-color: var(--dash-gold) !important;
+  color: var(--dash-gold-ink) !important;
 }
 
 .dash-dark .edit-filter-pill.is-active {
-  background: #df8b29 !important;
-  border-color: #df8b29 !important;
-  color: #ffffff !important;
+  background: var(--dash-gold) !important;
+  border-color: var(--dash-gold) !important;
+  color: var(--dash-forest) !important;
 }
 
 .dash-dark .edit-doc-card {
@@ -616,16 +616,16 @@
 }
 
 .dash-dark .edit-doc-card:hover {
-  border-color: #df8b29 !important;
+  border-color: var(--dash-gold) !important;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .dash-dark .edit-doc-card.is-selected {
   background: #192c26 !important;
-  border-color: #df8b29 !important;
+  border-color: var(--dash-gold) !important;
 }
 
-.dash-dark .edit-card-body h3 {
+.dash-dark .edit-card-body h2 {
   color: #ffffff !important;
 }
 
@@ -640,12 +640,12 @@
 
 .dash-dark .edit-card-meta {
   border-top-color: #243f35 !important;
-  color: #648074 !important;
+  color: var(--dash-ink-soft) !important;
 }
 
 .dash-dark .edit-action-card-footer {
   background: #15241f !important;
-  border-color: #df8b29 !important;
+  border-color: var(--dash-gold) !important;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5) !important;
 }
 

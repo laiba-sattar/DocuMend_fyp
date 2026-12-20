@@ -15,6 +15,7 @@
   padding: 32px 28px 80px 28px;
   position: relative;
   z-index: 2;
+  overflow-x: clip; /* the soft circles are wider than a phone */
 }
 
 /* Ambient glow orbs */
@@ -62,7 +63,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #df8b29;
+  color: var(--dash-gold-ink);
   margin-bottom: 8px;
 }
 
@@ -76,7 +77,7 @@
 }
 
 .feat-hero-text p {
-  color: #557266;
+  color: var(--dash-ink-soft);
   font-size: 15px;
   margin: 0;
   max-width: 580px;
@@ -108,7 +109,7 @@
 
 .feat-meter-num small {
   font-size: 14px;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   font-weight: 500;
 }
 
@@ -117,7 +118,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #5d7a6e;
+  color: var(--dash-ink-muted);
 }
 
 .feat-progress-track {
@@ -131,21 +132,22 @@
 
 .feat-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, #df8b29, #10b981);
+  background: linear-gradient(90deg, var(--dash-gold), #10b981);
   border-radius: 9999px;
   transition: width 0.4s ease;
 }
 
+.feat-meter-footer span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .feat-meter-footer {
   display: flex;
   justify-content: space-between;
   font-size: 11px;
-  color: #6d887c;
+  color: var(--dash-ink-muted);
   font-weight: 500;
 }
 
 .feat-latency-live {
-  color: #10b981;
+  color: var(--dash-done-ink);
   font-weight: 600;
 }
 
@@ -163,6 +165,7 @@
 
 .feat-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   background: #eae5da;
   padding: 4px;
@@ -203,7 +206,7 @@
 }
 
 .feat-search-box svg {
-  color: #7b9489;
+  color: var(--dash-ink-muted);
 }
 
 .feat-search-box input {
@@ -239,11 +242,10 @@
 .feat-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
-  border-color: #df8b29;
+  border-color: var(--dash-gold);
 }
 
 .feat-card.is-disabled {
-  opacity: 0.68;
   filter: grayscale(0.2);
 }
 
@@ -262,9 +264,9 @@
   place-items: center;
 }
 
-.feat-bubble-coral { background: #fdf0ed; color: #de6a50; }
-.feat-bubble-gold { background: #fdf5ea; color: #df8b29; }
-.feat-bubble-mint { background: #eaf6f0; color: #10b981; }
+.feat-bubble-coral { background: rgba(200, 111, 82, .14); color: var(--dash-danger-ink); }
+.feat-bubble-gold { background: rgba(216, 165, 60, .16); color: var(--dash-gold-ink); }
+.feat-bubble-mint { background: rgba(49, 112, 77, .12); color: var(--dash-done-ink); }
 .feat-bubble-blue { background: #eef4ff; color: #3b82f6; }
 
 .feat-badges-group {
@@ -277,7 +279,7 @@
   font-size: 11px;
   font-weight: 600;
   background: #f0ebe1;
-  color: #557266;
+  color: var(--dash-ink-soft);
   padding: 3px 8px;
   border-radius: 6px;
 }
@@ -292,9 +294,9 @@
 }
 
 .feat-tier-core { background: #eef6f2; color: #1f6848; }
-.feat-tier-premium { background: #fff4e5; color: #df8b29; }
+.feat-tier-premium { background: rgba(216, 165, 60, .16); color: var(--dash-gold-ink); }
 
-.feat-card-body h3 {
+.feat-card-body h2 {
   font-size: 16px;
   font-weight: 700;
   color: #17362d;
@@ -312,13 +314,13 @@
 .feat-latency-pill {
   font-size: 11px;
   font-weight: 600;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
 }
 
 .feat-card-body p {
   font-size: 13px;
   line-height: 1.55;
-  color: #5a756b;
+  color: var(--dash-ink-muted);
   margin: 0 0 20px 0;
 }
 
@@ -337,12 +339,12 @@
   gap: 5px;
   font-size: 12px;
   font-weight: 600;
-  color: #10b981;
+  color: var(--dash-done-ink);
 }
 
 .feat-status-inactive {
   font-size: 12px;
-  color: #8fa59c;
+  color: var(--dash-ink-muted);
   font-weight: 500;
 }
 
@@ -383,7 +385,7 @@
 }
 
 .feat-switch input:checked + .feat-slider {
-  background-color: #df8b29; /* Active DocuMend gold */
+  background-color: var(--dash-gold); /* Active DocuMend gold */
 }
 
 .feat-switch input:checked + .feat-slider:before {
@@ -476,11 +478,11 @@
 
 .dash-dark .feat-card:hover {
   background: #1a3029 !important;
-  border-color: #df8b29 !important;
+  border-color: var(--dash-gold) !important;
 }
 
 .dash-dark .feat-bubble-coral { background: rgba(222, 106, 80, 0.15) !important; color: #ff8e75 !important; }
-.dash-dark .feat-bubble-gold { background: rgba(223, 139, 41, 0.15) !important; color: #f0ad52 !important; }
+.dash-dark .feat-bubble-gold { background: rgba(216, 165, 60, 0.15) !important; color: #f0ad52 !important; }
 .dash-dark .feat-bubble-mint { background: rgba(16, 185, 129, 0.15) !important; color: #5eead4 !important; }
 .dash-dark .feat-bubble-blue { background: rgba(59, 130, 246, 0.15) !important; color: #93c5fd !important; }
 
@@ -492,7 +494,7 @@
 .dash-dark .feat-tier-core { background: #132e24 !important; color: #4ade80 !important; }
 .dash-dark .feat-tier-premium { background: #332414 !important; color: #fbbf24 !important; }
 
-.dash-dark .feat-card-body h3 {
+.dash-dark .feat-card-body h2 {
   color: #ffffff !important;
 }
 
@@ -509,17 +511,17 @@
 }
 
 .dash-dark .feat-switch input:checked + .feat-slider {
-  background-color: #df8b29 !important;
+  background-color: var(--dash-gold) !important;
 }
 /* A "planned" card reads as a promise, not a switch you forgot to turn on:
    the same layout, quieter, with the label doing the talking. */
-.feat-card.is-disabled { opacity: .78; }
+.feat-card.is-disabled { border-style: dashed; box-shadow: none; }
 
 .feat-empty-note {
   margin: 28px 0 0;
   text-align: center;
   font-size: 13px;
-  opacity: .7;
+  color: var(--dash-ink-muted);
 }
 
 /* "Editor → Review panel" is longer than the old one-word tech tags, so it is

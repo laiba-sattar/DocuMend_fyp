@@ -29,10 +29,12 @@ There is no router library. `src/router.js` is ~30 lines:
   `pushState` does not fire `popstate` on its own.
 - `usePathname()` — subscribes to `popstate` so route changes re-render.
 
-`src/App.jsx` is the route table. Adding a page means **two** edits:
+`src/App.jsx` is the route table. Adding a page means **three** edits:
 
 1. a line in `App.jsx`'s `Router()`
 2. an entry in `workspaceRoutes` in `src/components/workspace-nav.js`
+3. its browser-tab name in `PAGE_TITLES` in `App.jsx` (never a document's own
+   title, because Privacy mode could not hide it there)
 
 Skip step 2 and the sidebar link silently falls back to a toast instead of
 navigating. Pages reached from a dashboard tile rather than the sidebar
@@ -240,6 +242,10 @@ anything listed here is still live.
   added to the second account's list on the server (found 20 Dec 2026, older
   than S3). The text is not: sealed text stays locked. `src/sync/metadata.js`
   has no check like `isForeign()` in `blobs.js`.
+- **Two choices that do nothing:** the checks picked on New document are saved
+  as `checks` but the editor never reads them, and "After import" on Upload is
+  not saved at all. Every document gets the checks set in Settings. Either wire
+  them up or remove them.
 - **Track changes, by design:** only words are tracked. Formatting, pictures,
   tables and splitting or joining paragraphs change straight away, and typing
   on `/shared` is not marked (that page has no Track changes button).

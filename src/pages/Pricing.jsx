@@ -326,12 +326,12 @@ export default function Pricing() {
               onClick={() => navigate(backHref)}
             >
               <ArrowLeft size={15} />
-              {backLabel}
+              <span className="pricing-header-text">{backLabel}</span>
             </button>
             <BrandMark size={29} />
             <span className="pricing-header-note">
               <LockKeyhole size={13} />
-              Private by default
+              <span className="pricing-header-text">Private by default</span>
             </span>
           </header>
 
@@ -460,7 +460,7 @@ export default function Pricing() {
               )}
             </article>
 
-            <aside className="pricing-promise-card" aria-label="DocuMend privacy promise">
+            <section className="pricing-promise-card" aria-label="DocuMend privacy promise">
               <div className="pricing-promise-orbit pricing-promise-orbit-one" aria-hidden="true" />
               <div className="pricing-promise-orbit pricing-promise-orbit-two" aria-hidden="true" />
               {/* A "DOCUMEND / 001 ✓ VERIFIED" certification stamp used to sit
@@ -480,7 +480,7 @@ export default function Pricing() {
                 <strong>Local-first editing</strong>
                 <small>the checks run in your browser</small>
               </div>
-            </aside>
+            </section>
           </section>
 
           {/* Page Footer */}

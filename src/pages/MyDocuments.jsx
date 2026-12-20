@@ -76,7 +76,7 @@ const VIEWS = [
   { id: 'home', label: 'Home', empty: 'No documents yet.' },
   { id: 'recent', label: 'Recent', empty: 'Nothing edited in the last two days.' },
   { id: 'shared', label: 'Shared with me', empty: '' }, // its own list: components/SharedWithMe.jsx
-  { id: 'insert', label: 'Insert', empty: 'Nothing imported yet. Open a .docx, .txt or .md file and it appears here.' },
+  { id: 'insert', label: 'Insert', empty: 'No imported documents yet.' },
 ];
 
 /**
@@ -439,7 +439,7 @@ function MyDocuments() {
   const removeDocument = async (doc) => {
     const sure = window.confirm(
       `Delete “${doc.title}” and its saved versions?\n\n`
-      + 'The text is stored in this browser only, so this cannot be undone.',
+      + 'This cannot be undone.',
     );
     if (!sure) return;
     try {

@@ -37,7 +37,7 @@
   height: 450px;
   top: -60px;
   right: 5%;
-  background: radial-gradient(circle, rgba(223, 139, 41, 0.12), transparent 70%);
+  background: radial-gradient(circle, rgba(216, 165, 60, 0.12), transparent 70%);
 }
 
 .help-orb-2 {
@@ -66,9 +66,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #df8b29;
-  background: #fff4e5;
-  border: 1px solid rgba(223, 139, 41, 0.25);
+  color: var(--dash-gold-ink);
+  background: rgba(216, 165, 60, .16);
+  border: 1px solid rgba(216, 165, 60, 0.25);
   padding: 4px 14px;
   border-radius: 9999px;
   margin-bottom: 14px;
@@ -84,7 +84,7 @@
 }
 
 .help-hero p {
-  color: #557266;
+  color: var(--dash-ink-soft);
   font-size: 15px;
   line-height: 1.5;
   margin: 0 0 24px 0;
@@ -106,12 +106,12 @@
 }
 
 .help-search-capsule:focus-within {
-  border-color: #df8b29;
-  box-shadow: 0 8px 30px rgba(223, 139, 41, 0.15);
+  border-color: var(--dash-gold);
+  box-shadow: 0 8px 30px rgba(216, 165, 60, 0.15);
 }
 
 .help-search-icon {
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   flex-shrink: 0;
 }
 
@@ -128,7 +128,7 @@
 .help-clear-search-btn {
   background: transparent;
   border: none;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   cursor: pointer;
   padding: 4px;
   display: grid;
@@ -182,8 +182,8 @@
   margin-bottom: 16px;
 }
 
-.help-quick-card-mint .help-quick-card-icon { background: #eaf6f0; color: #10b981; }
-.help-quick-card-gold .help-quick-card-icon { background: #fff4e5; color: #df8b29; }
+.help-quick-card-mint .help-quick-card-icon { background: rgba(49, 112, 77, .12); color: var(--dash-done-ink); }
+.help-quick-card-gold .help-quick-card-icon { background: rgba(216, 165, 60, .16); color: var(--dash-gold-ink); }
 .help-quick-card-blue .help-quick-card-icon { background: #eef4ff; color: #3b82f6; }
 
 .help-quick-tag {
@@ -191,12 +191,12 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   display: block;
   margin-bottom: 6px;
 }
 
-.help-quick-card h3 {
+.help-quick-card h2 {
   font-size: 16px;
   font-weight: 700;
   color: #17362d;
@@ -206,7 +206,7 @@
 
 .help-quick-card p {
   font-size: 13px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin: 0 0 16px 0;
   line-height: 1.5;
 }
@@ -217,7 +217,7 @@
   gap: 6px;
   font-size: 12.5px;
   font-weight: 700;
-  color: #df8b29;
+  color: var(--dash-gold-ink);
 }
 
 /* Accordion Categories */
@@ -271,7 +271,7 @@
   flex-shrink: 0;
 }
 
-.help-accordion-title h3 {
+.help-accordion-title h2 {
   font-size: 16px;
   font-weight: 700;
   color: #17362d;
@@ -280,7 +280,7 @@
 
 .help-accordion-title p {
   font-size: 12.5px;
-  color: #638274;
+  color: var(--dash-ink-soft);
   margin: 0;
 }
 
@@ -300,7 +300,7 @@
 }
 
 .help-chevron-toggle {
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   transition: transform 0.2s ease;
 }
 
@@ -341,13 +341,13 @@
 }
 
 .help-article-tag {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  color: #df8b29;
+  color: var(--dash-gold-ink);
 }
 
-.help-article-info h4 {
+.help-article-info h3 {
   font-size: 14.5px;
   font-weight: 600;
   color: #17362d;
@@ -362,7 +362,7 @@
 
 .help-read-time {
   font-size: 12px;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
 }
 
 .help-row-arrow-circle {
@@ -377,8 +377,8 @@
 }
 
 .help-article-row:hover .help-row-arrow-circle {
-  background: #df8b29;
-  color: #ffffff;
+  background: var(--dash-gold);
+  color: var(--dash-forest);
   transform: translateX(3px);
 }
 
@@ -411,13 +411,13 @@
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #fff4e5;
-  color: #df8b29;
+  background: rgba(216, 165, 60, .16);
+  color: var(--dash-gold-ink);
   display: grid;
   place-items: center;
 }
 
-.help-shortcuts-title h3 {
+.help-shortcuts-title h2 {
   font-size: 17px;
   font-weight: 700;
   color: #17362d;
@@ -426,15 +426,15 @@
 
 .help-shortcuts-title p {
   font-size: 13px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin: 0;
 }
 
 .help-shortcuts-counter {
   font-size: 12px;
   font-weight: 700;
-  color: #1f6848;
-  background: #eaf6f0;
+  color: var(--dash-done-ink);
+  background: rgba(49, 112, 77, .12);
   padding: 4px 12px;
   border-radius: 9999px;
 }
@@ -511,10 +511,10 @@
   background: rgba(255, 255, 255, 0.1);
   display: grid;
   place-items: center;
-  color: #df8b29;
+  color: var(--dash-gold-ink);
 }
 
-.help-support-copy h4 {
+.help-support-copy h2 {
   font-size: 16px;
   font-weight: 700;
   margin: 0 0 3px 0;
@@ -530,8 +530,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #df8b29;
-  color: #ffffff;
+  background: var(--dash-gold);
+  color: var(--dash-forest);
   border: none;
   padding: 10px 20px;
   border-radius: 10px;
@@ -542,7 +542,7 @@
 }
 
 .help-support-btn:hover {
-  background: #c8791c;
+  background: var(--dash-gold-soft);
 }
 
 /* Article Drawer Modal */
@@ -598,21 +598,21 @@
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  background: #fff4e5;
-  color: #df8b29;
+  background: rgba(216, 165, 60, .16);
+  color: var(--dash-gold-ink);
   padding: 3px 9px;
   border-radius: 6px;
 }
 
 .help-drawer-time {
   font-size: 12px;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
 }
 
 .help-drawer-close-btn {
   background: transparent;
   border: none;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   cursor: pointer;
   padding: 4px;
 }
@@ -637,9 +637,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #eaf6f0;
-  border: 1px solid #cce8dc;
-  color: #1f6848;
+  background: rgba(49, 112, 77, .12);
+  border: 1px solid rgba(49, 112, 77, .25);
+  color: var(--dash-done-ink);
   font-size: 12px;
   font-weight: 600;
   padding: 10px 14px;
@@ -697,10 +697,10 @@
 }
 
 .dash-dark .help-hero h1,
-.dash-dark .help-quick-card h3,
-.dash-dark .help-accordion-title h3,
-.help-article-info h4,
-.dash-dark .help-shortcuts-title h3,
+.dash-dark .help-quick-card h2,
+.dash-dark .help-accordion-title h2,
+.help-article-info h3,
+.dash-dark .help-shortcuts-title h2,
 .dash-dark .help-shortcut-label,
 .dash-dark .help-drawer-title {
   color: #ffffff !important;
@@ -793,7 +793,7 @@
    ========================================================================== */
 
 /* 1. Light Mode (Default) - Crisp dark forest font */
-.help-article-info h4 {
+.help-article-info h3 {
   color: #17362d !important;
   font-weight: 700 !important;
   font-size: 15px !important;
@@ -808,12 +808,12 @@
 }
 
 .help-read-time {
-  color: #617d71 !important;
+  color: var(--dash-ink-soft) !important;
   font-weight: 500 !important;
 }
 
 /* 2. Dark Mode Override - Pure white font */
-.dash-dark .help-article-info h4 {
+.dash-dark .help-article-info h3 {
   color: #ffffff !important;
 }
 

@@ -85,7 +85,7 @@ export default function SharePeople({ docId, title, onNotify }) {
         </div>
         <div className="share-section-title-wrap">
           <div className="share-title-flex">
-            <h3>Share with a DocuMend account</h3>
+            <h2>Share with a DocuMend account</h2>
             <span className="share-rsa-tag"><Lock size={12} /> End-to-end encrypted</span>
           </div>
           <p>They find it under My documents → Shared with me. It follows your changes until you stop sharing.</p>

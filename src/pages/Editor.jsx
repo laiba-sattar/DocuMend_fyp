@@ -1353,6 +1353,8 @@ function Editor() {
         <div className="editor-page">
           <div className={`editor-workspace ${focusMode ? 'is-focus-mode' : ''} ${showReviewPanel ? '' : 'review-hidden'}`}>
 
+            <h1 className="dash-sr">Editor</h1>
+
             {/* Topbar: document title and save status, a few quick actions */}
             <div className="editor-topbar">
               <div className="editor-topbar-identity">

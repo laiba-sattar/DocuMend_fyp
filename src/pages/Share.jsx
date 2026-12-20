@@ -119,9 +119,9 @@ export default function Share() {
         const { privateKey } = await getOrCreateKeyPair(activeDocIdRef.current);
         const html = await decryptPackage(message, privateKey);
         setDecrypted({ title: message.title || 'Received document', html, source: 'p2p' });
-        notify(`Received "${message.title}" over the sync bridge.`);
+        notify(`Received “${message.title}”.`);
       } catch {
-        notify('Could not decrypt what the other side sent.');
+        notify('That document could not be opened. Ask them to send it again.');
       }
     }
   };
@@ -183,7 +183,7 @@ export default function Share() {
       const pkg = await encryptForRecipient(doc.content ?? '', peerPublicKey);
       sendRef.current({ type: 'package', title: doc.title, ...pkg });
       logEvent('share', { docId: doc.id, detail: 'room code' });
-      notify(`Sent "${doc.title}" over the sync bridge.`);
+      notify(`Sent “${doc.title}”.`);
     } catch (error) {
       notify(messageFor(error, 'That document could not be sent.'));
     }
@@ -238,14 +238,14 @@ export default function Share() {
     setKeyRotated(true);
     const { publicKeyBase64 } = await rotateKeyPair(activeDocId);
     setMyPublicKey(publicKeyBase64);
-    notify(`New key generated for ${currentDoc?.title ?? 'this document'} — packages sent to the old key can no longer be opened.`);
+    notify('New key made. Files locked to the old key can no longer be opened.');
     window.setTimeout(() => setKeyRotated(false), 600);
   };
 
   const handleCopyMyKey = () => {
     navigator.clipboard.writeText(myPublicKey);
     setCopiedKey(true);
-    notify('Public Key copied to clipboard');
+    notify('Key copied.');
     window.setTimeout(() => setCopiedKey(false), 2000);
   };
 
@@ -260,11 +260,11 @@ export default function Share() {
   const handleExportPackage = async (e) => {
     e.preventDefault();
     if (restrictAccess && !recipientKey.trim()) {
-      notify('Please specify the recipient’s public key');
+      notify('Paste the other person’s document key first.');
       return;
     }
     if (!activeDocId) {
-      notify('Select a document first');
+      notify('Choose a document first.');
       return;
     }
     setIsExporting(true);
@@ -286,9 +286,9 @@ export default function Share() {
       link.click();
       URL.revokeObjectURL(url);
       logEvent('share', { docId: doc.id, detail: 'encrypted file' });
-      notify(`Exported "${fileName}", encrypted with AES-256 & RSA-OAEP`);
+      notify(`Exported “${fileName}”.`);
     } catch (error) {
-      notify(messageFor(error, 'That public key doesn’t look valid — check it and try again.'));
+      notify(messageFor(error, 'That key is not valid. Check it and try again.'));
     } finally {
       setIsExporting(false);
     }
@@ -309,10 +309,10 @@ export default function Share() {
       const { privateKey } = await getOrCreateKeyPair(activeDocId);
       const html = await decryptPackage(pkg, privateKey);
       setDecrypted({ title: pkg.title || 'Imported document', html, source: 'file' });
-      notify('Package decrypted.');
+      notify('File opened.');
     } catch {
       setDecrypted(null);
-      notify('Could not decrypt that package with this document’s key — wrong key, or a corrupted file.');
+      notify('That file could not be opened with this document’s key.');
     } finally {
       setIsImporting(false);
     }
@@ -398,28 +398,24 @@ export default function Share() {
           <header className="share-header-hero">
             <div className="share-kicker-pill">
               <KeyRound size={13} />
-              <span>Zero-Knowledge Exchange</span>
+              <span>Share</span>
             </div>
-            <h1>Secure Cryptographic Workspace</h1>
+            <h1>Share a document</h1>
             <p>
-              Real RSA-OAEP + AES-256 encryption, generated and run entirely in this browser. No intermediary cloud server ever reads your document contents.
+              Everything you share is encrypted before it leaves this device.
             </p>
           </header>
 
           {/* 1. Dynamic Public Key Identity Bar */}
-          <section className="share-glass-card share-identity-bar" aria-label="Your Public Identity">
+          <section className="share-glass-card share-identity-bar" aria-label="Document to share">
             <div className="share-identity-info">
               <div className="share-doc-pill-select">
                 <FileKey size={14} className="share-accent-gold" />
                 <select
                   value={activeDocId ?? ''}
-                  onChange={(e) => {
-                    setActiveDocId(e.target.value);
-                    const chosen = documents.find((doc) => doc.id === e.target.value);
-                    notify(`Keypair loaded for ${chosen?.title ?? 'this document'}`);
-                  }}
+                  onChange={(e) => setActiveDocId(e.target.value)}
                   className="share-doc-select"
-                  aria-label="Select Document for Key Generation"
+                  aria-label="Document to share"
                   disabled={!documents.length}
                 >
                   {documents.length === 0 && <option value="">No documents yet</option>}
@@ -432,10 +428,10 @@ export default function Share() {
               <div className="share-key-display-group">
                 <span className="share-identity-label">
                   <ShieldCheck size={14} className="share-accent-green" />
-                  Active Document Key:
+                  Document key
                 </span>
                 <code className="share-key-code" title={myPublicKey}>
-                  {myPublicKey || 'Select a document to generate a key'}
+                  {myPublicKey || 'Choose a document'}
                 </code>
               </div>
             </div>
@@ -446,10 +442,10 @@ export default function Share() {
                 className={`share-rotate-key-btn ${keyRotated ? 'is-rotating' : ''}`}
                 onClick={handleRegenerateKey}
                 disabled={!activeDocId}
-                title="Regenerate unique key for this document"
+                title="Make a new key for this document"
               >
                 <RefreshCw size={14} />
-                <span>New Key</span>
+                <span>New key</span>
               </button>
 
               <button
@@ -457,10 +453,10 @@ export default function Share() {
                 className="share-copy-key-btn"
                 onClick={handleCopyMyKey}
                 disabled={!myPublicKey}
-                title="Copy public address to clipboard"
+                title="Copy the document key"
               >
                 {copiedKey ? <Check size={14} /> : <Copy size={14} />}
-                <span>{copiedKey ? 'Copied' : 'Copy Key'}</span>
+                <span>{copiedKey ? 'Copied' : 'Copy key'}</span>
               </button>
 
               <button
@@ -468,7 +464,8 @@ export default function Share() {
                 className="share-qr-btn"
                 onClick={() => setQrModalOpen(true)}
                 disabled={!myPublicKey}
-                title="Display QR code"
+                title="Show QR code"
+                aria-label="Show QR code"
               >
                 <QrCode size={15} />
               </button>
@@ -478,19 +475,19 @@ export default function Share() {
           {currentDoc && <SharePeople key={currentDoc.id} docId={currentDoc.id} title={currentDoc.title} onNotify={notify} />}
 
           {/* 2. Direct P2P Link Sharing Card */}
-          <section className="share-glass-card share-card-section" aria-label="Direct P2P Link Sharing">
+          <section className="share-glass-card share-card-section" aria-label="Send directly">
             <div className="share-section-head">
               <div className="share-icon-bubble share-bubble-green">
                 <Users size={20} strokeWidth={2.4} />
               </div>
               <div className="share-section-title-wrap">
                 <div className="share-title-flex">
-                  <h3>Direct P2P Link Sharing</h3>
+                  <h2>Send directly</h2>
                   <span className="share-live-sync-tag">
-                    <Radio size={12} className="share-pulsing-icon" /> WebRTC
+                    <Radio size={12} className="share-pulsing-icon" /> Device to device
                   </span>
                 </div>
-                <p>A real browser-to-browser connection over a short code — no keys to paste, nothing but a code or a link to share.</p>
+                <p>Send it straight to another open DocuMend with a code or a link.</p>
               </div>
             </div>
 
@@ -498,7 +495,7 @@ export default function Share() {
               {pendingJoinCode && !roomCode && (
                 <div className="share-connected-callout">
                   <Link2 size={16} />
-                  <span>Join sync session {pendingJoinCode}?</span>
+                  <span>Join with code {pendingJoinCode}?</span>
                   <button type="button" className="share-copy-key-btn" onClick={() => handleJoin(pendingJoinCode)}>Join</button>
                   <button type="button" className="share-copy-key-btn" onClick={() => setPendingJoinCode(null)}>Ignore</button>
                 </div>
@@ -509,12 +506,12 @@ export default function Share() {
                   <div className="share-btn-wrapper">
                     <button type="button" className="share-action-primary-btn" onClick={handleStartHost} disabled={!activeDocId}>
                       <Link2 size={16} />
-                      <span>Create Secure Sync Bridge</span>
+                      <span>Create a code</span>
                     </button>
                   </div>
 
                   <div className="share-input-block share-mt-14">
-                    <label htmlFor="join-code-input">Or enter a code someone gave you</label>
+                    <label htmlFor="join-code-input">Have a code?</label>
                     <div className="share-green-capsule">
                       <KeyRound size={16} className="share-input-key-icon" />
                       <input
@@ -535,7 +532,7 @@ export default function Share() {
                         disabled={!joinCodeInput.trim() || !activeDocId}
                       >
                         <Link2 size={16} />
-                        <span>Join with this code</span>
+                        <span>Join</span>
                       </button>
                     </div>
                   </div>
@@ -550,8 +547,8 @@ export default function Share() {
                         <span className="share-identity-label"><ShieldCheck size={14} className="share-accent-green" /> Room code:</span>
                         <code className="share-key-code">{roomCode}</code>
                       </div>
-                      {p2pLinkQr && <img src={p2pLinkQr} width={140} height={140} alt="QR code of the sync link" />}
-                      <p className="share-qr-hint">Share the code, the link, or let them scan the QR — whichever’s easiest.</p>
+                      {p2pLinkQr && <img src={p2pLinkQr} width={140} height={140} alt="QR code of the share link" />}
+                      <p className="share-qr-hint">Share the code or the link, or let them scan the QR code.</p>
                     </div>
                   )}
 
@@ -560,12 +557,12 @@ export default function Share() {
                       {p2pStatus === 'connecting' ? (
                         <>
                           <RefreshCw size={15} className="share-spin" />
-                          <span>Waiting for the other side...</span>
+                          <span>Waiting for the other person…</span>
                         </>
                       ) : p2pStatus === 'connected' ? (
                         <>
                           <CheckCircle2 size={16} />
-                          <span>Sync Bridge Active & Verified</span>
+                          <span>Connected</span>
                         </>
                       ) : (
                         <>
@@ -580,7 +577,7 @@ export default function Share() {
                     <div className="share-connected-callout">
                       <Wifi size={16} />
                       <span>
-                        Direct peer connection online · 0 bytes logged to server{peerPublicKey ? ' · their key received' : ''}
+                        {peerPublicKey ? 'Connected directly. Ready to send.' : 'Connected directly.'}
                       </span>
                     </div>
                   )}
@@ -592,7 +589,7 @@ export default function Share() {
                   {decrypted?.source === 'p2p' && (
                     <div className="share-connected-callout">
                       <CheckCircle2 size={16} />
-                      <span>Received "{decrypted.title}" —</span>
+                      <span>Received “{decrypted.title}”</span>
                       <button type="button" className="share-copy-key-btn" onClick={handleSaveImported}>
                         Save as new document
                       </button>
@@ -622,26 +619,26 @@ export default function Share() {
           </section>
 
           {/* 3. Asymmetric File Export Card */}
-          <section className="share-glass-card share-card-section" aria-label="Asymmetric File Export">
+          <section className="share-glass-card share-card-section" aria-label="Export an encrypted file">
             <div className="share-section-head">
               <div className="share-icon-bubble share-bubble-gold">
                 <FileKey size={20} strokeWidth={2.4} />
               </div>
               <div className="share-section-title-wrap">
                 <div className="share-title-flex">
-                  <h3>Asymmetric File Export</h3>
+                  <h2>Export an encrypted file</h2>
                   <span className="share-rsa-tag">
-                    <Lock size={12} /> RSA-OAEP + AES-256
+                    <Lock size={12} /> Encrypted
                   </span>
                 </div>
-                <p>Lock this document so that ONLY the designated recipient can decrypt and view it using their private key.</p>
+                <p>Save a locked copy that only the person you choose can open.</p>
               </div>
             </div>
 
             <form className="share-card-body-panel" onSubmit={handleExportPackage}>
               {/* Output File Name */}
               <div className="share-input-block">
-                <label htmlFor="package-name-input">Export Package Name</label>
+                <label htmlFor="package-name-input">File name</label>
                 <div className="share-green-capsule share-capsule-file">
                   <FileCheck2 size={16} className="share-input-key-icon" />
                   <input
@@ -662,14 +659,14 @@ export default function Share() {
                     onChange={(e) => setRestrictAccess(e.target.checked)}
                   />
                   <span className="share-check-square" />
-                  <span className="share-checkbox-label">Restrict access to a specific Public Key</span>
+                  <span className="share-checkbox-label">Lock it to one person</span>
                 </label>
               </div>
 
               {/* Recipient Public Key Input */}
               {restrictAccess && (
                 <div className="share-input-block share-mt-14 share-fade-in">
-                  <label htmlFor="recipient-key-input">Designated Recipient Public Key</label>
+                  <label htmlFor="recipient-key-input">Their document key</label>
                   <div className="share-green-capsule">
                     <KeyRound size={16} className="share-input-key-icon" />
                     <input
@@ -677,7 +674,7 @@ export default function Share() {
                       type="text"
                       value={recipientKey}
                       onChange={(e) => setRecipientKey(e.target.value)}
-                      placeholder="Paste the designated Public Key (starts with MIIBIjAN...)"
+                      placeholder="Paste their key (starts with MIIB)"
                     />
                   </div>
                 </div>
@@ -692,12 +689,12 @@ export default function Share() {
                   {isExporting ? (
                     <>
                       <RefreshCw size={15} className="share-spin" />
-                      <span>Signing & Packing Envelope...</span>
+                      <span>Encrypting…</span>
                     </>
                   ) : (
                     <>
                       <Download size={16} />
-                      <span>Export Encrypted Package</span>
+                      <span>Export file</span>
                     </>
                   )}
                 </button>
@@ -706,25 +703,25 @@ export default function Share() {
           </section>
 
           {/* 4. Import / Decrypt Card */}
-          <section className="share-glass-card share-card-section" aria-label="Import Encrypted Package">
+          <section className="share-glass-card share-card-section" aria-label="Open an encrypted file">
             <div className="share-section-head">
               <div className="share-icon-bubble share-bubble-green">
                 <Upload size={20} strokeWidth={2.4} />
               </div>
               <div className="share-section-title-wrap">
                 <div className="share-title-flex">
-                  <h3>Import Encrypted Package</h3>
+                  <h2>Open an encrypted file</h2>
                   <span className="share-rsa-tag">
-                    <Lock size={12} /> Needs this document’s private key
+                    <Lock size={12} /> Needs this document’s key
                   </span>
                 </div>
-                <p>Open a <code>.documend_secure_package</code> file that was encrypted for the document selected above.</p>
+                <p>Open a <code>.documend_secure_package</code> file locked to the document chosen above.</p>
               </div>
             </div>
 
             <form className="share-card-body-panel" onSubmit={handleDecryptPackage}>
               <div className="share-input-block">
-                <label htmlFor="import-file-input">Package file</label>
+                <label htmlFor="import-file-input">File</label>
                 <div className="share-green-capsule share-capsule-file">
                   <FileCheck2 size={16} className="share-input-key-icon" />
                   <input
@@ -745,12 +742,12 @@ export default function Share() {
                   {isImporting ? (
                     <>
                       <RefreshCw size={15} className="share-spin" />
-                      <span>Decrypting...</span>
+                      <span>Opening…</span>
                     </>
                   ) : (
                     <>
                       <KeyRound size={16} />
-                      <span>Decrypt Package</span>
+                      <span>Open file</span>
                     </>
                   )}
                 </button>
@@ -759,7 +756,7 @@ export default function Share() {
               {decrypted?.source === 'file' && (
                 <div className="share-connected-callout">
                   <CheckCircle2 size={16} />
-                  <span>Decrypted “{decrypted.title}” — </span>
+                  <span>Opened “{decrypted.title}”</span>
                   <button type="button" className="share-copy-key-btn" onClick={handleSaveImported}>
                     Save as new document
                   </button>
@@ -779,11 +776,11 @@ export default function Share() {
             if (e.target === e.currentTarget) setQrModalOpen(false);
           }}
         >
-          <div className="share-qr-modal" role="dialog" aria-modal="true">
+          <div className="share-qr-modal" role="dialog" aria-modal="true" aria-labelledby="share-qr-title">
             <div className="share-qr-modal-head">
               <div className="share-qr-title">
                 <QrCode size={18} className="share-accent-gold" />
-                <h3>Document Public Key QR</h3>
+                <h2 id="share-qr-title">Document key</h2>
               </div>
               <button
                 type="button"
@@ -798,12 +795,12 @@ export default function Share() {
             <div className="share-qr-card-body">
               <div className="share-qr-matrix-preview">
                 {qrDataUrl ? (
-                  <img src={qrDataUrl} width={220} height={220} alt={`QR code of ${currentDoc?.title ?? 'this document'}’s public key`} />
+                  <img src={qrDataUrl} width={220} height={220} alt={`QR code of ${currentDoc?.title ?? 'this document'}’s key`} />
                 ) : (
                   <span className="share-qr-hint">Generating…</span>
                 )}
               </div>
-              <p className="share-qr-hint">Scan to get <strong>{currentDoc?.title ?? 'this document'}</strong>’s real public key — this is the same string "Copy Key" copies.</p>
+              <p className="share-qr-hint">Scan to copy the key for <strong>{currentDoc?.title ?? 'this document'}</strong>.</p>
             </div>
 
             <div className="share-qr-modal-footer">

@@ -102,8 +102,8 @@ export default function Storage() {
   const handleProtect = async () => {
     const granted = await requestPersistentStorage();
     notify(granted
-      ? 'Protected: the browser will not clear DocuMend data to free space.'
-      : 'The browser declined for now. Chrome and Edge usually allow it once you use the app more often.');
+      ? 'Protection is on.'
+      : 'The browser did not allow it yet. Try again later.');
     runStorageDiagnostics();
   };
 
@@ -118,11 +118,11 @@ export default function Storage() {
         runStorageDiagnostics();
       } else if (actionId === 'wipe') {
         await eraseDocuments();
-        notify('All local data deleted.');
+        notify('Everything in this browser was erased.');
         window.setTimeout(() => window.location.reload(), 800);
       } else if (actionId === 'nli-model') {
         await deleteNliModels();
-        notify('The on-device meaning model has been removed. It downloads again next time it is turned on.');
+        notify('Language model deleted.');
         refreshNliBytes();
       }
     } catch (error) {
@@ -193,11 +193,11 @@ export default function Storage() {
             <div>
               <div className="stor-pill-tag">
                 <Database size={13} />
-                <span>IndexedDB Persistent Storage</span>
+                <span>Storage</span>
               </div>
-              <h1>IndexedDB Local Storage & Memory Vault</h1>
+              <h1>Storage on this device</h1>
               <p>
-                Manage client-side browser quotas, offline vector embeddings, and zero-knowledge encrypted blobs.
+                See what takes up space and clear what you no longer need.
               </p>
             </div>
 
@@ -209,17 +209,17 @@ export default function Storage() {
                 title="Create a new document"
               >
                 <Plus size={15} />
-                <span>New Document</span>
+                <span>New document</span>
               </button>
 
               <button
                 type="button"
                 className={`stor-refresh-btn ${isRefreshing ? 'is-rotating' : ''}`}
                 onClick={runStorageDiagnostics}
-                title="Refresh Storage Footprint"
+                title="Refresh"
               >
                 <RefreshCw size={15} />
-                <span>{isRefreshing ? 'Scanning...' : 'Refresh Vault'}</span>
+                <span>{isRefreshing ? 'Refreshing…' : 'Refresh'}</span>
               </button>
             </div>
           </header>
@@ -231,7 +231,7 @@ export default function Storage() {
                 <span className="stor-pct-number">{formatPercent(usedPercentage)}</span>
                 <div className="stor-used-text">
                   <strong>used — {formatBytes(report?.usage)} of {report?.quota ? formatBytes(report.quota) : 'unknown'}</strong>
-                  <small>Space this browser allows DocuMend on this device</small>
+                  <small>Available to DocuMend in this browser</small>
                 </div>
               </div>
 
@@ -279,41 +279,41 @@ export default function Storage() {
 
           {/* 2. Top-Level Metric Stats Grid */}
           <section className="stor-metrics-grid" aria-label="Storage Metrics">
-            <div className="stor-stat-box" onClick={() => navigate('/documents')} style={{ cursor: 'pointer' }}>
-              <div className="stor-stat-icon stor-icon-green">
+            <button type="button" className="stor-stat-box" onClick={() => navigate('/documents')}>
+              <span className="stor-stat-icon stor-icon-green">
                 <FileText size={18} />
-              </div>
+              </span>
               <strong className="stor-stat-value">{report?.documentCount ?? '–'}</strong>
-              <span className="stor-stat-label">Documents Stored</span>
+              <span className="stor-stat-label">Documents</span>
               <small>Open My documents</small>
-            </div>
+            </button>
 
-            <div className="stor-stat-box" onClick={() => navigate('/version')} style={{ cursor: 'pointer' }}>
-              <div className="stor-stat-icon stor-icon-gold">
+            <button type="button" className="stor-stat-box" onClick={() => navigate('/version')}>
+              <span className="stor-stat-icon stor-icon-gold">
                 <History size={18} />
-              </div>
+              </span>
               <strong className="stor-stat-value">{report?.versionCount ?? '–'}</strong>
-              <span className="stor-stat-label">Version Snapshots</span>
+              <span className="stor-stat-label">Saved versions</span>
               <small>Open Version history</small>
-            </div>
+            </button>
 
-            <div className="stor-stat-box" onClick={() => navigate('/settings')} style={{ cursor: 'pointer' }}>
-              <div className="stor-stat-icon stor-icon-blue">
+            <button type="button" className="stor-stat-box" onClick={() => navigate('/settings')}>
+              <span className="stor-stat-icon stor-icon-blue">
                 <Lock size={18} />
-              </div>
+              </span>
               <strong className="stor-stat-value">{encryptedHere.value}</strong>
-              <span className="stor-stat-label">Encrypted on Disk</span>
+              <span className="stor-stat-label">Encryption</span>
               <small>{encryptedHere.note}</small>
-            </div>
+            </button>
 
-            <div className="stor-stat-box" onClick={report?.persisted ? undefined : handleProtect} style={{ cursor: report?.persisted ? 'default' : 'pointer' }}>
-              <div className="stor-stat-icon stor-icon-teal">
+            <button type="button" className="stor-stat-box" onClick={report?.persisted ? undefined : handleProtect} style={{ cursor: report?.persisted ? 'default' : 'pointer' }}>
+              <span className="stor-stat-icon stor-icon-teal">
                 <Cloud size={18} />
-              </div>
+              </span>
               <strong className="stor-stat-value">{report?.persisted ? 'Protected' : 'Not yet'}</strong>
               <span className="stor-stat-label">Kept when disk is low</span>
-              <small>{report?.persisted ? `Last check ${lastCheck ? clockTime(lastCheck) : '–'}` : 'Click to ask the browser to keep your data'}</small>
-            </div>
+              <small>{report?.persisted ? `Last check ${lastCheck ? clockTime(lastCheck) : '–'}` : 'Turn on protection'}</small>
+            </button>
           </section>
 
           {/* 3. Deep Breakdown Cards Grid */}
@@ -322,26 +322,26 @@ export default function Storage() {
               <div className="stor-bd-header">
                 <div className="stor-bd-title">
                   <FileText size={16} className="stor-color-green" />
-                  <h4>Documents</h4>
+                  <h2>Documents</h2>
                 </div>
                 <span className="stor-bd-size">{formatBytes(report?.documentsBytes)}</span>
               </div>
-              <p>The text of every document, saved on this device.</p>
+              <p>The text of your documents.</p>
               <div className="stor-bd-mini-bar">
                 <div className="stor-bd-fill stor-bg-green" style={{ width: `${report?.usage ? Math.min(100, (report.documentsBytes / report.usage) * 100) : 0}%` }} />
               </div>
-              <span className="stor-bd-meta">{report?.documentCount ?? 0} documents · share of space DocuMend uses</span>
+              <span className="stor-bd-meta">{report?.documentCount ?? 0} {report?.documentCount === 1 ? 'document' : 'documents'}</span>
             </div>
 
             <div className="stor-breakdown-card">
               <div className="stor-bd-header">
                 <div className="stor-bd-title">
                   <History size={16} className="stor-color-gold" />
-                  <h4>Version Cache</h4>
+                  <h2>Saved versions</h2>
                 </div>
                 <span className="stor-bd-size">{formatBytes(report?.versionsBytes)}</span>
               </div>
-              <p>Full copies kept by auto-save and your named snapshots.</p>
+              <p>Automatic saves and named snapshots.</p>
               <div className="stor-bd-mini-bar">
                 <div className="stor-bd-fill stor-bg-gold" style={{ width: `${report?.usage ? Math.min(100, (report.versionsBytes / report.usage) * 100) : 0}%` }} />
               </div>
@@ -352,16 +352,16 @@ export default function Storage() {
               <div className="stor-bd-header">
                 <div className="stor-bd-title">
                   <Cpu size={16} className="stor-color-purple" />
-                  <h4>On-device meaning model</h4>
+                  <h2>Language model</h2>
                 </div>
                 <span className="stor-bd-size">{formatBytes(nliBytes)}</span>
               </div>
-              <p>The small language model ODIE uses to catch contradictions that don&rsquo;t share any words.</p>
+              <p>Finds contradictions written in different words.</p>
               <div className="stor-bd-mini-bar">
                 <div className="stor-bd-fill stor-bg-purple" style={{ width: `${report?.usage ? Math.min(100, (nliBytes / report.usage) * 100) : 0}%` }} />
               </div>
               <span className="stor-bd-meta">
-                {nliBytes ? 'Downloaded — turn it off in Settings to stop it running.' : 'Not downloaded — turned on from Settings → Checks (S7).'}
+                {nliBytes ? 'Downloaded. Turn it off in Settings.' : 'Not downloaded. Turn it on in Settings.'}
               </span>
             </div>
           </section>
@@ -370,8 +370,8 @@ export default function Storage() {
           <section className="stor-glass-card stor-management-section" aria-label="Storage Management Utilities">
             <div className="stor-mgmt-header">
               <div>
-                <h3>Storage Management & Vault Operations</h3>
-                <p>Purge stale version checkpoints or wipe cached browser data safely.</p>
+                <h2>Free up space</h2>
+                <p>Remove old versions, or erase everything in this browser.</p>
               </div>
             </div>
 
@@ -380,21 +380,21 @@ export default function Storage() {
                 <thead>
                   <tr>
                     <th>Action</th>
-                    <th>Frees Up</th>
-                    <th>Risk Level</th>
-                    <th className="stor-th-action">Execute</th>
+                    <th>Frees up</th>
+                    <th>Effect</th>
+                    <th className="stor-th-action"><span className="dash-sr">Run</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td>
                       <div className="stor-action-cell">
-                        <strong>Clear old version cache (&gt; 30 days)</strong>
-                        <span>Removes expired intermediate auto-saves while preserving named checkpoints</span>
+                        <strong>Clear old automatic saves</strong>
+                        <span>Older than 30 days. Named snapshots are kept.</span>
                       </div>
                     </td>
                     <td>
-                      <span className="stor-frees-tag">named snapshots kept</span>
+                      <span className="stor-frees-tag">Varies</span>
                     </td>
                     <td>
                       <span className="stor-risk-pill stor-risk-safe">
@@ -406,8 +406,9 @@ export default function Storage() {
                         type="button"
                         className="stor-run-action-btn stor-btn-green"
                         onClick={() => handleRunAction('cache')}
+                        aria-label="Clear old automatic saves"
                       >
-                        Run
+                        Clear
                       </button>
                     </td>
                   </tr>
@@ -416,8 +417,8 @@ export default function Storage() {
                     <tr>
                       <td>
                         <div className="stor-action-cell">
-                          <strong>Delete the on-device meaning model</strong>
-                          <span>Frees the model&rsquo;s storage; it downloads again if turned back on in Settings</span>
+                          <strong>Delete the language model</strong>
+                          <span>Downloads again if you turn it back on in Settings.</span>
                         </div>
                       </td>
                       <td>
@@ -433,8 +434,9 @@ export default function Storage() {
                           type="button"
                           className="stor-run-action-btn stor-btn-green"
                           onClick={() => handleRunAction('nli-model')}
+                          aria-label="Delete the language model"
                         >
-                          Run
+                          Delete
                         </button>
                       </td>
                     </tr>
@@ -443,8 +445,8 @@ export default function Storage() {
                   <tr>
                     <td>
                       <div className="stor-action-cell">
-                        <strong>Wipe all data (Full reset)</strong>
-                        <span>Purges all documents, encryption keys, and IndexedDB snapshots permanently</span>
+                        <strong>Erase everything in this browser</strong>
+                        <span>All documents, saved versions and keys.</span>
                       </div>
                     </td>
                     <td>
@@ -460,8 +462,9 @@ export default function Storage() {
                         type="button"
                         className="stor-run-action-btn stor-btn-danger"
                         onClick={() => setConfirmAction('wipe')}
+                        aria-label="Erase everything in this browser"
                       >
-                        Wipe
+                        Erase
                       </button>
                     </td>
                   </tr>
@@ -475,16 +478,16 @@ export default function Storage() {
       {/* Confirmation Dialog Modal */}
       {confirmAction === 'wipe' && (
         <div className="stor-modal-backdrop" role="presentation">
-          <div className="stor-confirm-dialog" role="dialog" aria-modal="true">
+          <div className="stor-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="stor-erase-title">
             <div className="stor-dialog-head">
               <div className="stor-dialog-icon-danger">
                 <AlertOctagon size={24} />
               </div>
               <div>
-                <h3>Wipe entire local IndexedDB vault?</h3>
+                <h2 id="stor-erase-title">Erase everything in this browser?</h2>
                 <p>
-                  This action will permanently erase all <strong>{report?.documentCount ?? 0} documents</strong> and 
-                  their snapshot histories from this browser. This cannot be undone.
+                  This permanently deletes <strong>{report?.documentCount ?? 0} {report?.documentCount === 1 ? 'document' : 'documents'}</strong> and
+                  all saved versions from this browser. This cannot be undone.
                 </p>
               </div>
             </div>
@@ -501,7 +504,7 @@ export default function Storage() {
                 className="stor-btn-danger-confirm"
                 onClick={() => handleRunAction('wipe')}
               >
-                Yes, Wipe Everything
+                Erase everything
               </button>
             </div>
           </div>

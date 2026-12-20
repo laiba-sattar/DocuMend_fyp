@@ -111,7 +111,7 @@
   border: 1px solid var(--dash-line);
   border-radius: 15px;
   background: var(--dash-panel-alt);
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
   place-items: center;
 }
 
@@ -250,7 +250,7 @@
   border-color: var(--dash-gold);
   background: var(--dash-sand);
   box-shadow: 0 10px 26px -12px rgba(216, 165, 60, 0.7);
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
   font-weight: 700;
 }
 
@@ -319,7 +319,7 @@
   margin-top: 3px;
   color: var(--dash-ink-muted);
   font-family: 'DM Mono', monospace;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -394,7 +394,7 @@
   margin-top: 3px;
   color: var(--dash-ink-muted);
   font-family: 'DM Mono', monospace;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -503,7 +503,7 @@
 }
 
 .newdoc-saved svg {
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
 }
 
 .newdoc-tip {
@@ -518,7 +518,7 @@
 }
 
 .newdoc-tip svg {
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
 }
 
 .newdoc-toast {

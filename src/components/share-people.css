@@ -19,7 +19,7 @@
 }
 .people-field input:focus-visible,
 .people-field select:focus-visible,
-.people-list select:focus-visible { outline: 2px solid #df8b29; outline-offset: 1px; }
+.people-list select:focus-visible { outline: 2px solid var(--dash-gold); outline-offset: 1px; }
 
 .share-action-primary-btn.people-go { width: auto; }
 
@@ -38,7 +38,7 @@
 }
 .people-who { display: flex; flex: 1; min-width: 200px; flex-direction: column; gap: 3px; }
 .people-who strong { font-size: 14px; color: #17362d; overflow-wrap: anywhere; }
-.people-who span { font-size: 12px; color: #557266; }
+.people-who span { font-size: 12px; color: var(--dash-ink-soft); }
 .people-who .people-warning { display: flex; align-items: center; gap: 5px; color: #b1503a; }
 
 .people-remove {
@@ -54,7 +54,7 @@
 .people-remove:disabled,
 .people-list select:disabled { opacity: .5; cursor: default; }
 
-.people-note { margin: 12px 0 0; font-size: 13px; color: #557266; }
+.people-note { margin: 12px 0 0; font-size: 13px; color: var(--dash-ink-soft); }
 .people-note:first-child { margin-top: 0; }
 .people-message { margin: 12px 0 0; font-size: 13px; color: #b1503a; }
 .people-link {

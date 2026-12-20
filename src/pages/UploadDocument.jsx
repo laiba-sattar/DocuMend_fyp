@@ -232,13 +232,6 @@ export default function UploadDocument() {
     acceptFile(event.dataTransfer.files?.[0]);
   };
 
-  const handleDropZoneKeyDown = (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      inputRef.current?.click();
-    }
-  };
-
   const removeFile = () => {
     setFile(null);
     setStage('idle');
@@ -403,9 +396,8 @@ export default function UploadDocument() {
                 <div className="upload-inline-guide" role="status">
                   <Info size={15} />
                   <p>
-                    <strong>A quiet handoff.</strong> Choose a file and DocuMend prepares a
-                    working copy in your browser. Your original stays where it is, and nothing
-                    leaves this device.
+                    Choose a .docx, .txt or .md file. DocuMend opens a copy and your original
+                    does not change.
                   </p>
                   <button
                     type="button"
@@ -421,13 +413,13 @@ export default function UploadDocument() {
               <div className="upload-panel">
                 <div className="upload-panel-head">
                   <div>
-                    <h2 className="upload-panel-title">Bring your draft into the studio</h2>
+                    <h2 className="upload-panel-title">Import a file</h2>
                     <p className="upload-panel-sub">
-                      Your document is prepared on this device, ready for a closer read.
+                      Your original file does not change.
                     </p>
                   </div>
                   <span className="upload-local-pill">
-                    <LockKeyhole size={12} /> local-first
+                    <LockKeyhole size={12} /> On this device
                   </span>
                 </div>
 
@@ -441,8 +433,7 @@ export default function UploadDocument() {
                       {file?.name || 'Your document'} is ready to read.
                     </h2>
                     <p className="upload-success-copy">
-                      A local working copy is open. Nothing was uploaded, and your original file
-                      is unchanged.
+                      Your original file has not changed.
                     </p>
                     <div className="upload-success-actions">
                       <button
@@ -461,11 +452,7 @@ export default function UploadDocument() {
                   <>
                     <div
                       className={dropZoneClass}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Drop a document here or press Enter to browse"
                       onClick={() => inputRef.current?.click()}
-                      onKeyDown={handleDropZoneKeyDown}
                       onDragOver={(event) => {
                         event.preventDefault();
                         setDragging(true);
@@ -477,6 +464,7 @@ export default function UploadDocument() {
                         ref={inputRef}
                         className="dash-sr"
                         type="file"
+                        tabIndex={-1}
                         accept={IMPORT_ACCEPT}
                         aria-label="Choose a document file"
                         onChange={handleBrowse}
@@ -487,8 +475,8 @@ export default function UploadDocument() {
                           <span className="upload-drop-icon" aria-hidden="true">
                             <Gauge size={25} strokeWidth={1.5} />
                           </span>
-                          <p className="upload-drop-title">Reading locally…</p>
-                          <p className="upload-drop-desc">Preparing a private working copy</p>
+                          <p className="upload-drop-title">Opening your file…</p>
+                          <p className="upload-drop-desc">This takes a moment</p>
                           <div
                             className="upload-progress-track"
                             role="progressbar"
@@ -527,10 +515,11 @@ export default function UploadDocument() {
                             <UploadCloud size={26} strokeWidth={1.4} />
                           </span>
                           <p className="upload-drop-title">
-                            {dragging ? 'Release to place your draft' : 'Drop your file here'}
+                            {dragging ? 'Release to add the file' : 'Drop your file here'}
                           </p>
                           <p className="upload-drop-desc">
-                            or <strong>browse from this device</strong>
+                            {/* The click reaches the drop zone, which opens the picker. */}
+                            or <button type="button" className="upload-browse">browse from this device</button>
                           </p>
                           <div className="upload-format-list" aria-label="Accepted file types">
                             {['DOCX', 'TXT', 'MD'].map((format) => (
@@ -542,8 +531,7 @@ export default function UploadDocument() {
                               headings, so its structure could only ever be
                               guessed — and this editor is built on structure. */}
                           <p className="upload-format-note">
-                            Have a PDF? Open it in Word and save it as .docx first — that
-                            keeps the real headings, which is what DocuMend checks.
+                            Have a PDF? Open it in Word and save it as .docx first.
                           </p>
                         </>
                       )}
@@ -552,8 +540,8 @@ export default function UploadDocument() {
                     <div className="upload-callout">
                       <ShieldCheck size={16} strokeWidth={1.6} />
                       <span>
-                        <strong>Private by default.</strong> Files are processed entirely on this
-                        device — never sent to a server.
+                        <strong>Private by default.</strong> Your file is read on this device and never
+                        uploaded.
                       </span>
                     </div>
 
@@ -594,7 +582,7 @@ export default function UploadDocument() {
                       </button>
                       <div className="upload-foot-actions">
                         <span className="upload-no-cloud">
-                          <HardDrive size={13} /> No cloud copy
+                          <HardDrive size={13} /> File not uploaded
                         </span>
                         <button
                           type="button"
@@ -625,7 +613,7 @@ export default function UploadDocument() {
 
               <div className="upload-privacy-line">
                 <LockKeyhole size={14} />
-                <span>Your files remain on this device.</span>
+                <span>Your original file stays on this device.</span>
                 <span className="upload-dot" aria-hidden="true" />
                 <button type="button" className="upload-text-link" onClick={() => setDialog('privacy')}>
                   Read the privacy promise
@@ -633,11 +621,11 @@ export default function UploadDocument() {
               </div>
             </section>
 
-            <aside className="upload-side">
+            <aside className="upload-side" aria-label="Recent imports">
               <div className="upload-recent-head">
                 <div>
                   <p>Your library</p>
-                  <h2 className="upload-library-title">Recent documents</h2>
+                  <h2 className="upload-library-title">Recent imports</h2>
                 </div>
                 <button
                   type="button"
@@ -685,8 +673,7 @@ export default function UploadDocument() {
                 </div>
               ) : (
                 <div className="upload-recent-empty">
-                  Imported document names and details will appear here. The original file is
-                  never stored; its text becomes a document in this browser.
+                  No imports yet.
                 </div>
               )}
 
@@ -705,7 +692,7 @@ export default function UploadDocument() {
                 <p className="upload-note">
                   “The best place for a first draft is somewhere it can be honest.”
                 </p>
-                <p className="upload-note-by">— DocuMend, quietly local since 2024</p>
+                <p className="upload-note-by">— DocuMend</p>
               </div>
             </aside>
           </div>
@@ -729,7 +716,7 @@ export default function UploadDocument() {
             <div className="upload-dialog-head">
               <div>
                 <p className="upload-dialog-kicker">
-                  {dialog === 'privacy' ? 'Local by design' : 'A quiet handoff'}
+                  {dialog === 'privacy' ? 'Privacy' : 'Import'}
                 </p>
                 <h2 className="upload-dialog-title" id="upload-dialog-title">
                   {dialog === 'privacy' ? 'The privacy promise' : 'How importing works'}
@@ -748,8 +735,7 @@ export default function UploadDocument() {
             {dialog === 'privacy' ? (
               <>
                 <p className="upload-dialog-copy">
-                  DocuMend is a local-first editor entry point. Your file is read by this
-                  browser and is never uploaded. If you turn on sync, the document made from
+                  Your file is read by this browser and is never uploaded. If you turn on sync, the document made from
                   it is encrypted here before it leaves.
                 </p>
                 <ul className="upload-dialog-list">

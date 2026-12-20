@@ -31,8 +31,8 @@
 }
 .hr-group-label {
   padding: 3px 0 1px;
-  color: #8b958d;
-  font-size: 10px;
+  color: #57685e;
+  font-size: 11px;
   letter-spacing: .02em;
   text-align: center;
   white-space: nowrap;
@@ -226,12 +226,12 @@
   line-height: 1.1;
   white-space: nowrap;
 }
-.hr-style-name { color: #6b7a71; font-size: 10px; white-space: nowrap; }
+.hr-style-name { color: #57685e; font-size: 11px; white-space: nowrap; }
 .hr-preview-h1 { color: #1c3d33; font-family: var(--app-font-serif), Georgia, serif; font-size: 15px; font-weight: 600; }
 .hr-preview-h2 { color: #21483b; font-family: var(--app-font-serif), Georgia, serif; font-size: 14px; font-weight: 600; }
 .hr-preview-h3 { color: #2c5345; font-family: var(--app-font-serif), Georgia, serif; font-size: 13px; font-weight: 600; }
 .hr-preview-title { color: #1c3d33; font-family: var(--app-font-serif), Georgia, serif; font-size: 21px; }
-.hr-preview-subtitle { color: #7d8a82; font-size: 12px; letter-spacing: .04em; }
+.hr-preview-subtitle { color: #57685e; font-size: 12px; letter-spacing: .04em; }
 .hr-preview-quote { color: #6a5a43; font-style: italic; }
 
 /* ---- Dropdown panels (rendered into <body>) ------------------------------- */
@@ -266,7 +266,7 @@
 .hr-menu-item:focus-visible { outline: 0; background: #f1e9d8; }
 .hr-menu-check { display: inline-flex; width: 14px; color: #b67d18; }
 .hr-menu-divider { height: 1px; margin: 4px 2px; background: #e8dfcf; }
-.hr-menu-heading { margin: 8px 4px 4px; color: #8b958d; font-size: 10.5px; }
+.hr-menu-heading { margin: 8px 4px 4px; color: #8b958d; font-size: 11px; }
 
 .hr-colors { display: flex; flex-direction: column; }
 .hr-color-clear { margin-bottom: 2px; }
@@ -317,6 +317,7 @@
 .dash-dark .hr-preview-h2,
 .dash-dark .hr-preview-h3,
 .dash-dark .hr-preview-title { color: #eef3e6; }
+.dash-dark .hr-preview-subtitle { color: #b4cabe; }
 .dash-dark .hr-preview-quote { color: #e3cfa3; }
 
 .hr-menu-dark { border-color: #3d584b; color: #e6efdf; background: #213a31; box-shadow: 0 14px 32px rgba(0, 0, 0, .4); }
@@ -381,3 +382,10 @@
 .editor-paper ol { list-style: decimal; }
 .editor-paper ol ol { list-style: lower-alpha; }
 .editor-paper ul[data-type="taskList"] { list-style: none; }
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse) {
+  .hr-split-arrow,
+  .hr-size-arrow { width: 24px; }
+  .hr-big-arrow { height: 24px; }
+}
