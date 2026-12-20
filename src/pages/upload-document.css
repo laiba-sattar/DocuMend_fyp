@@ -373,14 +373,14 @@
 }
 
 /* ==========================================================================
-   Callout, analysis options, panel footer
+   Callout, panel footer
    ========================================================================== */
 
 .upload-callout {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  margin: -8px 24px 0;
+  margin: -8px 24px 24px;
   padding: 13px 16px;
   border: 1px solid rgba(183, 201, 189, 0.25);
   border-radius: 12px;
@@ -397,96 +397,6 @@
 
 .upload-callout strong {
   color: #e0e7dc;
-}
-
-.upload-analysis {
-  padding: 24px;
-}
-
-.upload-analysis-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.upload-analysis-head span:first-child {
-  color: #9db2a3;
-  font: 500 11px/1 'DM Mono', monospace;
-  letter-spacing: 0.17em;
-  text-transform: uppercase;
-}
-
-.upload-analysis-head span:last-child {
-  color: #a9c2b4;
-  font-size: 11px;
-}
-
-.upload-analysis-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.upload-option {
-  display: inline-flex;
-  position: relative;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 13px;
-  border: 1px solid rgba(168, 190, 176, 0.35);
-  border-radius: 10px;
-  color: #c4d2c6;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
-
-.upload-option:hover {
-  background: #315846;
-}
-
-.upload-option.is-selected {
-  border-color: var(--dash-gold);
-  background: rgba(216, 165, 60, 0.15);
-  color: #f0d38d;
-}
-
-/* The real radio is hidden but still focusable and still announced. */
-.upload-option input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.upload-option:focus-within {
-  outline: 2px solid var(--dash-gold);
-  outline-offset: 2px;
-}
-
-.upload-radio-dot {
-  display: grid;
-  width: 13px;
-  height: 13px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  place-items: center;
-}
-
-.upload-radio-dot::after {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  content: '';
-  opacity: 0;
-}
-
-.upload-option.is-selected .upload-radio-dot::after {
-  opacity: 1;
 }
 
 .upload-panel-foot {
@@ -1031,8 +941,7 @@
   }
 
   .upload-panel-head,
-  .upload-panel-foot,
-  .upload-analysis {
+  .upload-panel-foot {
     padding-inline: 18px;
   }
 
@@ -1079,14 +988,6 @@
     min-height: 252px;
     margin: 16px;
     padding-inline: 14px;
-  }
-
-  .upload-analysis-options {
-    flex-direction: column;
-  }
-
-  .upload-option {
-    justify-content: flex-start;
   }
 
   .upload-no-cloud {

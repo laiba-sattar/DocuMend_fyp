@@ -63,7 +63,7 @@ export async function createDocument({
     type,
     category: CATEGORY_BY_TYPE[type] ?? 'Draft',
     folderId,
-    checks, // analyses chosen on the setup screen
+    checks, // no longer asked for; kept because older documents have it
     tint: TINTS[Math.floor(Math.random() * TINTS.length)],
     format: 'DOCX',
     source,
