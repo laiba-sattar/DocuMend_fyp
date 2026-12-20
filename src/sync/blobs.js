@@ -73,14 +73,16 @@ export function queueBlobDelete(id) {
 
 /**
  * Keeps the text this device had as a version snapshot, then takes the
- * server's text. Nothing is lost silently.
+ * server's text. Nothing is lost silently. The two can also be the same, when
+ * a shared document's change already came in through share/sharedDocs.js.
  */
 async function resolveConflict(id, key) {
   const local = await db.documents.get(id);
   const remote = await api.getBlob(id);
   const remoteHtml = await decryptContent(key, remote);
 
-  if (textLength(local)) {
+  const same = textLength(local) && await openText(key, local).catch(() => null) === remoteHtml;
+  if (textLength(local) && !same) {
     await db.versions.add({
       id: newId(),
       docId: id,
@@ -91,7 +93,10 @@ async function resolveConflict(id, key) {
       createdAt: Date.now(),
     });
   }
-  await db.documents.update(id, { ...await sealFields(key, remoteHtml), wordCount: countWords(htmlToText(remoteHtml)) });
+  if (!same) {
+    await db.documents.update(id, { ...await sealFields(key, remoteHtml), wordCount: countWords(htmlToText(remoteHtml)) });
+    await db.shares.update(id, { pending: Date.now() }); // if it is shared, the others need this text too
+  }
   await db.blobMeta.put({ docId: id, version: remote.version, hash: await fingerprint(remoteHtml) });
 }
 

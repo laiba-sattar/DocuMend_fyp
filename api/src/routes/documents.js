@@ -68,6 +68,8 @@ export default async function documentRoutes(app) {
   });
 
   app.delete('/documents/:id', async (request, reply) => {
+    // A deleted document is not shared any more either, whichever device deleted it.
+    await prisma.sharedDocument.deleteMany({ where: { ownerId: request.account.id, docId: request.params.id } });
     const document = await prisma.documentMeta.findUnique({ where: { id: request.params.id } });
     if (!document || document.userId !== request.account.id) {
       return reply.code(404).send({ error: 'not_found', message: 'No such document on this account.' });

@@ -21,18 +21,72 @@ export function paragraphsOf(html) {
   return text ? [text] : [];
 }
 
-/** Removes scripts, frames and inline event handlers before showing saved HTML. */
+/* ---------------------------------------------------------------------------
+   Cleaning HTML
+
+   A shared document (S9) can hold anything the other person's browser sent, so
+   only what the editor itself writes is let through (src/editor/extensions.js).
+   A list of known bad things would always miss one: "java\nscript:" got past the
+   check that used to be here.
+   ------------------------------------------------------------------------- */
+
+const TAGS = new Set(('p h1 h2 h3 h4 h5 h6 br hr strong b em i u s del strike sub sup mark span a '
+  + 'ul ol li blockquote pre code table colgroup col thead tbody tfoot tr th td div label input').split(' '));
+/** Removed together with what is inside them. Any other unknown tag only loses the tag. */
+const DROPPED = 'script, style, iframe, frame, object, embed, link, meta, base, template, noscript, svg, math, '
+  + 'form, button, select, textarea, img, picture, video, audio, canvas, title, xmp, plaintext, noembed, noframes';
+const ATTRIBUTES = new Set(['data-type', 'data-checked', 'data-indent', 'data-spacing', 'data-style', 'data-border',
+  'data-color', 'start', 'type', 'checked', 'colspan', 'rowspan', 'colwidth']);
+const STYLES = new Set(['color', 'background-color', 'font-family', 'font-size', 'line-height', 'text-align',
+  'margin-left', 'min-width', 'width']);
+
+/** A web, mail or phone link, or one inside this site. Browsers skip control characters and spaces, so this does too. */
+export function allowedUrl(value) {
+  // eslint-disable-next-line no-control-regex
+  const url = (value ?? '').replace(/[\u0000-\u0020]/g, '');
+  return /^(https?|mailto|tel):/i.test(url) || !/^[^/?#]*:/.test(url);
+}
+
+/**
+ * The style attribute with only the properties the editor writes, and only
+ * plain values. Written the way a browser writes it, so text that was clean
+ * already stays the same to the letter.
+ */
+export function allowedStyle(value) {
+  const rules = (value ?? '').split(';').map((rule) => rule.trim()).filter((rule) => {
+    const [, name, setting] = /^([a-z-]+)\s*:\s*(.+)$/i.exec(rule) ?? [];
+    return STYLES.has(name?.toLowerCase())
+      && /^[\w\s#%.,()'"+-]+$/.test(setting)
+      && !/(?<!rgba?|hsla?)\(/i.test(setting); // no url(), expression(), var()
+  });
+  return rules.length ? `${rules.join('; ')};` : '';
+}
+
+/** Saved or received HTML with nothing in it that the editor does not write itself. */
 export function sanitizeHtml(html) {
   const doc = parse(html);
-  doc.body.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach((node) => node.remove());
+  doc.body.querySelectorAll(DROPPED).forEach((node) => node.remove());
   doc.body.querySelectorAll('*').forEach((node) => {
-    [...node.attributes].forEach((attr) => {
-      const name = attr.name.toLowerCase();
-      const value = attr.value.trim().toLowerCase();
-      if (name.startsWith('on') || ((name === 'href' || name === 'src') && value.startsWith('javascript:'))) {
-        node.removeAttribute(attr.name);
+    const tag = node.localName;
+    if (!TAGS.has(tag)) {
+      node.replaceWith(...node.childNodes);
+      return;
+    }
+    [...node.attributes].forEach(({ name, value }) => {
+      if (name === 'style') {
+        const style = allowedStyle(value);
+        if (style) node.setAttribute('style', style);
+        else node.removeAttribute('style');
+        return;
       }
+      const keep = ATTRIBUTES.has(name)
+        || (tag === 'a' && ((name === 'href' && allowedUrl(value)) || (name === 'target' && value === '_blank')
+          || name === 'rel')) // its value is set below
+        || (tag === 'code' && name === 'class' && /^language-[\w-]+$/.test(value));
+      if (!keep) node.removeAttribute(name);
     });
+    if (tag === 'a') node.setAttribute('rel', 'noopener noreferrer nofollow');
+    if (tag === 'input') node.setAttribute('type', 'checkbox');
   });
   return doc.body.innerHTML;
 }

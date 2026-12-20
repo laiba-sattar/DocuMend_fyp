@@ -102,9 +102,10 @@ import { createFolder, deleteFolder, listFolderOptions } from '../storage/folder
 import { listRemote } from '../sync/metadata';
 import { pullRemoteDocument } from '../sync/blobs';
 import { vaultStatus } from '../sync/vaultSetup';
-import { getVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
+import { peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
+import { checkShare, getShare, holdOpen, isBehind, loadChange, shareMessage } from '../share/sharedDocs';
 import { buildExtensions } from '../editor/extensions';
 import { findRanges, replaceAll } from '../editor/highlights';
 import { IMPORT_ACCEPT, IMPORT_EXTENSIONS, importFile } from '../editor/importers';
@@ -201,7 +202,7 @@ function Editor() {
   // Reactive, not just a function call: when a refresh restores the vault key
   // a moment after mount (storage/vaultSession.js), this re-renders so the
   // load effect below re-checks it instead of leaving a stale "locked" banner.
-  const vaultKey = useSyncExternalStore(subscribeVaultKey, getVaultKey);
+  const vaultKey = useSyncExternalStore(subscribeVaultKey, peekVaultKey);
   const documents = (storedDocuments ?? []).map((doc) => ({
     id: doc.id,
     title: doc.title,
@@ -247,11 +248,16 @@ function Editor() {
   // Also 'sealed' when the text is here but locked, and any other sentence is
   // shown as it is (a document another account locked, a damaged copy).
   const [remoteNotice, setRemoteNotice] = useState(null);
+  // Set when this document is shared with another account (S9).
+  const sharedRow = useLiveQuery(() => getShare(selectedId), [selectedId]);
+  const [loadingChange, setLoadingChange] = useState(false);
+  const [reloads, setReloads] = useState(0); // goes up to show the stored text again
 
   const loadedIdRef = useRef(null); // the document currently shown in the editor
   const dirtyIdRef = useRef(null); // set when that document has changes not yet written
   const writingRef = useRef(0); // saves that have started and not finished
   const typingTimerRef = useRef(null); // saves once the typing pauses
+  const heldRef = useRef(null); // tells the sharing code this document is on screen
   const declinedRef = useRef(null); // the document whose "Unlock" question was answered with "Not now"
   const findQueryRef = useRef('');
   const editorRef = useRef(null); // the Tiptap editor instance, for callbacks
@@ -381,6 +387,23 @@ function Editor() {
     }
   }, []);
 
+  /** Saves, and waits for every save that was already on its way. Answers whether all of it is stored. */
+  const saveAll = useCallback(async (options) => {
+    const saved = await saveNow(options);
+    while (writingRef.current) await new Promise((resolve) => { window.setTimeout(resolve, 30); });
+    return saved && !dirtyIdRef.current;
+  }, [saveNow]);
+
+  // While a document is on screen, somebody else's change never replaces it by itself.
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    const held = holdOpen(selectedId);
+    heldRef.current = held;
+    return () => { saveAll().finally(held.release); };
+  }, [selectedId, saveAll]);
+
+  useEffect(() => { if (selectedId && vaultKey) checkShare(selectedId); }, [selectedId, vaultKey]);
+
   /** Paints find-bar matches on the page and updates the count. */
   const refreshFind = useCallback((query = findQueryRef.current) => {
     const instance = editorRef.current;
@@ -441,7 +464,7 @@ function Editor() {
       window.history.replaceState({}, '', `/editor?doc=${doc.id}`);
     };
 
-    getDocument(selectedId).then(async (doc) => {
+    heldRef.current.ready.then(() => getDocument(selectedId)).then(async (doc) => {
       if (cancelled || editor.isDestroyed) return;
       if (doc) {
         applyDoc(doc);
@@ -493,7 +516,7 @@ function Editor() {
       showNotice(messageFor(error, 'This document could not be opened. Reload the page and try again.'));
     });
     return () => { cancelled = true; };
-  }, [selectedId, editor, refreshFind, remoteDocuments, vaultKey]);
+  }, [selectedId, editor, refreshFind, remoteDocuments, vaultKey, reloads]);
 
   // With no documents at all, the page stays read-only until one is created.
   useEffect(() => {
@@ -578,6 +601,25 @@ function Editor() {
   }, [showFileMenu]);
 
   const canEdit = () => Boolean(editor && !editor.isDestroyed && loadedIdRef.current);
+
+  /** Shows the change somebody made to this shared document. The text it replaces is kept as a version. */
+  const showSharedChange = async () => {
+    if (!canEdit()) return;
+    setLoadingChange(true);
+    editor.setEditable(false, false); // nothing may be typed into text that is about to go
+    try {
+      if (!(await saveAll({ ask: true }))) return;
+      await loadChange(selectedId);
+      loadedIdRef.current = null;
+      setReloads((count) => count + 1);
+      announce('Their version is loaded. Yours is in Version history.');
+    } catch (error) {
+      announce(shareMessage(error, 'Their version could not be loaded. Nothing was changed.'));
+    } finally {
+      if (loadedIdRef.current && !editor.isDestroyed) editor.setEditable(true, false);
+      setLoadingChange(false);
+    }
+  };
 
   /** Runs a toolbar command on the selection (command names kept from the old editor). */
   const runCommand = (command, value) => {
@@ -1207,7 +1249,7 @@ function Editor() {
                   <span className="editor-hide-sm">{documentIsDone ? 'Done' : 'Mark done'}</span>
                 </button>
                 <button type="button" className="editor-top-action" onClick={() => handleExport('docx')} title="Download as a Word file"><Printer size={15} /><span className="editor-hide-sm">Export</span></button>
-                <button type="button" className="editor-top-action editor-share-action" onClick={() => navigate('/share')}><Share2 size={14} /><span className="editor-hide-sm">Share</span></button>
+                <button type="button" className="editor-top-action editor-share-action" onClick={() => navigate(selectedId ? `/share?doc=${encodeURIComponent(selectedId)}` : '/share')}><Share2 size={14} /><span className="editor-hide-sm">Share</span></button>
               </div>
             </div>
 
@@ -1464,6 +1506,17 @@ function Editor() {
 
               <section className="editor-canvas-shell">
                 <div className="editor-paper-wrap">
+                  {isBehind(sharedRow) && !remoteNotice && (
+                    <div className="editor-empty-note" role="status">
+                      <p>
+                        {sharedRow.remoteBy ?? 'You, on another device,'} changed this document. Until you load that
+                        version, your own changes here are not sent. What you have now is kept in Version history.
+                      </p>
+                      <button type="button" onClick={showSharedChange} disabled={loadingChange}>
+                        {loadingChange ? 'Loading…' : 'Load their version'}
+                      </button>
+                    </div>
+                  )}
                   {remoteNotice ? (
                     <div className="editor-empty-note" role="status">
                       {remoteNotice === 'downloading' && <p>Bringing this document over from your other device…</p>}

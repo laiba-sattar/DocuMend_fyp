@@ -155,7 +155,7 @@ const helpSections = [
         title: 'What is stored, and where',
         tag: 'Privacy',
         content:
-          'The text of your documents is stored in this browser, in IndexedDB, and is encrypted there once you have a sync password (see Is my document encrypted on disk?). When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. The text only leaves this browser in two ways, and both encrypt it on your device first: Sync across devices (Settings → Account), which keeps a copy on the server that the server cannot read, so the document opens on your other computers; and the Share page. If you turn on Check references online, a reference\u2019s DOI or title is also sent out to be looked up (see What is sent when you check references online). Without sync, a document created on another computer appears in your list with its name but cannot be opened here.',
+          'The text of your documents is stored in this browser, in IndexedDB, and is encrypted there once you have a sync password (see Is my document encrypted on disk?). When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. The text only leaves this browser in two ways, and both encrypt it on your device first: Sync across devices (Settings → Account), which keeps a copy on the server that the server cannot read, so the document opens on your other computers; and the Share page, where a document you share with another account is also kept on the server in a form the server cannot read (see Sharing with another DocuMend account). If you turn on Check references online, a reference\u2019s DOI or title is also sent out to be looked up (see What is sent when you check references online). Without sync, a document created on another computer appears in your list with its name but cannot be opened here.',
       },
       {
         id: 'encrypted-on-disk',
@@ -197,7 +197,28 @@ const helpSections = [
         title: 'Sharing a document with someone',
         tag: 'Sharing',
         content:
-          'Open the Share page. Two ways work today, and both encrypt the document on your device first. A direct link: you give the other person a short room code, a link or a QR code, and the document goes from your browser straight to theirs; our server only introduces the two browsers and never sees the text. Or an encrypted file: the document is locked so that only the recipient’s key can open it, and you send the file however you like. Sharing between accounts, comments and a link a supervisor can open are not built yet (see "Not built yet").',
+          'Open the Share page. There are three ways, and all of them encrypt the document on your device first. With a DocuMend account: the other person finds it in their own library and it follows your changes (see Sharing with another DocuMend account). A direct link: you give the other person a short room code, a link or a QR code, and the document goes from your browser straight to theirs; our server only introduces the two browsers and never sees the text. Or an encrypted file: the document is locked so that only the recipient’s key can open it, and you send the file however you like. The last two send a copy, so later changes do not reach the other person. Comments and a link a supervisor can open are not built yet (see "Not built yet").',
+      },
+      {
+        id: 'sharing-accounts',
+        title: 'Sharing with another DocuMend account',
+        tag: 'Sharing',
+        content:
+          'You both need a sync password (Settings → Account). The other person also turns on "Receive shared documents" there; until they do, nobody can find their address. Then open the Share page, type their email, choose View or Edit, compare the safety code if the document is sensitive, and press Share. They find it in My documents → Shared with me. Your changes reach them a few seconds after they are saved, while you are online and unlocked. It is not live typing: if you both change the document, DocuMend asks which text to go on with. Any text of yours that is replaced is kept in your Version history. Two other people who both edit are asked the same question, but the text they give up may be lost.',
+      },
+      {
+        id: 'sharing-server',
+        title: 'What the server knows when you share with an account',
+        tag: 'Sharing',
+        content:
+          'It keeps the title and the text encrypted with a key made for that one document, and that key locked for each person, so it can read neither. It does know who shares with whom, whether they may view or edit, the dates, and how long the document is. Turning on "Receive shared documents" stores a public key for your account, and a private key that only your sync password opens. The safety code is made from the public key: if the code you see for someone is not the one they see in their Settings, somebody is in between, and you should not share.',
+      },
+      {
+        id: 'sharing-stop',
+        title: 'Stopping a share',
+        tag: 'Sharing',
+        content:
+          'On the Share page, press the bin beside the person. They can no longer open the document from that moment, and what you write afterwards is encrypted with a new key. It cannot take back what they already read, copied or wrote down. A shared document is never stored in the other person’s browser, which is why they need the internet to open it. They can also remove it from their own list. Deleting the document, or closing your account, ends all its shares.',
       },
     ],
   },
@@ -247,10 +268,10 @@ const helpSections = [
     articles: [
       {
         id: 'sharing-planned',
-        title: 'Sharing between accounts, and comments',
+        title: 'Comments, and a link for a supervisor',
         tag: 'Planned',
         content:
-          'Sending a document to another DocuMend account, comments, and a link a supervisor can open are section S9 of the build plan, and they have to stay end-to-end encrypted like everything else that leaves your device. Until then, use the Share page: a room code or an encrypted file (see "Sharing a document with someone").',
+          'Comments on a shared document, and a link a supervisor can open without an account, are the rest of section S9 of the build plan. They have to stay end-to-end encrypted like everything else that leaves your device. Until then, share the document with their DocuMend account and let them edit it, or send them an exported copy (see "Sharing a document with someone").',
       },
       {
         id: 'mobile-planned',

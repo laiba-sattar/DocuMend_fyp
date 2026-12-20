@@ -121,6 +121,28 @@ db.version(6).stores({
   auditLog: '++seq',
 });
 
+/**
+ * Version 7 (section S9) — documents shared with other accounts.
+ *   shares   one row per document this account shares: what the shared copy on
+ *            the server is based on, and who may open it (share/sharedDocs.js)
+ * Documents others share with this account are never stored in this browser.
+ */
+db.version(7).stores({
+  documents: 'id, folderId, category, updatedAt',
+  folders: 'id, parentId, name',
+  versions: 'id, docId, createdAt',
+  settings: 'key',
+  syncQueue: 'id, queuedAt',
+  remoteDocs: 'id, deviceUpdatedAt',
+  shareKeys: 'docId',
+  blobQueue: 'id, queuedAt',
+  blobMeta: 'docId',
+  referenceCache: 'key, checkedAt',
+  vaults: 'userId',
+  auditLog: '++seq',
+  shares: 'docId',
+});
+
 /** An id that also works on http:// LAN addresses, where crypto.randomUUID is missing. */
 export function newId() {
   if (window.crypto?.randomUUID) return window.crypto.randomUUID();

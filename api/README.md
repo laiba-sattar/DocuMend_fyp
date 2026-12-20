@@ -1,7 +1,8 @@
 # DocuMend API
 
 Accounts, plans and document **metadata**. The document text never reaches this
-server — that stays in the browser (see `docs/encryption.md` when S3 lands).
+server in a form it can read: encrypted sync and shared documents (S9) arrive
+already encrypted, and the keys stay with the people.
 
 Fastify 5 · Prisma · Postgres · JWT.
 
@@ -50,7 +51,16 @@ curl http://localhost:4000/health
 | GET | `/auth/me` | yes | the signed-in user |
 | GET | `/documents` | yes | metadata for this account |
 | PUT | `/documents/:id` | yes | add/update metadata |
-| DELETE | `/documents/:id` | yes | mark deleted |
+| DELETE | `/documents/:id` | yes | mark deleted, and end its share |
+| GET, POST, PATCH | `/sharing/key` | yes | this account's key pair (the private half sealed), and whether others may find it |
+| POST | `/sharing/lookup` | yes | `{ email }` → that person's public key, if they receive documents; 30 in 10 minutes |
+| POST | `/shares` | yes | share a document with a first person |
+| GET | `/shares/mine`, `/shares/with-me` | yes | what this account shares, and what others share with it |
+| GET, PUT, DELETE | `/shares/:id` | yes | read, save, or stop sharing (owner only) |
+| GET | `/shares/:id/status` | yes | role and revision, without the text |
+| POST | `/shares/:id/rekey` | yes | replace the document's key after someone was removed (owner only) |
+| PUT | `/shares/:id/people` | yes | add a person (owner only) |
+| PATCH, DELETE | `/shares/:id/people/:personId` | yes | change or end their access; people may remove themselves |
 
 Send the access token as `Authorization: Bearer <token>`.
 
@@ -71,3 +81,8 @@ No native packages to compile, and the password itself is never stored.
 `PUT /documents/:id` rejects any body containing `content`, `html`, `text`,
 `body` or `plainText` with **400 content_not_allowed**. A privacy promise that
 is only in the documentation is not a promise; this one is in the code.
+
+The sharing routes go further: a body may hold only the fields listed in
+`src/routes/shares.js`, each in its encrypted shape, so any other field is
+refused the same way. Two people saving at once cannot overwrite each other: a
+save names the revision it replaces, and only one of them wins.

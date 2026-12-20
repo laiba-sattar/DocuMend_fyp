@@ -128,12 +128,16 @@ restored from history opens correctly.
 **Goal:** send a document to another DocuMend account, comment on it, and give a
 supervisor a link that opens in a browser. All of it end-to-end encrypted.
 
+**Part 4a is built** (branch `feature/s9-share-accounts`): see `src/share/`,
+`api/src/routes/shares.js` and version 7 in `docs/data-model.md`. 4b and 4c are
+left. They can use the same document key, so comments need no new key.
+
 **What exists:** per-device RSA-OAEP keys (`shareKeys` store,
 `src/storage/shareCrypto.js`), encrypted file sharing and room-code P2P on the
 Share page, encrypted blobs on the server.
 
 **Scope (plan it in parts, one PR each):**
-- 4a. Account-to-account share: the document key is wrapped for the
+- 4a. (Built.) Account-to-account share: the document key is wrapped for the
   recipient's public key; the server stores only ciphertext and wrapped keys.
   View or edit permission. Revoking access.
 - 4b. Comments on a range of text, encrypted the same way, shown in the editor

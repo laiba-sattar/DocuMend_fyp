@@ -52,6 +52,7 @@ import { TEMPLATES } from '../engine/fallback';
 import { CHECKS, KIND_LABELS } from '../engine/checks';
 import { deleteNliModels, nliModelBytes } from '../engine/nliModelCache';
 import EncryptedSyncCard from '../components/EncryptedSyncCard';
+import ReceiveSharesCard from '../components/ReceiveSharesCard';
 import ActivityCard from '../components/ActivityCard';
 import { eraseDocuments } from '../storage/atRest';
 import { usePreference } from '../settings/preferences';
@@ -293,6 +294,7 @@ export default function Settings() {
           {activeTab === 'account' && (
             <div className="set-v2-panel set-v2-fade-in">
               <EncryptedSyncCard />
+              <ReceiveSharesCard />
               <ActivityCard />
               <div className="set-v2-card-glass">
                 <div className="set-v2-profile-card">

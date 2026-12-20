@@ -23,6 +23,8 @@ export const EVENTS = {
   export: 'Exported',
   share: 'Shared',
   receive: 'Received',
+  unshare: 'Stopped sharing with someone',
+  'shared-edit': 'Changed by someone it is shared with',
   'sync-up': 'Encrypted copy sent to your account',
   'sync-down': 'Downloaded from your account',
 };

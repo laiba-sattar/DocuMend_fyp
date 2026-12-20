@@ -28,6 +28,7 @@ import {
   WorkspaceModal,
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
+import SharePeople from '../components/SharePeople';
 import { useTheme } from '../components/theme';
 import { navigate } from '../router';
 import { createDocument, getDocument, listDocuments, updateDocument } from '../storage/documents';
@@ -56,12 +57,12 @@ export default function Share() {
   // Real documents from IndexedDB, and the one the identity bar's key belongs to.
   const storedDocuments = useLiveQuery(listDocuments, []);
   const documents = storedDocuments ?? [];
-  const [activeDocId, setActiveDocId] = useState(null);
+  const [activeDocId, setActiveDocId] = useState(() => new URLSearchParams(window.location.search).get('doc'));
   const currentDoc = documents.find((doc) => doc.id === activeDocId) ?? null;
 
   useEffect(() => {
-    if (!activeDocId && documents.length) setActiveDocId(documents[0].id);
-  }, [documents, activeDocId]);
+    if (!currentDoc && documents.length) setActiveDocId(documents[0].id); // none chosen, or a link to one that is not here
+  }, [documents, currentDoc]);
 
   const [myPublicKey, setMyPublicKey] = useState('');
   const [keyRotated, setKeyRotated] = useState(false);
@@ -473,6 +474,8 @@ export default function Share() {
               </button>
             </div>
           </section>
+
+          {currentDoc && <SharePeople key={currentDoc.id} docId={currentDoc.id} title={currentDoc.title} onNotify={notify} />}
 
           {/* 2. Direct P2P Link Sharing Card */}
           <section className="share-glass-card share-card-section" aria-label="Direct P2P Link Sharing">

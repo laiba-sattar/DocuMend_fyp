@@ -1,0 +1,88 @@
+/* SharePeople — the Share page's "Share with a DocuMend account" card.
+   The card, its heading and the gold button come from share.css. */
+
+.people-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.people-field { display: flex; flex-direction: column; gap: 6px; }
+.people-field-wide { flex: 1; min-width: 220px; }
+.people-field label { font-size: 12.5px; font-weight: 700; color: #17362d; }
+
+.people-field input,
+.people-field select,
+.people-list select {
+  padding: 10px 14px;
+  border: 1.5px solid #dcd5c9;
+  border-radius: 12px;
+  background: #fff;
+  color: #17362d;
+  font: inherit;
+  font-size: 14px;
+}
+.people-field input:focus-visible,
+.people-field select:focus-visible,
+.people-list select:focus-visible { outline: 2px solid #df8b29; outline-offset: 1px; }
+
+.share-action-primary-btn.people-go { width: auto; }
+
+.people-confirm p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: #35544a; }
+.people-code { padding: 2px 8px; border-radius: 6px; background: #f1ebdf; color: #17362d; font-size: 13px; white-space: nowrap; }
+.people-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.people-list { margin: 18px 0 0; padding: 0; list-style: none; }
+.people-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #e5dfd5;
+}
+.people-who { display: flex; flex: 1; min-width: 200px; flex-direction: column; gap: 3px; }
+.people-who strong { font-size: 14px; color: #17362d; overflow-wrap: anywhere; }
+.people-who span { font-size: 12px; color: #557266; }
+.people-who .people-warning { display: flex; align-items: center; gap: 5px; color: #b1503a; }
+
+.people-remove {
+  display: inline-flex;
+  padding: 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #b1503a;
+  cursor: pointer;
+}
+.people-remove:hover { background: rgba(200, 111, 82, .14); }
+.people-remove:disabled,
+.people-list select:disabled { opacity: .5; cursor: default; }
+
+.people-note { margin: 12px 0 0; font-size: 13px; color: #557266; }
+.people-note:first-child { margin-top: 0; }
+.people-message { margin: 12px 0 0; font-size: 13px; color: #b1503a; }
+.people-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a5620f;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.dash-dark .people-field label,
+.dash-dark .people-who strong { color: #e7ebdf; }
+.dash-dark .people-field input,
+.dash-dark .people-field select,
+.dash-dark .people-list select { border-color: #33564a; background: #182d26; color: #e7ebdf; }
+.dash-dark .people-confirm p,
+.dash-dark .people-who span,
+.dash-dark .people-note { color: #a9beb2; }
+.dash-dark .people-code { background: #182d26; color: #e7ebdf; }
+.dash-dark .people-list li { border-color: #33564a; }
+.dash-dark .people-link { color: #e3b658; }
+.dash-dark .people-remove,
+.dash-dark .people-message,
+.dash-dark .people-who .people-warning { color: #e89a83; }

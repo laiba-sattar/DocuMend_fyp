@@ -226,6 +226,16 @@ const otherCapabilities = [
     tone: 'mint',
   },
   {
+    id: 'share-accounts',
+    title: 'Share with another account',
+    description: 'Give someone’s DocuMend account a document to read or to edit. It follows your changes, the server cannot read it, and you can stop at any time.',
+    group: 'Privacy',
+    status: 'now',
+    where: 'Share Document',
+    icon: Users,
+    tone: 'gold',
+  },
+  {
     id: 'account',
     title: 'One account, any computer',
     description: 'Sign in with Google, a one-time email link, or an email and password. Your document list follows you, and with encrypted sync on, so do the documents.',
@@ -269,8 +279,8 @@ const otherCapabilities = [
   },
   {
     id: 'sharing',
-    title: 'Sharing between accounts, and comments',
-    description: 'Sending a document to another DocuMend account or a supervisor and getting notes back, end-to-end encrypted like the rest.',
+    title: 'Comments, and a link for a supervisor',
+    description: 'Notes on a shared document, and a link that opens without an account, end-to-end encrypted like the rest.',
     group: 'Planned',
     status: 'planned',
     where: 'Section S9',

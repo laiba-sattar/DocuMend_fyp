@@ -88,7 +88,7 @@ the next one — check the address it actually printed, not the one you expected
 ```
 api/                         the server: Fastify + Prisma (see api/README.md)
 engine/                      the writing checks in Rust, compiled to WebAssembly
-scripts/                     tests run with node (engine parity, vault, share, nli, refs, at rest)
+scripts/                     tests run with node (engine parity, vault, share, accounts, nli, refs, at rest)
 src/
 ├── App.jsx                  route table
 ├── main.jsx                 entry point
@@ -106,6 +106,9 @@ src/
 │   ├── EncryptedSyncCard.jsx  Settings → Account → Sync across devices
 │   ├── ActivityCard.jsx     Settings → Account → Recent activity
 │   ├── UnlockDialog.jsx     asks for the sync password when text is locked
+│   ├── SharePeople.jsx      Share page → Share with a DocuMend account
+│   ├── SharedWithMe.jsx     My documents → Shared with me
+│   ├── ReceiveSharesCard.jsx  Settings → Account → Receive shared documents
 │   ├── ErrorBoundary.jsx
 │   └── Reveal.jsx           scroll-in animation
 ├── dev/                     sample documents for development
@@ -113,7 +116,7 @@ src/
 ├── engine/                  the analysis worker, its JavaScript fallback, the check list
 ├── plans/                   the plans, and the limits they enforce
 ├── settings/                stored preferences
-├── share/                   browser-to-browser sharing (WebRTC)
+├── share/                   browser-to-browser sharing (WebRTC), sharing between accounts
 ├── storage/                 IndexedDB (Dexie), the vault key, encryption at rest, the
 │                            activity log, share encryption
 ├── sync/                    document-list and encrypted document sync
@@ -135,8 +138,8 @@ nothing at all, with no build error. Write real CSS instead.
 **Public** — landing page, sign up, log in, password reset, pricing.
 
 **Workspace** — dashboard, my documents, editor, version history, features,
-settings, storage, share, help, plus setup screens for creating a document and
-a folder.
+settings, storage, share, a document shared by another account, help, plus setup
+screens for creating a document and a folder.
 
 Every page shares the same sidebar and header from `WorkspaceChrome`, and
 follows the dark-mode setting from `ThemeContext`.
@@ -148,7 +151,7 @@ follows the dark-mode setting from `ThemeContext`.
 Working: accounts on the API in `api/` (email and password, Google, email
 link, password reset); the editor with import and export; all 26 writing
 checks, run on the device; version history; encrypted sync across devices;
-encrypted sharing by room code or file; an optional online check of
+encrypted sharing by room code or file, and with other accounts; an optional online check of
 references (S8, below); plan limits; and offline use as an installable app.
 Documents, folders, versions and settings are stored in the browser
 (IndexedDB); the text only leaves it encrypted.
@@ -157,7 +160,13 @@ With a sync password set, the text of documents and versions is also encrypted
 inside the browser (S3). Titles, folder names, dates, word counts and version
 names stay readable. Without a sync password the text is stored as it is.
 
-Not built yet: sharing between accounts and comments (S9), the Android app
+A document can be shared with other DocuMend accounts, to view or to edit
+(S9, first part). It is encrypted with a key of its own, which is locked for
+each person, so the server stores it without being able to read it. Both people
+need a sync password, and nobody can be found by email until they turn on
+"Receive shared documents" in Settings.
+
+Not built yet: comments and the supervisor link (the rest of S9), the Android app
 (S10) and payments. See [docs/remaining-work.md](docs/remaining-work.md).
 
 References can be checked online (S8): with "Check references online" turned

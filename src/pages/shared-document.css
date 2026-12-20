@@ -1,0 +1,131 @@
+/* A document another account shares with this one (SharedDocument.jsx), and the
+   list of them in My documents (components/SharedWithMe.jsx). The page the text
+   sits on comes from editor.css. */
+
+/* ---- The list ---- */
+.shared-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.shared-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--dash-line);
+  border-radius: 16px;
+  background: var(--dash-card);
+  color: var(--dash-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.shared-row:hover { border-color: var(--dash-gold); }
+.shared-row:focus-visible { outline: 2px solid var(--dash-sage); outline-offset: 2px; }
+.shared-row-main { display: flex; flex: 1; min-width: 200px; flex-direction: column; gap: 3px; }
+.shared-row-main strong { font-size: 14px; overflow-wrap: anywhere; }
+.shared-row-main span,
+.shared-row-date { font-size: 12px; color: var(--dash-ink-soft); }
+
+.shared-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--dash-panel);
+  color: var(--dash-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- The document ---- */
+.shared-main { display: flex; min-height: 100vh; flex-direction: column; }
+.shared-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--dash-line);
+}
+.shared-title { flex: 1; min-width: 200px; }
+.shared-title h1 { margin: 0; font-size: 22px; line-height: 1.25; color: var(--dash-ink); overflow-wrap: anywhere; }
+.shared-title p { margin: 3px 0 0; font-size: 12px; color: var(--dash-ink-soft); }
+.shared-save { font-size: 12px; color: var(--dash-ink-soft); }
+
+.shared-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--dash-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dash-ink);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.shared-back:hover { background: var(--dash-raised); }
+
+.shared-tools {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--dash-line);
+  background: var(--dash-bg);
+}
+.shared-tools button {
+  display: inline-flex;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dash-ink);
+  cursor: pointer;
+}
+.shared-tools button:hover { background: var(--dash-raised); }
+.shared-tools button[aria-pressed='true'] { background: var(--dash-panel); }
+.shared-tools button:focus-visible,
+.shared-back:focus-visible { outline: 2px solid var(--dash-sage); outline-offset: 1px; }
+
+.shared-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 24px 0;
+  padding: 14px 18px;
+  border: 1px dashed var(--dash-ink-muted);
+  border-radius: 12px;
+  color: var(--dash-ink);
+  font-size: 13.5px;
+}
+.shared-notice p { flex: 1; min-width: 220px; margin: 0; line-height: 1.5; }
+.shared-notice button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dash-gold);
+  color: #172d26;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shared-paper-wrap { flex: 1; }
+.shared-paper-wrap[hidden] { display: none; }
+
+@media (max-width: 640px) {
+  .shared-head,
+  .shared-tools { padding-left: 16px; padding-right: 16px; }
+  .shared-notice { margin-left: 16px; margin-right: 16px; }
+}

@@ -42,6 +42,10 @@ model User {
   documents DocumentMeta[]
   vault     UserVault?
   blobs     DocumentBlob[]
+
+  shareKey     UserKey?
+  sharedByMe   SharedDocument[]
+  sharedWithMe ShareGrant[]
 }
 
 /// The wrapped keys for the user's encryption vault (see src/storage/vault.js).
@@ -106,4 +110,70 @@ model DocumentMeta {
   deletedAt       DateTime?
 
   @@index([userId, syncedAt])
+}
+
+/// What somebody a document is shared with may do with it.
+enum SharePermission {
+  VIEW
+  EDIT
+}
+
+/// The account's key pair for sharing (see src/share/accountKeys.js). Others
+/// lock a document's key with the public half. The private half is sealed with
+/// the account's vault key, so the server cannot use it.
+model UserKey {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  publicKey    String
+  privateIv    String
+  privateKey   String
+  /// May other accounts find this one by its email address? Off until the
+  /// person turns it on in Settings.
+  discoverable Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// The copy of a document its owner shares. The title and the text are both
+/// sealed with a key made for this document; the server only ever holds that
+/// key locked for one person at a time (`ownerKey`, and ShareGrant.wrappedKey).
+model SharedDocument {
+  id          String       @id @default(cuid())
+  /// The id the document has in its owner's browser.
+  docId       String
+  ownerId     String
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  ownerKey    String
+  /// Goes up each time the document's key is replaced, which happens after
+  /// somebody is removed. `rekeyNeeded` is true in between.
+  keyVersion  Int          @default(1)
+  rekeyNeeded Boolean      @default(false)
+  titleIv     String
+  title       String
+  textIv      String
+  text        Bytes
+  /// Goes up with each saved change, so nobody silently overwrites a newer one.
+  revision    Int          @default(1)
+  updatedById String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @default(now())
+  people      ShareGrant[]
+
+  @@unique([ownerId, docId])
+}
+
+/// One person a document is shared with, and the document's key locked for them.
+/// Deleting the row is what ends their access.
+model ShareGrant {
+  id         String          @id @default(cuid())
+  shareId    String
+  share      SharedDocument  @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission SharePermission @default(VIEW)
+  wrappedKey String
+  createdAt  DateTime        @default(now())
+
+  @@unique([shareId, userId])
+  @@index([userId])
 }
