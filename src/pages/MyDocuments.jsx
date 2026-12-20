@@ -46,6 +46,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import SharedWithMe from '../components/SharedWithMe';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -74,6 +75,7 @@ const RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000; // "the last day or two"
 const VIEWS = [
   { id: 'home', label: 'Home', empty: 'No documents yet.' },
   { id: 'recent', label: 'Recent', empty: 'Nothing edited in the last two days.' },
+  { id: 'shared', label: 'Shared with me', empty: '' }, // its own list: components/SharedWithMe.jsx
   { id: 'insert', label: 'Insert', empty: 'Nothing imported yet. Open a .docx, .txt or .md file and it appears here.' },
 ];
 
@@ -270,8 +272,10 @@ function MyDocuments() {
 
   const [activeNav, setActiveNav] = useState('My documents');
   // Which of Home / Recent / Insert the strip is on. A tab, not a setting:
-  // every visit starts at Home.
-  const [view, setView] = useState('home');
+  // every visit starts at Home, except coming back from a shared document.
+  const [view, setView] = useState(() => (
+    new URLSearchParams(window.location.search).get('view') === 'shared' ? 'shared' : 'home'
+  ));
   const [activeType, setActiveType] = useState('All');
   // The folder being browsed, kept in the address (?folder=) so a refresh and
   // the browser's Back button both land where the reader was.
@@ -401,7 +405,9 @@ function MyDocuments() {
     ? 'Edited in the last two days'
     : view === 'insert'
       ? 'Brought in from a file on this device'
-      : `${documents.length} ${documents.length === 1 ? 'document' : 'documents'}`;
+      : view === 'shared'
+        ? 'Other people’s documents, opened from their shared copy'
+        : `${documents.length} ${documents.length === 1 ? 'document' : 'documents'}`;
 
   const announce = (message) => setToast(message);
 
@@ -639,30 +645,34 @@ function MyDocuments() {
           )}
 
           {/* Category chips */}
-          <div className="docs-chips dash-rise dash-d3" role="group" aria-label="Filter by document type">
-            {typeFilters.map((option) => (
-              <button
-                key={option}
-                type="button"
-                aria-pressed={activeType === option}
-                onClick={() => setActiveType(option)}
-                className={`docs-chip ${activeType === option ? 'is-active' : ''}`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
+          {view !== 'shared' && (
+            <div className="docs-chips dash-rise dash-d3" role="group" aria-label="Filter by document type">
+              {typeFilters.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={activeType === option}
+                  onClick={() => setActiveType(option)}
+                  className={`docs-chip ${activeType === option ? 'is-active' : ''}`}
+                >
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Stat tiles */}
-          <div className="docs-stats dash-rise dash-d3">
-            {stats.map(({ icon: Icon, value, label, tone }) => (
-              <div key={label} className={`docs-stat docs-stat-${tone}`}>
-                <Icon size={17} strokeWidth={1.9} className="docs-stat-icon" />
-                <strong className="docs-stat-value">{value}</strong>
-                <span className="docs-stat-label">{label}</span>
-              </div>
-            ))}
-          </div>
+          {view !== 'shared' && (
+            <div className="docs-stats dash-rise dash-d3">
+              {stats.map(({ icon: Icon, value, label, tone }) => (
+                <div key={label} className={`docs-stat docs-stat-${tone}`}>
+                  <Icon size={17} strokeWidth={1.9} className="docs-stat-icon" />
+                  <strong className="docs-stat-value">{value}</strong>
+                  <span className="docs-stat-label">{label}</span>
+                </div>
+              ))}
+            </div>
+          )}
 
           {browsing && childFolders.length > 0 && filteredDocuments.length > 0 && (
             <h2 className="docs-section-title dash-rise dash-d4">
@@ -671,7 +681,7 @@ function MyDocuments() {
           )}
 
           {/* Document card grid */}
-          {filteredDocuments.length > 0 ? (
+          {view === 'shared' ? <SharedWithMe search={search} /> : filteredDocuments.length > 0 ? (
             <div className="docs-grid dash-rise dash-d4">
               {filteredDocuments.map((doc) => (
                 <DocumentCard

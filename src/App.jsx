@@ -36,6 +36,7 @@ import Settings from './pages/Settings';
 import Help from './pages/Help';
 import Storage from './pages/Storage';
 import Share from './pages/Share';
+import SharedDocument from './pages/SharedDocument'; // <-- One document another account shared (S9)
 import CreateDocument from './pages/CreateDocument'; // <-- Import karein
 import CreateFolder from './pages/CreateFolder';
 import Edit from './pages/Edit';
@@ -85,6 +86,7 @@ function workspaceRoute(pathname) {
   if (pathname === '/storage') return <Storage />;
   if (pathname === '/upload' || pathname === '/upload-document') return <UploadDocument />;
   if (pathname === '/share' || pathname === '/share-document') return <Share />;
+  if (pathname === '/shared') return <SharedDocument />;
   if (pathname === '/edit' || pathname === '/select-document') return <Edit />;
 
   // Fallback 404
