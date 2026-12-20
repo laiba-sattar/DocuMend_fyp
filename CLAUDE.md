@@ -242,10 +242,6 @@ anything listed here is still live.
   added to the second account's list on the server (found 20 Dec 2026, older
   than S3). The text is not: sealed text stays locked. `src/sync/metadata.js`
   has no check like `isForeign()` in `blobs.js`.
-- **Two choices that do nothing:** the checks picked on New document are saved
-  as `checks` but the editor never reads them, and "After import" on Upload is
-  not saved at all. Every document gets the checks set in Settings. Either wire
-  them up or remove them.
 - **Track changes, by design:** only words are tracked. Formatting, pictures,
   tables and splitting or joining paragraphs change straight away, and typing
   on `/shared` is not marked (that page has no Track changes button).

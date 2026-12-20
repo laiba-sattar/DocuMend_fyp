@@ -18,7 +18,7 @@ Indexed: `id` (key), `folderId`, `category`, `updatedAt`
 | `type` | `"Thesis"` | from the Create document screen: Thesis, Research paper, Legal, Report, Other |
 | `category` | `"Academic"` | derived from `type`; used by the My documents filter chips |
 | `folderId` | `"root"` | `"root"` or a `folders.id` |
-| `checks` | `["grammar","contradiction"]` | analyses picked at setup |
+| `checks` | `[]` | no longer asked for; older documents may hold names of checks, which nothing reads |
 | `tint` | `"sage"` | card colour |
 | `format` | `"DOCX"` | label on the card |
 | `content` | `"<p>…</p>"` | HTML from the Tiptap editor (`editor.getHTML()`); `""` when the text is in `sealed` (version 6) |

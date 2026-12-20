@@ -37,10 +37,8 @@ import {
   HardDrive,
   Info,
   LockKeyhole,
-  Menu,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Trash2,
   UploadCloud,
   X,
@@ -155,7 +153,6 @@ export default function UploadDocument() {
   const [dragging, setDragging] = useState(false);
   const [stage, setStage] = useState('idle');
   const [progress, setProgress] = useState(0);
-  const [analysisMode, setAnalysisMode] = useState('auto');
   const [guideOpen, setGuideOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState('');
@@ -543,37 +540,6 @@ export default function UploadDocument() {
                         <strong>Private by default.</strong> Your file is read on this device and never
                         uploaded.
                       </span>
-                    </div>
-
-                    <div className="upload-analysis">
-                      <div className="upload-analysis-head">
-                        <span>After import</span>
-                        <span>Choose how to begin</span>
-                      </div>
-                      <div className="upload-analysis-options" role="radiogroup" aria-label="Analysis mode">
-                        <label className={`upload-option ${analysisMode === 'auto' ? 'is-selected' : ''}`}>
-                          <input
-                            type="radio"
-                            name="analysis-mode"
-                            value="auto"
-                            checked={analysisMode === 'auto'}
-                            onChange={() => setAnalysisMode('auto')}
-                          />
-                          <span className="upload-radio-dot" aria-hidden="true" />
-                          <Sparkles size={13} /> Auto-detect all issues
-                        </label>
-                        <label className={`upload-option ${analysisMode === 'manual' ? 'is-selected' : ''}`}>
-                          <input
-                            type="radio"
-                            name="analysis-mode"
-                            value="manual"
-                            checked={analysisMode === 'manual'}
-                            onChange={() => setAnalysisMode('manual')}
-                          />
-                          <span className="upload-radio-dot" aria-hidden="true" />
-                          <Menu size={13} /> Manual selection
-                        </label>
-                      </div>
                     </div>
 
                     <div className="upload-panel-foot">

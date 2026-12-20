@@ -23,12 +23,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import './create-document.css';
 import {
-  Check,
   FileText,
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   X,
 } from 'lucide-react';
 import {
@@ -53,13 +51,6 @@ const MAX_NAME = 64;
 // out again here, which is how a type could exist on this screen that the
 // engine had never heard of.
 const TYPES = DOCUMENT_TYPES;
-
-const ANALYSES = [
-  { id: 'grammar', label: 'Grammar', hint: 'Style + syntax pass' },
-  { id: 'contradiction', label: 'Contradiction', hint: 'Logic conflicts' },
-  { id: 'plagiarism', label: 'Plagiarism', hint: 'Source overlap' },
-  { id: 'bibliography', label: 'Bibliography', hint: 'Citation integrity' },
-];
 
 /** Reads the name the dashboard prompt passed through the query string. */
 function nameFromUrl() {
@@ -104,7 +95,6 @@ export default function CreateDocument() {
 
   // Real folders from IndexedDB; re-renders on its own when a folder is added.
   const folderOptions = useLiveQuery(listFolderOptions, []) ?? [ROOT_FOLDER];
-  const [checks, setChecks] = useState(['grammar', 'contradiction']);
 
   const trimmedName = name.trim();
   const folderLabel = folderOptions.find((item) => item.id === folder)?.name ?? 'Root level';
@@ -140,17 +130,11 @@ export default function CreateDocument() {
     setMobileSidebar(false);
   };
 
-  const toggleCheck = (id) => {
-    setChecks((current) => (
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
-    ));
-  };
-
   const createDocument = async () => {
     if (!trimmedName || saving) return;
     setSaving(true);
     try {
-      const doc = await saveNewDocument({ title: trimmedName, type, folderId: folder, checks });
+      const doc = await saveNewDocument({ title: trimmedName, type, folderId: folder });
       navigate(`/editor?doc=${doc.id}`);
     } catch (error) {
       console.error(error);
@@ -297,41 +281,12 @@ export default function CreateDocument() {
                   </div>
                 </div>
 
-                {/* Analysis toggles */}
-                <div className="newdoc-field">
-                  <span className="newdoc-eyebrow">Check when it opens</span>
-                  <div className="newdoc-checks">
-                    {ANALYSES.map((option) => {
-                      const on = checks.includes(option.id);
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          role="switch"
-                          aria-checked={on}
-                          onClick={() => toggleCheck(option.id)}
-                          className={`newdoc-check ${on ? 'is-on' : ''}`}
-                        >
-                          <span className="newdoc-check-box">
-                            {on && <Check size={13} strokeWidth={3.2} />}
-                          </span>
-                          <span className="newdoc-check-copy">
-                            <span className="newdoc-check-label">{option.label}</span>
-                            <span className="newdoc-check-hint">{option.hint}</span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
                 {/* Live preview */}
                 <div className="newdoc-preview">
                   <span className="newdoc-preview-dot" aria-hidden="true" />
                   <p>
                     <span>Preview: </span>
-                    {folderLabel} / {trimmedName || 'Untitled document'} · {type} ·{' '}
-                    {checks.length} check{checks.length === 1 ? '' : 's'}
+                    {folderLabel} / {trimmedName || 'Untitled document'} · {type}
                   </p>
                 </div>
               </div>
@@ -360,11 +315,6 @@ export default function CreateDocument() {
               </footer>
             </section>
           </div>
-
-          <p className="newdoc-tip">
-            <Sparkles size={14} />
-            Tip: fewer checks on open means a faster first render of large drafts.
-          </p>
         </div>
       </main>
 
