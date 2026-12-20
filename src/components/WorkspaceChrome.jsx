@@ -57,6 +57,7 @@ const PAGE_NAMES = {
   '/version-history': 'Version history',
   '/set-password': 'Your password',
   '/help-and-guide': 'Help and guide',
+  '/pricing': 'Subscription',
   '/subscription': 'Subscription',
 };
 

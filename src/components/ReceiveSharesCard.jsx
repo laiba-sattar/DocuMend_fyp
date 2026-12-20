@@ -41,11 +41,10 @@ export default function ReceiveSharesCard() {
         <div className="set-v2-diag-title-wrap">
           <Inbox size={18} className="set-v2-accent-icon" />
           <div>
-            <h4>Receive shared documents</h4>
+            <h2>Receive shared documents</h2>
             <p>
-              Lets people who know your email address share a document with you. It shows them that
-              this address can receive documents, and nothing else. Turning it off keeps new people
-              from sharing with you; what is already shared stays until you remove it.
+              People who know your email address can share documents with you, and can see that it accepts
+              them. Turning this off keeps what is already shared.
             </p>
           </div>
         </div>
@@ -58,8 +57,7 @@ export default function ReceiveSharesCard() {
 
       {!vaultKey && (
         <p className="set-v2-field-note">
-          Turn on sync above, or unlock it, to change this. Shared documents are locked with a key
-          that only your sync password opens.
+          Turn on or unlock sync above to change this.
         </p>
       )}
       {state?.code && (

@@ -163,7 +163,7 @@
   width: 100%;
   padding: 3px 18px 0 0;
   color: #a8c0af;
-  font-size: 10px;
+  font-size: 11px;
 }
 .editor-document-select svg {
   position: absolute;
@@ -176,7 +176,7 @@
   align-items: center;
   gap: 7px;
   color: #a8bcae;
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .editor-save-state span,
@@ -201,7 +201,7 @@
   gap: 6px;
   min-height: 30px;
   padding: 0 10px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .editor-save-button {
@@ -285,7 +285,7 @@
   border-radius: 6px;
   padding: 0 8px;
   color: #4b6658;
-  font-size: 10px;
+  font-size: 11px;
   text-align: left;
 }
 .editor-file-menu button:hover {
@@ -301,7 +301,7 @@
 .editor-file-menu kbd {
   color: #a29a8b;
   font-family: var(--app-font-sans);
-  font-size: 8px;
+  font-size: 11px;
 }
 .editor-file-menu-divider {
   height: 1px;
@@ -367,7 +367,7 @@
 .editor-file-menu-note {
   margin: 4px 8px;
   color: #a29a8b;
-  font-size: 10px;
+  font-size: 11px;
 }
 .dash-dark .editor-file-menu-sub {
   border-color: #456253;
@@ -403,7 +403,7 @@
   border-radius: 7px;
   padding: 0 10px;
   color: #c4d4c8;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
   transition: background-color .18s ease, color .18s ease;
@@ -425,7 +425,7 @@
   border: 1px solid rgba(222, 237, 220, .17);
   border-radius: 999px;
   color: #b7cabd;
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .editor-privacy-pill svg {
@@ -468,7 +468,7 @@
   color: inherit;
   background: #f8f3e9;
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
 }
 .editor-style-wrap svg {
@@ -543,7 +543,7 @@
   min-height: 27px;
   border-radius: 7px;
   padding: 0 9px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   transition: transform .18s ease, box-shadow .18s ease;
 }
@@ -557,7 +557,7 @@
 .command-more { color: #526b62; background: #d9e2d7; }
 .editor-page-count {
   color: #718078;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -631,7 +631,7 @@
 }
 .editor-panel-toggle-text {
   margin-left: 3px;
-  font-size: 7px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -650,7 +650,7 @@
 .editor-panel-kicker {
   margin: 0 0 4px;
   color: #b17c3a;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .13em;
   text-transform: uppercase;
@@ -698,7 +698,7 @@
   outline: 0;
   color: #385448;
   background: transparent;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-document-search input::placeholder {
   color: #a9a194;
@@ -749,7 +749,7 @@
   display: block;
   overflow: hidden;
   color: inherit;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -758,7 +758,7 @@
   display: block;
   margin-top: 3px;
   color: #9a9b8e;
-  font-size: 8px;
+  font-size: 11px;
 }
 .editor-document-live {
   width: 5px;
@@ -772,7 +772,7 @@
 .editor-document-empty {
   padding: 14px 6px;
   color: #9c9e91;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-collection-block {
   margin-top: 20px;
@@ -782,7 +782,7 @@
 .editor-collection-heading {
   padding: 0 5px 8px;
   color: #a37c4d;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .13em;
   text-transform: uppercase;
@@ -799,7 +799,7 @@
   padding: 7px 5px;
   border-radius: 6px;
   color: #748078;
-  font-size: 9px;
+  font-size: 11px;
   text-align: left;
 }
 .editor-collection-item:hover,
@@ -810,7 +810,7 @@
 .editor-collection-item em {
   margin-left: auto;
   color: #a9a99d;
-  font-size: 8px;
+  font-size: 11px;
   font-style: normal;
 }
 .collection-dot {
@@ -840,11 +840,11 @@
 }
 .editor-weekly-card strong {
   color: #76592c;
-  font-size: 8px;
+  font-size: 11px;
 }
 .editor-weekly-card small {
   color: #a69069;
-  font-size: 7px;
+  font-size: 11px;
 }
 .editor-weekly-card > svg:last-child {
   margin-left: auto;
@@ -872,7 +872,7 @@
   gap: 10px;
   padding: 10px 14px;
   color: #77847b;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-canvas-toolbar {
   border-bottom: 1px solid #e1d9cc;
@@ -902,7 +902,7 @@
   align-items: center;
   gap: 4px;
   color: #9b6630;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -913,7 +913,7 @@
   align-items: center;
   gap: 4px;
   color: #8a9187;
-  font-size: 8px;
+  font-size: 11px;
   white-space: nowrap;
 }
 .heatmap-dot {
@@ -933,7 +933,7 @@
   padding: 3px 6px;
   color: #8b9188;
   background: #ebe5d9;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
 }
 .editor-heatmap-toggle span {
@@ -966,7 +966,7 @@
   gap: 5px;
   border-radius: 6px;
   color: #678075;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   transition: color .18s ease, background-color .18s ease;
 }
@@ -1104,7 +1104,7 @@
   min-height: 26px;
   border-radius: 6px;
   color: #6c7c72;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   transition: background-color .18s ease, color .18s ease;
 }
@@ -1124,7 +1124,7 @@
   border-radius: 10px;
   color: #4f7061;
   background: #e4efe5;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-scan-dot {
   width: 7px;
@@ -1138,7 +1138,7 @@
   align-items: center;
   gap: 4px;
   color: #398262;
-  font-size: 8px;
+  font-size: 11px;
 }
 .editor-live-status span {
   width: 5px;
@@ -1165,7 +1165,7 @@
   justify-content: space-between;
   margin: 15px 3px 8px;
   color: #6e7d73;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -1175,7 +1175,7 @@
   align-items: center;
   gap: 4px;
   color: #a06d31;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1191,17 +1191,17 @@
   color: #3e554b;
   background: #fffaf1;
   box-shadow: 0 4px 10px rgba(59, 55, 42, .05);
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-issue-card p {
   margin: 7px 0 9px;
   color: #647168;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.4;
 }
 .editor-issue-location {
   color: #87948b;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 600;
 }
 .issue-coral { border-color: #edc7b9; border-left-color: #d87558; }
@@ -1216,7 +1216,7 @@
   min-height: 22px;
   border-radius: 5px;
   padding: 0 8px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   transition: transform .18s ease, filter .18s ease;
 }
@@ -1236,7 +1236,7 @@
 }
 .editor-insight-kicker {
   color: #bd7935;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .13em;
   text-transform: uppercase;
@@ -1256,7 +1256,7 @@
   padding: 8px;
   border-radius: 7px;
   color: #50675b;
-  font-size: 10px;
+  font-size: 11px;
 }
 .editor-outline-item.is-current {
   color: #284d40;
@@ -1265,13 +1265,13 @@
 }
 .editor-outline-item span {
   color: #bd7935;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
 }
 .editor-outline-item em {
   margin-left: auto;
   color: #97a198;
-  font-size: 8px;
+  font-size: 11px;
   font-style: normal;
 }
 .editor-outline-note {
@@ -1282,7 +1282,7 @@
   padding-top: 12px;
   border-top: 1px solid #e3ddcf;
   color: #408160;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-privacy-icon {
   display: flex;
@@ -1298,7 +1298,7 @@
 .privacy-insight > p:not(.editor-insight-kicker) {
   margin-top: 10px;
   color: #758178;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.55;
 }
 .editor-security-row {
@@ -1309,7 +1309,7 @@
   padding-top: 10px;
   border-top: 1px solid #e3ddcf;
   color: #637268;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-security-row span {
   display: inline-flex;
@@ -1345,12 +1345,12 @@
 .editor-stat-grid span {
   margin-top: 2px;
   color: #87938a;
-  font-size: 8px;
+  font-size: 11px;
 }
 .editor-stat-caption {
   margin-top: 8px;
   color: #829087;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.4;
 }
 .editor-review-footer {
@@ -1361,7 +1361,7 @@
   margin-top: auto;
   padding: 12px 3px 1px;
   color: #87938a;
-  font-size: 8px;
+  font-size: 11px;
 }
 .editor-review-footer span {
   display: inline-flex;
@@ -1579,7 +1579,7 @@
   border: 0;
   border-radius: 6px;
   padding: 5px 9px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: #f8fff6;
   background: #46a873;
@@ -1593,7 +1593,7 @@
   background: transparent;
   padding: 0;
   color: #a89a83;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   text-decoration: underline;
   cursor: pointer;
@@ -1618,7 +1618,7 @@
 .editor-ribbon-label {
   padding-left: 3px;
   color: #9a8d7b;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -1636,7 +1636,7 @@
   border-radius: 6px;
   padding: 0 9px;
   color: #63736a;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   transition: background-color .18s ease, color .18s ease, border-color .18s ease;
 }
@@ -1699,7 +1699,7 @@
 }
 .editor-findbar > span {
   color: #8b958d;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-findbar button {
   display: inline-flex;
@@ -1792,7 +1792,7 @@
 }
 .editor-no-issues span {
   color: #829287;
-  font-size: 9px;
+  font-size: 11px;
 }
 .editor-workspace.review-hidden .editor-main-grid {
   grid-template-columns: 74px minmax(0, 1fr);
@@ -1901,7 +1901,7 @@
     padding: 0 5px;
   }
   .editor-ribbon-label {
-    font-size: 7px;
+    font-size: 11px;
   }
   .editor-workspace.is-focus-mode .editor-main-grid {
     padding: 8px;
@@ -1946,13 +1946,13 @@
 /* Review panel rows */
 .editor-scan-row { display: flex; align-items: center; justify-content: space-between; }
 .editor-scan-label { display: flex; align-items: center; gap: 8px; }
-.editor-scan-counts { font-size: 9px; }
+.editor-scan-counts { font-size: 11px; }
 .editor-issue-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .editor-issue-kind { display: flex; align-items: center; gap: 6px; font-weight: 700; }
 .editor-issue-actions { display: flex; gap: 8px; }
 
 /* Current zoom level, between the two zoom buttons. */
-.editor-zoom-label { min-width: 38px; text-align: center; font-size: 10px; font-weight: 600; }
+.editor-zoom-label { min-width: 38px; text-align: center; font-size: 11px; font-weight: 600; }
 
 /* Labels that would crowd a narrow topbar or footer: hidden on small
    screens, restored at 640px (the prototype's `hidden sm:inline`). */
@@ -2115,7 +2115,7 @@
   border: 1px solid #d9cdb6;
   border-radius: 999px;
   color: #2a4c3f;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 .editor-findbar .editor-replace-button:disabled { opacity: .45; cursor: default; }
@@ -2144,7 +2144,7 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  color: #a8bcae;
+  color: #c3d3c8;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
@@ -2211,8 +2211,8 @@
 .editor-statusbar-spacer { flex: 1; }
 .editor-zoom { display: inline-flex; align-items: center; gap: 6px; }
 .editor-zoom button {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border: 1px solid #d9cdb6;
   border-radius: 4px;
   color: #35473f;
@@ -2274,10 +2274,11 @@
   gap: 6px;
   border: 1px solid #ddd5c6;
   border-radius: 99px;
+  min-height: 24px;
   padding: 2px 9px;
   background: #fffaf1;
   color: #4c6155;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -2357,7 +2358,7 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 .editor-outline-empty {
   margin: 12px 0 0;
   color: #7d8c84;
-  font-size: 9.5px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -2384,7 +2385,7 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 }
 
 .editor-scan-kind label {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -2417,7 +2418,7 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 
 .editor-scan-hint {
   margin: 6px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   opacity: .7;
 }
@@ -2468,7 +2469,7 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 .editor-citation-entry-actions .dash-btn-primary,
 .editor-citation-entry-actions .dash-btn-quiet {
   padding: 6px 12px;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .editor-citation-page-input {
@@ -2503,7 +2504,7 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 
 .editor-citation-form-label {
   margin: 18px 0 0;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .1em;
@@ -2520,7 +2521,7 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 .editor-citation-add-author,
 .editor-citation-remove-author {
   margin: 8px 0 0;
-  font-size: 10.5px;
+  font-size: 11px;
 }
 .editor-citation-remove-author { flex: 0 0 auto; }
 
@@ -2558,11 +2559,11 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 .editor-citation-standard-head { display: flex; align-items: center; gap: 8px; }
 .editor-citation-standard-name { font: 700 14px inherit; color: var(--dash-ink); }
 .editor-citation-standard-badge {
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .08em;
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
   border: 1px solid var(--dash-gold-strong);
   border-radius: 999px;
   padding: 2px 8px;
@@ -2572,7 +2573,7 @@ button.editor-outline-item.level-3 span { opacity: .65; }
   display: block;
   width: 100%;
   box-sizing: border-box;
-  font: 500 10.5px/1.5 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font: 500 11px/1.5 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   color: var(--dash-ink);
   background: var(--dash-card);
   border: 1px solid var(--dash-line);
@@ -2592,13 +2593,13 @@ button.editor-outline-item.level-3 span { opacity: .65; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .1em;
   color: var(--dash-ink-soft);
 }
-.editor-citation-boilerplate-head .dash-btn-quiet { padding: 4px 10px; font-size: 10px; }
+.editor-citation-boilerplate-head .dash-btn-quiet { padding: 4px 10px; font-size: 11px; }
 .editor-citation-boilerplate-line {
   display: block;
   margin-top: 8px;

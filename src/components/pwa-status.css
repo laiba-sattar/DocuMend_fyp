@@ -59,6 +59,7 @@
   background: #e3b656;
 }
 .pwa-close {
+  flex: none;
   display: grid;
   place-items: center;
   width: 26px;

@@ -37,7 +37,7 @@
   height: 480px;
   top: -60px;
   right: 5%;
-  background: radial-gradient(circle, rgba(223, 139, 41, 0.12), transparent 70%);
+  background: radial-gradient(circle, rgba(216, 165, 60, 0.12), transparent 70%);
 }
 
 .share-glow-2 {
@@ -66,9 +66,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #df8b29;
-  background: #fff4e5;
-  border: 1px solid rgba(223, 139, 41, 0.25);
+  color: var(--dash-gold-ink);
+  background: rgba(216, 165, 60, .16);
+  border: 1px solid rgba(216, 165, 60, 0.25);
   padding: 4px 14px;
   border-radius: 9999px;
   margin-bottom: 12px;
@@ -84,7 +84,7 @@
 }
 
 .share-header-hero p {
-  color: #557266;
+  color: var(--dash-ink-soft);
   font-size: 14.5px;
   line-height: 1.55;
   margin: 0;
@@ -196,8 +196,8 @@
 }
 
 .share-rotate-key-btn:hover {
-  border-color: #df8b29;
-  color: #df8b29;
+  border-color: var(--dash-gold);
+  color: var(--dash-gold-ink);
 }
 
 .share-rotate-key-btn.is-rotating svg {
@@ -237,8 +237,8 @@
 }
 
 .share-qr-btn:hover {
-  border-color: #df8b29;
-  color: #df8b29;
+  border-color: var(--dash-gold);
+  color: var(--dash-gold-ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -260,8 +260,8 @@
   flex-shrink: 0;
 }
 
-.share-bubble-green { background: #eaf6f0; color: #10b981; }
-.share-bubble-gold { background: #fff4e5; color: #df8b29; }
+.share-bubble-green { background: rgba(49, 112, 77, .12); color: var(--dash-done-ink); }
+.share-bubble-gold { background: rgba(216, 165, 60, .16); color: var(--dash-gold-ink); }
 
 .share-section-title-wrap {
   display: flex;
@@ -275,7 +275,7 @@
   gap: 12px;
 }
 
-.share-title-flex h3 {
+.share-title-flex h2 {
   font-size: 18px;
   font-weight: 700;
   color: #17362d;
@@ -288,9 +288,9 @@
   gap: 5px;
   font-size: 11.5px;
   font-weight: 700;
-  background: #eaf6f0;
-  color: #10b981;
-  border: 1px solid #cce8dc;
+  background: rgba(49, 112, 77, .12);
+  color: var(--dash-done-ink);
+  border: 1px solid rgba(49, 112, 77, .25);
   padding: 2px 9px;
   border-radius: 9999px;
 }
@@ -301,9 +301,9 @@
   gap: 5px;
   font-size: 11.5px;
   font-weight: 700;
-  background: #fff4e5;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: rgba(216, 165, 60, .16);
+  color: var(--dash-gold-ink);
+  border: 1px solid rgba(216, 165, 60, .4);
   padding: 2px 9px;
   border-radius: 9999px;
 }
@@ -320,7 +320,7 @@
 
 .share-section-title-wrap p {
   font-size: 13.5px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin: 0;
   line-height: 1.45;
 }
@@ -363,14 +363,14 @@
 
 /* Hover State */
 .share-green-capsule:hover {
-  border-color: #df8b29 !important;
-  box-shadow: 0 0 0 3px rgba(223, 139, 41, 0.12);
+  border-color: var(--dash-gold) !important;
+  box-shadow: 0 0 0 3px rgba(216, 165, 60, 0.12);
 }
 
 /* Focus State */
 .share-green-capsule:focus-within {
-  border-color: #df8b29 !important;
-  box-shadow: 0 0 0 3.5px rgba(223, 139, 41, 0.2) !important;
+  border-color: var(--dash-gold) !important;
+  box-shadow: 0 0 0 3.5px rgba(216, 165, 60, 0.2) !important;
 }
 
 .share-input-key-icon {
@@ -381,7 +381,7 @@
 
 .share-green-capsule:hover .share-input-key-icon,
 .share-green-capsule:focus-within .share-input-key-icon {
-  color: #df8b29;
+  color: var(--dash-gold-ink);
 }
 
 /* Inner Input Element (Cleaned) */
@@ -412,7 +412,7 @@
 .share-clear-input {
   background: transparent;
   border: none;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   cursor: pointer;
   padding: 4px;
   display: grid;
@@ -498,8 +498,8 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  background: #df8b29;
-  color: #ffffff;
+  background: var(--dash-gold);
+  color: var(--dash-forest);
   border: none;
   padding: 13px 36px;
   border-radius: 12px;
@@ -507,12 +507,12 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(223, 139, 41, 0.25);
+  box-shadow: 0 4px 14px rgba(216, 165, 60, 0.25);
   min-width: 260px;
 }
 
 .share-action-primary-btn:hover {
-  background: #c8791c;
+  background: var(--dash-gold-soft);
   transform: translateY(-1px);
 }
 
@@ -535,9 +535,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #eaf6f0;
-  border: 1px solid #cce8dc;
-  color: #1f6848;
+  background: rgba(49, 112, 77, .12);
+  border: 1px solid rgba(49, 112, 77, .25);
+  color: var(--dash-done-ink);
   padding: 11px 16px;
   border-radius: 10px;
   font-size: 13px;
@@ -581,7 +581,7 @@
   gap: 8px;
 }
 
-.share-qr-title h3 {
+.share-qr-title h2 {
   font-size: 17px;
   font-weight: 700;
   color: #17362d;
@@ -591,7 +591,7 @@
 .share-modal-close {
   background: transparent;
   border: none;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   cursor: pointer;
   padding: 4px;
 }
@@ -621,7 +621,7 @@
 
 .share-qr-hint {
   font-size: 13px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin: 0;
   line-height: 1.45;
   max-width: 100%;
@@ -664,8 +664,8 @@
   z-index: 130;
 }
 
-.share-accent-green { color: #10b981; }
-.share-accent-gold { color: #df8b29; }
+.share-accent-green { color: var(--dash-done-ink); }
+.share-accent-gold { color: var(--dash-gold-ink); }
 
 /* ==========================================================================
    5. DARK FOREST MODE OVERRIDES (.dash-dark)
@@ -676,10 +676,10 @@
 }
 
 .dash-dark .share-header-hero h1,
-.dash-dark .share-title-flex h3,
+.dash-dark .share-title-flex h2,
 .dash-dark .share-input-block label,
 .dash-dark .share-checkbox-label,
-.dash-dark .share-qr-title h3 {
+.dash-dark .share-qr-title h2 {
   color: #ffffff !important;
 }
 
@@ -726,8 +726,8 @@
 }
 
 .dash-dark .share-rotate-key-btn:hover {
-  border-color: #df8b29 !important;
-  color: #df8b29 !important;
+  border-color: var(--dash-gold) !important;
+  color: var(--dash-gold-ink) !important;
 }
 
 .dash-dark .share-qr-btn {
@@ -748,8 +748,8 @@
 
 .dash-dark .share-green-capsule:hover,
 .dash-dark .share-green-capsule:focus-within {
-  border-color: #df8b29 !important;
-  box-shadow: 0 0 0 3.5px rgba(223, 139, 41, 0.25) !important;
+  border-color: var(--dash-gold) !important;
+  box-shadow: 0 0 0 3.5px rgba(216, 165, 60, 0.25) !important;
 }
 
 .dash-dark .share-green-capsule input {
@@ -797,4 +797,9 @@
 .dash-dark .share-doc-select option:hover {
   background-color: #203a31 !important;
   color: #e8992e !important; /* Golden active text */
+}
+
+/* Easier to tap on a phone; the negative margin keeps the layout as it was. */
+@media (max-width: 767px) {
+  .share-doc-select { padding-block: 9px; margin-block: -9px; }
 }

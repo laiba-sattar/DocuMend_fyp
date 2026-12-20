@@ -190,31 +190,21 @@ function ProjectSummary({ documents }) {
 
 function DocumentRow({ doc, selected, onSelect, onOpen, onDelete }) {
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={(event) => {
-        // Keys pressed on the buttons inside the row belong to those buttons.
-        if (event.target !== event.currentTarget) return;
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelect(); }
-      }}
-      className={`dash-row ${selected ? 'is-selected' : ''}`}
-    >
-      <div className="dash-row-main">
+    <div className={`dash-row ${selected ? 'is-selected' : ''}`}>
+      <button type="button" className="dash-row-main" aria-pressed={selected} onClick={onSelect}>
         <span className={`dash-glyph dash-glyph-${doc.color}`}><FileText size={17} strokeWidth={2} /></span>
-        <div style={{ minWidth: 0 }}>
-          <p className="dash-row-title">{doc.title}</p>
-          <p className="dash-row-meta">Edited {doc.edited} · {pageLabel(doc.pages)}</p>
-        </div>
-      </div>
+        <span className="dash-row-copy">
+          <span className="dash-row-title">{doc.title}</span>
+          <span className="dash-row-meta">Edited {doc.edited} · {pageLabel(doc.pages)}</span>
+        </span>
+      </button>
       {/* The "In progress" / "Not started" pill used to sit here. It repeated
           what the line already shows and crowded every row; the ring above
           still counts the same three stages in one place. */}
       <div className="dash-row-side">
         <button
           type="button"
-          onClick={(event) => { event.stopPropagation(); onOpen(); }}
+          onClick={onOpen}
           className="dash-row-btn"
           title="Open"
           aria-label={`Open ${doc.title}`}
@@ -223,7 +213,7 @@ function DocumentRow({ doc, selected, onSelect, onOpen, onDelete }) {
         </button>
         <button
           type="button"
-          onClick={(event) => { event.stopPropagation(); onDelete(); }}
+          onClick={onDelete}
           className="dash-row-btn dash-row-delete"
           title="Delete"
           aria-label={`Delete ${doc.title}`}

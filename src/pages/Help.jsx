@@ -221,7 +221,7 @@ const helpSections = [
         title: 'The activity list in Settings',
         tag: 'Privacy',
         content:
-          'Settings → Account → Recent activity in this browser lists sign-ins, exports, shares, and encrypted copies sent or received. It stays in this browser and is never sent anywhere, and it records which document, never its text. Entries are only added, and each one is chained to the one before, so if an entry is changed or removed later the list says so. Erasing the documents in this browser clears the list too.',
+          'Settings → Account → Recent activity lists sign-ins, exports, shares, and encrypted copies sent or received. It stays in this browser and is never sent anywhere, and it records which document, never its text. Entries are only added, and each one is chained to the one before, so if an entry is changed or removed later the list says so. Erasing the documents in this browser clears the list too.',
       },
       {
         id: 'privacy-mode',
@@ -451,12 +451,11 @@ export default function Help() {
           <header className="help-hero">
             <div className="help-hero-badge">
               <Compass size={13} />
-              <span>DocuMend Knowledge Base</span>
+              <span>Help and Guide</span>
             </div>
             <h1>How DocuMend works</h1>
             <p>
-              Short answers to the things people actually ask, and a plain note wherever
-              something is not built yet.
+              Quick answers about writing, saving, privacy and plans.
             </p>
 
             {/* Prominent Search Bar */}
@@ -464,7 +463,8 @@ export default function Help() {
               <Search size={18} className="help-search-icon" />
               <input
                 type="text"
-                placeholder="Search help — try saving, import, privacy, plans…"
+                placeholder="Search help"
+                aria-label="Search help"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -494,7 +494,7 @@ export default function Help() {
               </div>
               <div className="help-quick-card-body">
                 <span className="help-quick-tag">Start here</span>
-                <h3>Making your first document</h3>
+                <h2>Making your first document</h2>
                 <p>Create one, or open a Word or text file you already have.</p>
               </div>
               <span className="help-quick-arrow">
@@ -513,7 +513,7 @@ export default function Help() {
               </div>
               <div className="help-quick-card-body">
                 <span className="help-quick-tag">The checks</span>
-                <h3>What DocuMend checks for</h3>
+                <h2>What DocuMend checks for</h2>
                 <p>Twenty-six things, all of them found on your own computer.</p>
               </div>
               <span className="help-quick-arrow">
@@ -532,7 +532,7 @@ export default function Help() {
               </div>
               <div className="help-quick-card-body">
                 <span className="help-quick-tag">Privacy</span>
-                <h3>What is stored, and where</h3>
+                <h2>What is stored, and where</h2>
                 <p>Your text stays in this browser. With sync on, the server holds a copy it cannot read.</p>
               </div>
               <span className="help-quick-arrow">
@@ -560,7 +560,7 @@ export default function Help() {
                         <IconComp size={18} />
                       </div>
                       <div>
-                        <h3>{sec.title}</h3>
+                        <h2>{sec.title}</h2>
                         <p>{sec.description}</p>
                       </div>
                     </div>
@@ -583,7 +583,7 @@ export default function Help() {
                         >
                           <div className="help-article-info">
                             <span className="help-article-tag">{art.tag}</span>
-                            <h4>{art.title}</h4>
+                            <h3>{art.title}</h3>
                           </div>
                           <div className="help-article-actions">
                             <span className="help-read-time">{readingTime(art)}</span>
@@ -608,11 +608,11 @@ export default function Help() {
                   <Keyboard size={18} />
                 </div>
                 <div>
-                  <h3>Power User Keyboard Shortcuts</h3>
-                  <p>Accelerate your research writing and engine execution with rapid key bindings.</p>
+                  <h2>Keyboard shortcuts</h2>
+                  <p>Work faster from the keyboard.</p>
                 </div>
               </div>
-              <span className="help-shortcuts-counter">{keyboardShortcuts.length} Shortcuts Available</span>
+              <span className="help-shortcuts-counter">{keyboardShortcuts.length} shortcuts</span>
             </div>
 
             <div className="help-shortcuts-grid">
@@ -644,8 +644,8 @@ export default function Help() {
                   and switchable, which is where a question about the checks
                   actually gets answered. */}
               <div>
-                <h4>Want to see exactly what is being checked?</h4>
-                <p>Settings lists all 26 checks, what each one looks for, and the sections expected of every document type. You can switch any of them off.</p>
+                <h2>See every writing check</h2>
+                <p>Settings lists all 26 checks and the sections expected of every document type.</p>
               </div>
             </div>
             <button
@@ -669,7 +669,7 @@ export default function Help() {
             if (e.target === e.currentTarget) setSelectedArticle(null);
           }}
         >
-          <article className="help-article-drawer" role="dialog" aria-modal="true">
+          <div className="help-article-drawer" role="dialog" aria-modal="true" aria-labelledby="help-article-title">
             <div className="help-drawer-top">
               <div className="help-drawer-tags">
                 <span className="help-drawer-tag-pill">{selectedArticle.tag}</span>
@@ -685,7 +685,7 @@ export default function Help() {
               </button>
             </div>
 
-            <h2 className="help-drawer-title">{selectedArticle.title}</h2>
+            <h2 className="help-drawer-title" id="help-article-title">{selectedArticle.title}</h2>
 
             <div className="help-drawer-body">
               <p>{selectedArticle.content}</p>
@@ -696,7 +696,7 @@ export default function Help() {
                 these articles. This says something true instead. */}
             <div className="help-drawer-verified-box">
               <ShieldCheck size={16} />
-              <span>Everything described here runs on your own computer.</span>
+              <span>Your writing stays private by default.</span>
             </div>
 
             <div className="help-drawer-footer">
@@ -712,7 +712,7 @@ export default function Help() {
                 <span>Try in Document Editor</span>
               </button>
             </div>
-          </article>
+          </div>
         </div>
       )}
 

@@ -446,13 +446,12 @@ export default function Features() {
             <div className="feat-hero-text">
               <div className="feat-kicker">
                 <Cpu size={14} className="feat-kicker-icon" />
-                <span>What DocuMend can do</span>
+                <span>Features</span>
               </div>
-              <h1>Everything here is either working, or labelled.</h1>
+              <h1>What DocuMend can do</h1>
               <p>
-                The writing checks below are the ones the engine really runs, and their
-                switches are the same ones on the Settings page. Anything still to be
-                built says so.
+                Writing checks, privacy and document tools in one place. Features still in
+                development are marked Planned.
               </p>
             </div>
 
@@ -463,14 +462,14 @@ export default function Features() {
                   {workingNow}
                   <small>/{CAPABILITIES.length}</small>
                 </span>
-                <span className="feat-meter-label">working today</span>
+                <span className="feat-meter-label">available</span>
               </div>
               <div className="feat-progress-track">
                 <div className="feat-progress-bar" style={{ width: `${(workingNow / CAPABILITIES.length) * 100}%` }} />
               </div>
               <div className="feat-meter-footer">
-                <span><Lock size={12} /> Runs on this computer</span>
-                <span>{CAPABILITIES.length - workingNow} still to build</span>
+                <span><Lock size={12} /> On this device</span>
+                <span>{CAPABILITIES.length - workingNow} planned</span>
               </div>
             </div>
           </header>
@@ -526,7 +525,7 @@ export default function Features() {
 
                   <div className="feat-card-body">
                     <div className="feat-title-row">
-                      <h3>{item.title}</h3>
+                      <h2>{item.title}</h2>
                     </div>
                     <p>{item.description}</p>
                   </div>

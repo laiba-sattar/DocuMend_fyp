@@ -27,11 +27,9 @@ export default function ActivityCard() {
         <div className="set-v2-diag-title-wrap">
           <History size={18} className="set-v2-accent-icon" />
           <div>
-            <h4>Recent activity in this browser</h4>
+            <h2>Recent activity</h2>
             <p>
-              Sign-ins, exports, shares and sync. The list stays here, is never sent anywhere and holds
-              none of your text. Entries are only ever added, and each one is chained to the last, so an
-              edited entry shows.
+              Sign-ins, exports, shares and sync in this browser. Kept on this device only.
             </p>
           </div>
         </div>
@@ -40,7 +38,7 @@ export default function ActivityCard() {
       {intact === false && (
         <p className="set-v2-field-note" role="alert">An entry in this list was changed or removed after it was written.</p>
       )}
-      {events?.length === 0 && <p className="set-v2-field-note">Nothing yet.</p>}
+      {events?.length === 0 && <p className="set-v2-field-note">No activity yet.</p>}
       {events?.length > 0 && (
         <ul className="set-v2-activity">
           {events.map((entry) => (

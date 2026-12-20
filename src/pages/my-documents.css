@@ -72,7 +72,7 @@
   gap: 16px;
   margin-bottom: 20px;
 }
-.docs-kicker { margin: 0 0 8px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .22em; color: var(--dash-gold-strong); }
+.docs-kicker { margin: 0 0 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .22em; color: var(--dash-gold-ink); }
 .docs-title { margin: 0; font-size: 32px; line-height: 1.02; letter-spacing: -.04em; color: var(--dash-ink); }
 
 .docs-new-btn {
@@ -191,12 +191,12 @@
 }
 .docs-stat-icon { color: inherit; }
 .docs-stat-value { font-size: 24px; font-weight: 600; letter-spacing: -.03em; line-height: 1; color: var(--dash-ink); }
-.docs-stat-label { font-size: 10px; color: var(--dash-ink-soft); }
+.docs-stat-label { font-size: 11px; color: var(--dash-ink-soft); }
 
 /* Tile tints. The design gives each stat its own pastel; only the cream one
    maps to an existing surface, so the rest are declared here (with dark
    overrides at the bottom of the file). */
-.docs-stat-cream { background: var(--dash-card); color: var(--dash-gold-strong); }
+.docs-stat-cream { background: var(--dash-card); color: var(--dash-gold-ink); }
 .docs-stat-lavender { background: #e6def0; border-color: #d5c9e2; color: #705580; }
 .docs-stat-peach { background: #f6ddd2; border-color: #ecc9ba; color: #ae5e46; }
 .docs-stat-sky { background: #dcebf0; border-color: #c8dde5; color: #527887; }
@@ -323,31 +323,30 @@
   position: absolute;
   right: 14px;
   bottom: 12px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .14em;
-  opacity: .65;
 }
 
 /* Preview tints share the file-chip palette from the workspace chrome, so a
    document keeps one colour identity everywhere it appears. */
-.docs-preview-saffron  { background: #f1ddb4; color: #9b691d; }
-.docs-preview-sage     { background: #cfe2d2; color: #397152; }
-.docs-preview-coral    { background: #f2d1c3; color: #ae5e46; }
-.docs-preview-lavender { background: #ded4e6; color: #705580; }
-.docs-preview-sky      { background: #d0e2e8; color: #527887; }
-.docs-preview-gold     { background: #f0d7a2; color: #a97118; }
+.docs-preview-saffron  { background: #f1ddb4; color: #7a4f0b; }
+.docs-preview-sage     { background: #cfe2d2; color: #265a3d; }
+.docs-preview-coral    { background: #f2d1c3; color: #8c3f29; }
+.docs-preview-lavender { background: #ded4e6; color: #5d4570; }
+.docs-preview-sky      { background: #d0e2e8; color: #385c6a; }
+.docs-preview-gold     { background: #f0d7a2; color: #7a4f0b; }
 
 .docs-card-body { display: flex; flex-direction: column; padding: 14px 8px 8px; }
 .docs-card-title { font-size: 19px; letter-spacing: -.02em; color: var(--dash-ink); }
-.docs-card-meta { margin-top: 6px; font-size: 10px; color: var(--dash-ink-muted); }
+.docs-card-meta { margin-top: 6px; font-size: 11px; color: var(--dash-ink-muted); }
 
 /* Tag chips under the meta line. */
 .docs-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .docs-tag {
   border-radius: 999px;
   padding: 4px 10px;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -357,7 +356,7 @@
 .docs-tag-issue { background: #f3d0c4; color: #a44c31; }
 .docs-tag-warn { background: var(--dash-progress-bg); color: var(--dash-progress-ink); }
 .docs-tag-good { background: var(--dash-done-bg); color: var(--dash-done-ink); }
-.docs-tag-info { background: #d6e5eb; color: #48707f; }
+.docs-tag-info { background: #d6e5eb; color: #3a5f6d; }
 
 /* Empty state when search + filters match nothing. */
 .docs-empty {
@@ -375,7 +374,7 @@
   margin-top: 8px;
   border: 0;
   background: transparent;
-  color: var(--dash-gold-strong);
+  color: var(--dash-gold-ink);
   font: 600 10px inherit;
   cursor: pointer;
 }
@@ -439,7 +438,7 @@
   padding: 3px 9px 3px 7px;
   background: rgba(255, 255, 255, .86);
   color: #4d5a53;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -532,12 +531,12 @@
    ========================================================================== */
 
 .docs-card-issues {
-  color: #c86f52;
+  color: var(--dash-danger-ink);
   font-weight: 700;
 }
 
 .docs-card-clear {
-  color: #6f9c85;
+  color: var(--dash-done-ink);
   font-weight: 700;
 }
 

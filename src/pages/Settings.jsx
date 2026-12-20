@@ -261,11 +261,9 @@ export default function Settings() {
                 <Sliders size={13} className="set-v2-tag-icon" />
                 <span>Settings</span>
               </div>
-              <h2>Your account, and how DocuMend reads for you.</h2>
+              <h1>Account and preferences</h1>
               <p>
-                Everything on this page is real: the account lives on the server, the
-                templates are the ones the engine checks against, and the switches
-                change what the editor tells you.
+                Manage your account, document types and writing checks.
               </p>
             </div>
           </header>
@@ -304,7 +302,7 @@ export default function Settings() {
                   </div>
                   <div className="set-v2-profile-info">
                     <div className="set-v2-profile-title">
-                      <h3>{user?.name ?? 'Your account'}</h3>
+                      <h2>{user?.name ?? 'Your account'}</h2>
                       <span className="set-v2-badge-verified">
                         <CheckCircle2 size={12} /> {tier.charAt(0) + tier.slice(1).toLowerCase()} plan
                       </span>
@@ -338,11 +336,8 @@ export default function Settings() {
                     <div className="set-v2-input-shell">
                       <input id="set-email" type="email" value={user?.email ?? ''} readOnly disabled />
                     </div>
-                    {/* Said plainly rather than hidden behind a disabled box. */}
                     <p className="set-v2-field-note">
-                      This address cannot be changed here. Both ways back into your
-                      account — the sign-in link and “forgot password” — go to it, so
-                      moving it needs a confirmation email that DocuMend does not send yet.
+                      The email address cannot be changed yet.
                     </p>
                   </div>
 
@@ -363,8 +358,8 @@ export default function Settings() {
                       </div>
                       <p>
                         {hasPassword
-                          ? 'Saving a new one signs you out everywhere else.'
-                          : 'This account signs in with Google or an emailed link. A password gives you a second way in.'}
+                          ? 'Signs you out on your other devices.'
+                          : 'Adds a second way to sign in.'}
                       </p>
                     </div>
                     <button type="button" className="set-v2-secondary-btn" onClick={() => navigate('/set-password')}>
@@ -391,7 +386,7 @@ export default function Settings() {
                         <LogOut size={16} className="set-v2-accent-icon" />
                         <strong>Sign out everywhere</strong>
                       </div>
-                      <p>Ends every session on every computer and phone, this one included. For a laptop you no longer have.</p>
+                      <p>Signs you out on every device, including this one.</p>
                     </div>
                     <button type="button" className="set-v2-secondary-btn" onClick={endEverySession}>
                       Sign out everywhere
@@ -405,8 +400,7 @@ export default function Settings() {
                         <strong className="set-v2-danger-text">Erase the documents in this browser</strong>
                       </div>
                       <p>
-                        Your account and your document list stay. The text itself is only
-                        here, so this cannot be undone{storage?.usage ? ` (${formatBytes(storage.usage)} stored)` : ''}.
+                        Your account and document list stay. This cannot be undone{storage?.usage ? ` (${formatBytes(storage.usage)} stored)` : ''}.
                       </p>
                     </div>
                     <button type="button" className="set-v2-danger-btn" onClick={clearThisDevice}>
@@ -437,10 +431,9 @@ export default function Settings() {
               <div className="set-v2-template-layout">
                 <div className="set-v2-blueprints-column">
                   <div className="set-v2-section-heading">
-                    <h3>What the engine expects of each kind of document</h3>
+                    <h2>Default document type</h2>
                     <p>
-                      Pick the one new documents should start as. You can still change a
-                      document&apos;s type when you create it; this is only the default.
+                      New documents start as this type. You can change it when you create one.
                     </p>
                   </div>
 
@@ -465,7 +458,7 @@ export default function Settings() {
                             )}
                           </div>
 
-                          <h4>{entry.name}</h4>
+                          <h3>{entry.name}</h3>
                           <p>{entry.blurb}</p>
 
                           <div className="set-v2-bp-tags">
@@ -491,14 +484,14 @@ export default function Settings() {
                   </div>
                 </div>
 
-                <aside className="set-v2-specs-aside">
+                <aside className="set-v2-specs-aside" aria-label="Sections in this document type">
                   <div className="set-v2-specs-card">
                     <div className="set-v2-specs-head">
                       <div className="set-v2-specs-kicker">
                         <FileCheck size={14} />
                         <span>What it looks for</span>
                       </div>
-                      <h4>{activeKind.name}</h4>
+                      <h3>{activeKind.name}</h3>
                     </div>
 
                     <div className="set-v2-specs-tree">
@@ -548,8 +541,8 @@ export default function Settings() {
                     <div className="set-v2-diag-title-wrap">
                       <Database size={18} className="set-v2-accent-icon" />
                       <div>
-                        <h4>Storage in this browser</h4>
-                        <p>Your documents are here and nowhere else. This is what the browser says it is holding.</p>
+                        <h2>Storage in this browser</h2>
+                        <p>Space used by DocuMend on this device.</p>
                       </div>
                     </div>
                     <span className="set-v2-quota-pill">
@@ -582,7 +575,7 @@ export default function Settings() {
                     </div>
                     {storage?.nearlyFull && (
                       <p className="set-v2-field-note">
-                        Nearly full. Old versions are the usual culprit — the Storage page can clear them.
+                        Nearly full. Clear old versions on the Storage page.
                       </p>
                     )}
                   </div>
@@ -593,10 +586,9 @@ export default function Settings() {
                     <div className="set-v2-diag-title-wrap">
                       <Cpu size={18} className="set-v2-accent-green" />
                       <div>
-                        <h4>What the editor checks</h4>
+                        <h2>Writing checks</h2>
                         <p>
-                          Switch one off and the editor stops raising it. The engine runs on
-                          this computer, so nothing you write is sent anywhere to be read.
+                          Choose what the editor looks for. These checks run on this device.
                         </p>
                       </div>
                     </div>
@@ -648,17 +640,15 @@ export default function Settings() {
                     <div className="set-v2-diag-title-wrap">
                       <Cpu size={18} className="set-v2-accent-icon" />
                       <div>
-                        <h4>Reading meaning, not just words</h4>
+                        <h2>Contradictions in different words</h2>
                         <p>
-                          A small language model, downloaded once and run only on this
-                          device, to catch two sentences that disagree without repeating
-                          each other&rsquo;s words. Off by default: it is a real download,
-                          and slower and less certain than the checks above.
+                          Uses a small language model that is downloaded once and runs on this
+                          device. Slower and less certain than the checks above.
                         </p>
                       </div>
                     </div>
                     <label className="set-v2-switch">
-                      <span className="dash-sr">Turn on the on-device meaning check</span>
+                      <span className="dash-sr">Find contradictions in different words</span>
                       <input type="checkbox" checked={nliEnabled} onChange={(event) => setNliEnabled(event.target.checked)} />
                       <span className="set-v2-slider" />
                     </label>
@@ -668,8 +658,8 @@ export default function Settings() {
                     <>
                       <p className="set-v2-field-note">
                         {nliBytes
-                          ? `Downloaded — using ${formatBytes(nliBytes)} of storage.`
-                          : 'Not downloaded yet — it starts the first time you open a document after turning this on.'}
+                          ? `Downloaded. Uses ${formatBytes(nliBytes)}.`
+                          : 'Downloads the first time you open a document.'}
                       </p>
                       {CHECKS.filter((check) => check.id === 'nli-contradiction').map((check) => {
                         const on = !mutedChecks.includes(check.id);
@@ -707,7 +697,7 @@ export default function Settings() {
                     <div className="set-v2-diag-title-wrap">
                       <Globe size={18} className="set-v2-accent-icon" />
                       <div>
-                        <h4>Check references online</h4>
+                        <h2>Check references online</h2>
                         <p>
                           Looks up each entry in your reference list on CrossRef, and on
                           Semantic Scholar or the DOI registry when CrossRef has nothing, to

@@ -751,7 +751,7 @@ export default function VersionHistory() {
                 <div className="history-section-heading">
                   <div>
                     <span className="history-eyebrow">Document timeline</span>
-                    <h2>{selectedDocTitle} <small>{visibleVersions.length} {visibleVersions.length === 1 ? 'moment' : 'moments'} shown</small></h2>
+                    <h2><bdi>{selectedDocTitle}</bdi> <small>{visibleVersions.length} {visibleVersions.length === 1 ? 'moment' : 'moments'} shown</small></h2>
                   </div>
                   <button className="history-snapshot-button" type="button" onClick={() => setSnapshotOpen(true)}>
                     <Plus size={14} />
@@ -824,11 +824,11 @@ export default function VersionHistory() {
       {/* Snapshot Modal */}
       {snapshotOpen && (
         <div className="history-modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setSnapshotOpen(false)}>
-          <form className="history-snapshot-modal" onSubmit={handleCreateSnapshot}>
+          <section className="history-snapshot-modal" role="dialog" aria-modal="true" aria-labelledby="snapshot-title"><form onSubmit={handleCreateSnapshot}>
             <div className="history-modal-header">
               <div>
                 <span className="history-eyebrow"><Star size={12} /> Keep this moment</span>
-                <h2>Name your snapshot.</h2>
+                <h2 id="snapshot-title">Name your snapshot</h2>
               </div>
               <button type="button" onClick={() => setSnapshotOpen(false)} aria-label="Close snapshot form"><X size={17} /></button>
             </div>
@@ -841,7 +841,7 @@ export default function VersionHistory() {
                 <button className="history-primary-button" type="submit"><Check size={13} /> Create snapshot</button>
               </div>
             </div>
-          </form>
+          </form></section>
         </div>
       )}
 

@@ -209,7 +209,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #789087;
+  color: #57685e;
   font: 600 12px inherit;
   cursor: pointer;
   transition: color 0.2s, transform 0.2s;
@@ -233,7 +233,7 @@
 
 /* Form heading sub-paragraph */
 .login-form-heading p {
-  color: #71837c;
+  color: #57685e;
   font-size: 14px;
   margin: 0 0 27px;
 }
@@ -266,7 +266,7 @@
 .login-forgot {
   border: 0;
   background: transparent;
-  color: #789087;
+  color: #57685e;
   font: 600 11px inherit;
   cursor: pointer;
   padding: 0;
@@ -274,7 +274,7 @@
 }
 
 .login-forgot:hover {
-  color: var(--login-orange);
+  color: #8a5206;
 }
 
 /* Wrapper for relative positioning of eye icon inside password input */
@@ -346,14 +346,14 @@
 /* Validation error text */
 .login-error {
   color: var(--login-coral);
-  font-size: 10px;
+  font-size: 11px;
   margin: 5px 3px 0;
 }
 
 /* Password security hint with lock icon */
 .login-password-hint {
-  color: #9aa9a2;
-  font-size: 10px;
+  color: #57685e;
+  font-size: 11px;
   margin: 5px 3px 0;
   display: flex;
   align-items: center;
@@ -364,7 +364,7 @@
 /* 6. CUSTOM CHECKBOX ("Remember me")                                        */
 /* -------------------------------------------------------------------------- */
 .login-remember {
-  color: #71837c;
+  color: #57685e;
   font-size: 11px;
   display: flex;
   align-items: center;
@@ -418,7 +418,7 @@
   border: 0;
   border-radius: 12px;
   background: var(--login-orange);
-  color: #fffaf0;
+  color: var(--login-forest);
   font: 700 13px inherit;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -478,7 +478,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #a1afa9;
+  color: #57685e;
   font-size: 11px;
   margin: 23px 0 13px;
 }
@@ -541,7 +541,7 @@
 /* "New to DocuMend? Create an account" link */
 .login-signup {
   text-align: center;
-  color: #84938d;
+  color: #57685e;
   font-size: 12px;
   margin: 20px 0 0;
 }
@@ -557,7 +557,7 @@
 }
 
 .login-signup button:hover {
-  color: var(--login-orange);
+  color: #8a5206;
   border-color: var(--login-orange);
 }
 
@@ -681,4 +681,10 @@
   .login-forgot {
     margin: -2px 0 8px 3px;
   }
+}
+
+/* Easier to tap on a phone; the negative margin keeps the layout as it was. */
+@media (max-width: 767px) {
+  .login-forgot,
+  .login-signup button { padding-block: 9px; margin-block: -9px; }
 }

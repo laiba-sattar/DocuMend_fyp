@@ -37,7 +37,7 @@
   height: 480px;
   top: -60px;
   right: 5%;
-  background: radial-gradient(circle, rgba(223, 139, 41, 0.12), transparent 70%);
+  background: radial-gradient(circle, rgba(216, 165, 60, 0.12), transparent 70%);
 }
 
 .stor-glow-2 {
@@ -66,9 +66,9 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #df8b29;
-  background: #fff4e5;
-  border: 1px solid rgba(223, 139, 41, 0.25);
+  color: var(--dash-gold-ink);
+  background: rgba(216, 165, 60, .16);
+  border: 1px solid rgba(216, 165, 60, 0.25);
   padding: 4px 14px;
   border-radius: 9999px;
   margin-bottom: 12px;
@@ -84,7 +84,7 @@
 }
 
 .stor-header-bar p {
-  color: #557266;
+  color: var(--dash-ink-soft);
   font-size: 14.5px;
   margin: 0;
   max-width: 620px;
@@ -108,8 +108,8 @@
 }
 
 .stor-refresh-btn:hover {
-  border-color: #df8b29;
-  color: #df8b29;
+  border-color: var(--dash-gold);
+  color: var(--dash-gold-ink);
 }
 
 .stor-refresh-btn.is-rotating svg {
@@ -167,7 +167,7 @@
 
 .stor-used-text small {
   font-size: 12.5px;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
 }
 
 .stor-status-badge {
@@ -181,15 +181,15 @@
 }
 
 .stor-status-badge.is-warning {
-  background: #fff4e5;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: rgba(216, 165, 60, .16);
+  color: var(--dash-gold-ink);
+  border: 1px solid rgba(216, 165, 60, .4);
 }
 
 .stor-status-badge.is-healthy {
-  background: #eaf6f0;
-  color: #1f6848;
-  border: 1px solid #cce8dc;
+  background: rgba(49, 112, 77, .12);
+  color: var(--dash-done-ink);
+  border: 1px solid rgba(49, 112, 77, .25);
 }
 
 .stor-pulsing-dot {
@@ -224,7 +224,7 @@
 }
 
 .stor-seg-green { background: #10b981; }
-.stor-seg-gold { background: #df8b29; }
+.stor-seg-gold { background: var(--dash-gold); }
 .stor-seg-blue { background: #0284c7; }
 
 .stor-legend-row {
@@ -249,7 +249,7 @@
 }
 
 .stor-dot-green { background: #10b981; }
-.stor-dot-gold { background: #df8b29; }
+.stor-dot-gold { background: var(--dash-gold); }
 .stor-dot-blue { background: #0284c7; }
 
 /* --------------------------------------------------------------------------
@@ -275,13 +275,16 @@
   padding: 22px;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  cursor: pointer;
   transition: all 0.2s ease;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.02);
 }
 
 .stor-stat-box:hover {
   transform: translateY(-2px);
-  border-color: #df8b29;
+  border-color: var(--dash-gold);
 }
 
 .stor-stat-icon {
@@ -293,8 +296,8 @@
   margin-bottom: 12px;
 }
 
-.stor-icon-green { background: #eaf6f0; color: #10b981; }
-.stor-icon-gold { background: #fff4e5; color: #df8b29; }
+.stor-icon-green { background: rgba(49, 112, 77, .12); color: var(--dash-done-ink); }
+.stor-icon-gold { background: rgba(216, 165, 60, .16); color: var(--dash-gold-ink); }
 .stor-icon-blue { background: #eef4ff; color: #0284c7; }
 .stor-icon-teal { background: #e6f7f5; color: #0d9488; }
 
@@ -314,7 +317,7 @@
 
 .stor-stat-box small {
   font-size: 11.5px;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   margin-top: 4px;
 }
 
@@ -357,15 +360,15 @@
   gap: 8px;
 }
 
-.stor-bd-title h4 {
+.stor-bd-title h2 {
   font-size: 15.5px;
   font-weight: 700;
   color: #17362d;
   margin: 0;
 }
 
-.stor-color-green { color: #10b981; }
-.stor-color-gold { color: #df8b29; }
+.stor-color-green { color: var(--dash-done-ink); }
+.stor-color-gold { color: var(--dash-gold-ink); }
 .stor-color-purple { color: #8b5cf6; }
 
 .stor-bd-size {
@@ -377,7 +380,7 @@
 
 .stor-breakdown-card p {
   font-size: 12.5px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin: 0 0 16px 0;
   line-height: 1.45;
 }
@@ -398,13 +401,13 @@
 }
 
 .stor-bg-green { background: #10b981; }
-.stor-bg-gold { background: #df8b29; }
+.stor-bg-gold { background: var(--dash-gold); }
 .stor-bg-purple { background: #8b5cf6; }
 
 .stor-bd-meta {
   font-size: 11.5px;
   font-weight: 600;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
 }
 
 /* --------------------------------------------------------------------------
@@ -414,7 +417,7 @@
   margin-bottom: 20px;
 }
 
-.stor-mgmt-header h3 {
+.stor-mgmt-header h2 {
   font-size: 18px;
   font-weight: 700;
   color: #17362d;
@@ -423,7 +426,7 @@
 
 .stor-mgmt-header p {
   font-size: 13.5px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin: 0;
 }
 
@@ -442,7 +445,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #7b9489;
+  color: var(--dash-ink-muted);
   padding: 12px 16px;
   border-bottom: 1.5px solid #ede7dd;
 }
@@ -470,17 +473,17 @@
 
 .stor-action-cell span {
   font-size: 12.5px;
-  color: #638274;
+  color: var(--dash-ink-soft);
 }
 
 .stor-frees-tag {
   font-size: 13.5px;
   font-weight: 700;
-  color: #10b981;
+  color: var(--dash-done-ink);
 }
 
 .stor-frees-danger {
-  color: #de6a50;
+  color: var(--dash-danger-ink);
 }
 
 .stor-risk-pill {
@@ -494,14 +497,14 @@
 }
 
 .stor-risk-safe {
-  background: #eaf6f0;
-  color: #10b981;
-  border: 1px solid #cce8dc;
+  background: rgba(49, 112, 77, .12);
+  color: var(--dash-done-ink);
+  border: 1px solid rgba(49, 112, 77, .25);
 }
 
 .stor-risk-danger {
-  background: #fff0ed;
-  color: #de6a50;
+  background: rgba(200, 111, 82, .14);
+  color: var(--dash-danger-ink);
   border: 1px solid #ffd8d2;
 }
 
@@ -530,13 +533,13 @@
 }
 
 .stor-btn-danger {
-  background: #fff0ed;
-  color: #de6a50;
+  background: rgba(200, 111, 82, .14);
+  color: var(--dash-danger-ink);
   border: 1px solid #ffd8d2;
 }
 
 .stor-btn-danger:hover {
-  background: #de6a50;
+  background: #a8412b;
   color: #ffffff;
 }
 
@@ -572,14 +575,14 @@
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #fff0ed;
-  color: #de6a50;
+  background: rgba(200, 111, 82, .14);
+  color: var(--dash-danger-ink);
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 
-.stor-dialog-head h3 {
+.stor-dialog-head h2 {
   font-size: 17px;
   font-weight: 700;
   color: #17362d;
@@ -588,7 +591,7 @@
 
 .stor-dialog-head p {
   font-size: 13px;
-  color: #557266;
+  color: var(--dash-ink-soft);
   margin: 0;
   line-height: 1.5;
 }
@@ -611,7 +614,7 @@
 }
 
 .stor-btn-danger-confirm {
-  background: #de6a50;
+  background: #a8412b;
   border: none;
   color: #ffffff;
   padding: 9px 18px;
@@ -622,7 +625,7 @@
 }
 
 .stor-btn-danger-confirm:hover {
-  background: #c9543b;
+  background: #93361f;
 }
 
 /* Toast */
@@ -656,11 +659,11 @@
 .dash-dark .stor-used-text strong,
 .dash-dark .stor-stat-value,
 .dash-dark .stor-stat-label,
-.dash-dark .stor-bd-title h4,
+.dash-dark .stor-bd-title h2,
 .dash-dark .stor-bd-size,
-.dash-dark .stor-mgmt-header h3,
+.dash-dark .stor-mgmt-header h2,
 .dash-dark .stor-action-cell strong,
-.dash-dark .stor-dialog-head h3 {
+.dash-dark .stor-dialog-head h2 {
   color: #ffffff !important;
 }
 
@@ -682,6 +685,11 @@
   border-color: #243f35 !important;
 }
 
+.dash-dark .stor-btn-quiet {
+  border-color: #3a5a4e;
+  color: #d1ded7;
+}
+
 .dash-dark .stor-refresh-btn {
   background: #182823 !important;
   border-color: #284439 !important;
@@ -689,7 +697,7 @@
 }
 
 .dash-dark .stor-refresh-btn:hover {
-  border-color: #df8b29 !important;
+  border-color: var(--dash-gold) !important;
   color: #ffffff !important;
 }
 
@@ -704,7 +712,7 @@
 
 .dash-dark .stor-action-table th {
   border-bottom-color: #243f35 !important;
-  color: #7b9489 !important;
+  color: var(--dash-ink-muted) !important;
 }
 
 .dash-dark .stor-action-table td {
@@ -727,7 +735,7 @@
 }
 
 .dash-dark .stor-btn-danger:hover {
-  background: #de6a50 !important;
+  background: #a8412b !important;
   color: #ffffff !important;
 }
 
@@ -741,8 +749,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #df8b29;
-  color: #ffffff;
+  background: var(--dash-gold);
+  color: var(--dash-forest);
   border: none;
   padding: 10px 18px;
   border-radius: 12px;
@@ -750,15 +758,15 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 14px rgba(223, 139, 41, 0.25);
+  box-shadow: 0 4px 14px rgba(216, 165, 60, 0.25);
 }
 
 .stor-action-capsule-btn:hover {
-  background: #c8791c;
+  background: var(--dash-gold-soft);
   transform: translateY(-1px);
 }
 
 .dash-dark .stor-action-capsule-btn {
-  background: #df8b29 !important;
+  background: var(--dash-gold) !important;
   color: #0f1815 !important;
 }
