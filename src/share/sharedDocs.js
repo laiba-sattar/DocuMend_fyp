@@ -28,8 +28,7 @@ import { api, cachedUser } from '../api/client';
 import { currentKey, messageFor } from '../storage/atRest';
 import { peekVaultKey, subscribeVaultKey } from '../storage/vaultSession';
 import { copyFields, isForeign, openText, sealFields, textLength } from '../storage/textSeal.js';
-import { sanitizeHtml } from '../storage/html.js';
-import { countWords } from '../storage/format';
+import { sanitizeHtml, wordsInHtml } from '../storage/html.js';
 import { logEvent } from '../storage/auditLog';
 import { queueUpsert } from '../sync/metadata';
 import { queueBlobUpload } from '../sync/blobs';
@@ -43,7 +42,6 @@ const CHECK_EVERY_MS = 60 * 1000;
 const KEEP_RECEIVED_EVERY_MS = 10 * 60 * 1000; // like the editor's own automatic versions
 
 const me = () => cachedUser()?.id ?? null;
-const htmlToText = (html) => new DOMParser().parseFromString(html, 'text/html').body.textContent || '';
 
 async function fingerprint(title, html) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${title}\n${html}`));
@@ -202,7 +200,7 @@ async function takeRemote(row, local, { share, html: received }) {
     if (textLength(doc) && (isOurs || Date.now() - (last?.createdAt ?? 0) >= KEEP_RECEIVED_EVERY_MS)) await keepVersion(doc, who);
     await db.documents.update(doc.id, {
       ...await sealFields(peekVaultKey(), html),
-      wordCount: countWords(htmlToText(html)),
+      wordCount: wordsInHtml(html),
       updatedAt: Date.now(),
     });
     queueUpsert(doc.id);
