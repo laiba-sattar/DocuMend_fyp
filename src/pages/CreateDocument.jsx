@@ -76,7 +76,7 @@ export default function CreateDocument() {
 
   // Shared workspace chrome state
   const [activeNav, setActiveNav] = useState('My documents');
-  const [privacyMode, setPrivacyMode] = useState(true);
+  const [privacyMode, setPrivacyMode] = usePreference('privacyMode');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -172,7 +172,7 @@ export default function CreateDocument() {
         activeNav={activeNav}
         onNavigate={selectNav}
         privacyMode={privacyMode}
-        onPrivacyToggle={() => setPrivacyMode((current) => !current)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         darkMode={darkMode}
         onThemeToggle={toggleDarkMode}
         onLogout={() => setChromeModal('logout')}
@@ -185,7 +185,7 @@ export default function CreateDocument() {
         onClose={() => setMobileSidebar(false)}
         activeNav={activeNav}
         onNavigate={selectNav}
-        onPrivacyToggle={() => setPrivacyMode((current) => !current)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         onLogout={() => setChromeModal('logout')}
       />
 

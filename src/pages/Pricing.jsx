@@ -38,6 +38,7 @@ import { BrandMark } from '../components/BrandMark';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import { navigate, usePathname } from '../router';
+import { usePreference } from '../settings/preferences';
 
 // Custom CSS for pricing tier cards, illustrations, and dark mode overrides
 import { useAuth } from '../components/AuthContext';
@@ -224,7 +225,7 @@ export default function Pricing() {
 
   // Workspace Chrome Shell States
   const [activeNav, setActiveNav] = useState('Subscription');
-  const [privacyMode, setPrivacyMode] = useState(true);
+  const [privacyMode, setPrivacyMode] = usePreference('privacyMode');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
@@ -291,7 +292,7 @@ export default function Pricing() {
         onNavigate={selectNav}
         privacyMode={privacyMode}
         onPrivacyToggle={() => {
-          setPrivacyMode((prev) => !prev);
+          setPrivacyMode(!privacyMode);
           notify(`Privacy mode ${privacyMode ? 'paused' : 'enabled'}`);
         }}
         darkMode={darkMode}
@@ -306,7 +307,7 @@ export default function Pricing() {
         onClose={() => setMobileSidebar(false)}
         activeNav={activeNav}
         onNavigate={selectNav}
-        onPrivacyToggle={() => setPrivacyMode((prev) => !prev)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         onLogout={() => setModal('logout')}
       />
 

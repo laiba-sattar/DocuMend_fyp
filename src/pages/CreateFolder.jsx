@@ -20,6 +20,7 @@ import {
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import { navigate } from '../router';
+import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createFolder as saveNewFolder, listFolderOptions, ROOT_FOLDER } from '../storage/folders';
 
@@ -46,7 +47,7 @@ export default function CreateFolder() {
   const { darkMode, toggleDarkMode } = useTheme();
 
   const [activeNav, setActiveNav] = useState('My documents');
-  const [privacyMode, setPrivacyMode] = useState(true);
+  const [privacyMode, setPrivacyMode] = usePreference('privacyMode');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
@@ -118,7 +119,7 @@ export default function CreateFolder() {
         activeNav={activeNav}
         onNavigate={selectNav}
         privacyMode={privacyMode}
-        onPrivacyToggle={() => setPrivacyMode((current) => !current)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         darkMode={darkMode}
         onThemeToggle={toggleDarkMode}
         onLogout={() => setChromeModal('logout')}
@@ -131,7 +132,7 @@ export default function CreateFolder() {
         onClose={() => setMobileSidebar(false)}
         activeNav={activeNav}
         onNavigate={selectNav}
-        onPrivacyToggle={() => setPrivacyMode((current) => !current)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         onLogout={() => setChromeModal('logout')}
       />
 

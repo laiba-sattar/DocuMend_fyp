@@ -31,6 +31,7 @@ import { workspaceRoutes } from '../components/workspace-nav';
 import SharePeople from '../components/SharePeople';
 import { useTheme } from '../components/theme';
 import { navigate } from '../router';
+import { usePreference } from '../settings/preferences';
 import { createDocument, getDocument, listDocuments, updateDocument } from '../storage/documents';
 import { getOrCreateKeyPair, importPublicKeyBase64, rotateKeyPair } from '../storage/shareKeys';
 import { encryptForRecipient, decryptPackage } from '../storage/shareCrypto';
@@ -47,7 +48,7 @@ export default function Share() {
 
   // Workspace Chrome Shell States
   const [activeNav, setActiveNav] = useState('Share Document');
-  const [privacyMode, setPrivacyMode] = useState(true);
+  const [privacyMode, setPrivacyMode] = usePreference('privacyMode');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
@@ -369,7 +370,7 @@ export default function Share() {
         onNavigate={selectNav}
         privacyMode={privacyMode}
         onPrivacyToggle={() => {
-          setPrivacyMode((prev) => !prev);
+          setPrivacyMode(!privacyMode);
           notify(`Privacy mode ${privacyMode ? 'paused' : 'enabled'}`);
         }}
         darkMode={darkMode}
@@ -384,7 +385,7 @@ export default function Share() {
         onClose={() => setMobileSidebar(false)}
         activeNav={activeNav}
         onNavigate={selectNav}
-        onPrivacyToggle={() => setPrivacyMode((prev) => !prev)}
+        onPrivacyToggle={() => setPrivacyMode(!privacyMode)}
         onLogout={() => setModal('logout')}
       />
 
