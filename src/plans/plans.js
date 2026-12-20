@@ -50,6 +50,7 @@ export const PLANS = [
       { label: 'Version history, last 10 automatic saves per document', available: true },
       { label: 'Your document list on every device you sign in to', available: true },
       { label: 'Encrypted sync, so a whole document opens on another computer', available: true },
+      { label: 'Documents encrypted in this browser, once you set a sync password', available: true },
       { label: 'Encrypted sharing, by room code or encrypted file', available: true },
       { label: 'Reference checking against CrossRef and Semantic Scholar, when you turn it on', available: true },
     ],

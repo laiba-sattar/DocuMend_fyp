@@ -47,8 +47,8 @@ function readingTime(article) {
  * The version before this one did not. It explained how to switch on
  * "strict air-gapped offline mode", how AES-GCM keeps your drafts encrypted
  * on disk, how to validate a DOI against CrossRef, and how to pick the "UCP
- * Final Year Project" blueprint in Settings. None of those exist in this
- * build. Help that sends someone looking for a button that was never written
+ * Final Year Project" blueprint in Settings. None of those existed in
+ * that build. Help that sends someone looking for a button that was never written
  * is worse than a blank page: they assume they are the problem.
  *
  * Where something is not built, the article says so, and says where it is in
@@ -155,14 +155,28 @@ const helpSections = [
         title: 'What is stored, and where',
         tag: 'Privacy',
         content:
-          'The text of your documents is stored in this browser, in IndexedDB. When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. The text only leaves this browser in two ways, and both encrypt it on your device first: Sync across devices (Settings → Account), which keeps a copy on the server that the server cannot read, so the document opens on your other computers; and the Share page. If you turn on Check references online, a reference\u2019s DOI or title is also sent out to be looked up (see What is sent when you check references online). Without sync, a document created on another computer appears in your list with its name but cannot be opened here.',
+          'The text of your documents is stored in this browser, in IndexedDB, and is encrypted there once you have a sync password (see Is my document encrypted on disk?). When you are signed in, DocuMend tells the server a title, a type, a date and a word count for each document — never the text. The server refuses a request that contains document content outright, with an error, rather than quietly ignoring it. The text only leaves this browser in two ways, and both encrypt it on your device first: Sync across devices (Settings → Account), which keeps a copy on the server that the server cannot read, so the document opens on your other computers; and the Share page. If you turn on Check references online, a reference\u2019s DOI or title is also sent out to be looked up (see What is sent when you check references online). Without sync, a document created on another computer appears in your list with its name but cannot be opened here.',
       },
       {
-        id: 'no-encryption-yet',
+        id: 'encrypted-on-disk',
         title: 'Is my document encrypted on disk?',
         tag: 'Privacy',
         content:
-          'On disk, not yet, and it is worth being straight about it. Documents sit in this browser\u2019s own storage, protected by your computer\u2019s login and by the browser keeping sites apart, but they are not encrypted there with a password of yours. Encrypting them inside the browser is section S3 of the build plan. What is encrypted today is everything that leaves: Sync across devices (Settings → Account) seals each document with a key that is itself locked with your passphrase before anything is sent, so the server only ever holds unreadable data. A recovery code, shown once when you set sync up, opens it if you forget the passphrase. Until S3, treat this browser profile as you would a folder on your desktop.',
+          'Yes, once you have a sync password (Settings → Account → Sync across devices). From then on the text of every document and every saved version is encrypted in this browser with AES-256, and what was there before is encrypted the first time you unlock. Without a sync password it is not: the text sits in this browser\u2019s own storage, protected only by your computer\u2019s login, so treat this browser profile as you would a folder on your desktop. Some things stay readable either way, because the library needs them before you unlock: titles, folder names, dates, word counts, and the names and notes you give to versions. One limit worth knowing: right after the first encryption, the browser may keep traces of the old, unencrypted copy on the disk until it tidies up its own files.',
+      },
+      {
+        id: 'sync-password',
+        title: 'When DocuMend asks for your sync password',
+        tag: 'Privacy',
+        content:
+          'When you open, create, import or share a document, or look at a saved version, in a tab that has not been unlocked yet. Type it once and that tab stays open until you close it, sign out, or choose Lock this device in Settings → Account; a new tab asks again. It works without the internet. If you forget the password, use the backup code that was shown once when you set it up. If you lose both, the documents cannot be opened any more, not in this browser and not on the server, and nobody at DocuMend can open them for you. So keep the code somewhere safe, and keep an exported copy of anything you cannot afford to lose. If someone else signs in to DocuMend in this same browser, they see your titles but cannot open the text.',
+      },
+      {
+        id: 'activity-log',
+        title: 'The activity list in Settings',
+        tag: 'Privacy',
+        content:
+          'Settings → Account → Recent activity in this browser lists sign-ins, exports, shares, and encrypted copies sent or received. It stays in this browser and is never sent anywhere, and it records which document, never its text. Entries are only added, and each one is chained to the one before, so if an entry is changed or removed later the list says so. Erasing the documents in this browser clears the list too.',
       },
       {
         id: 'privacy-mode',

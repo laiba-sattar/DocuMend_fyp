@@ -198,7 +198,7 @@ const otherCapabilities = [
   {
     id: 'local',
     title: 'Your text stays on your device',
-    description: 'Documents are stored in this browser. The server is told a title, a date and a word count, and refuses the text; with encrypted sync on, it holds a copy it cannot read.',
+    description: 'Documents are stored in this browser, and their text is encrypted there once you set a sync password. The server is told a title, a date and a word count, and refuses the text; with encrypted sync on, it holds a copy it cannot read.',
     group: 'Privacy',
     status: 'now',
     where: 'By design',
@@ -208,7 +208,7 @@ const otherCapabilities = [
   {
     id: 'encrypted-sync',
     title: 'Encrypted sync',
-    description: 'A whole document opening on your other computers, encrypted here first with a key locked by your passphrase, so the server only ever holds unreadable data.',
+    description: 'A whole document opening on your other computers, encrypted here first with a key locked by your sync password, so the server only ever holds unreadable data.',
     group: 'Privacy',
     status: 'now',
     where: 'Settings → Account',
