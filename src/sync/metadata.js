@@ -33,6 +33,13 @@ let signedIn = false;
 let draining = false;
 let timer = null;
 
+/** Settles when the account's list has been asked for, whether or not the server answered. */
+let listAsked;
+let whenAsked;
+const resetAsked = () => { whenAsked = new Promise((resolve) => { listAsked = resolve; }); };
+resetAsked();
+export const remoteListAsked = () => whenAsked;
+
 /* ---------------------------------------------------------------------------
    What the server is allowed to know
    ------------------------------------------------------------------------- */
@@ -185,6 +192,7 @@ export async function startSync() {
   window.addEventListener('online', drain);
   await drain();       // anything written while signed out
   await pullRemote();  // what the account already knows about
+  listAsked();
   await reconcile();   // what it does not know about yet
   await drain();
 }
@@ -192,6 +200,7 @@ export async function startSync() {
 /** Called on sign-out. The queue is kept — this device may sign in again. */
 export async function stopSync() {
   signedIn = false;
+  resetAsked();
   window.removeEventListener('online', drain);
   if (timer) { window.clearTimeout(timer); timer = null; }
   // The other account's list must not sit in this browser.

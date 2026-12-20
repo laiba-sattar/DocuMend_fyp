@@ -22,8 +22,10 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap");
 
 /* Scope the prototype's font tokens to this page, so its headings read as
-   Fraunces without changing the fonts on the marketing pages. */
-.editor-page {
+   Fraunces without changing the fonts on the marketing pages. The paper is
+   also used on its own, by the page of a shared document. */
+.editor-page,
+.editor-paper {
   --app-font-sans: 'DM Sans', sans-serif;
   --app-font-serif: Fraunces, Georgia, serif;
 }
@@ -1345,19 +1347,6 @@
   color: #87938a;
   font-size: 8px;
 }
-.editor-stat-bar {
-  height: 6px;
-  margin-top: 18px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: #e1dfd0;
-}
-.editor-stat-bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #d59a2c, #6aa878);
-}
 .editor-stat-caption {
   margin-top: 8px;
   color: #829087;
@@ -1771,13 +1760,7 @@
   padding: 7px 8px;
   border: 1px solid #ded3c0;
 }
-.editor-paper tr:first-child td {
-  color: #315847;
-  background: #e8f0e7;
-  font-weight: 800;
-}
-.editor-citation,
-.editor-mention {
+.editor-citation {
   border-radius: 3px;
   padding: 1px 4px;
   color: #6d5520;
@@ -1785,13 +1768,6 @@
   font-family: var(--app-font-sans);
   font-size: .9em;
   font-weight: 700;
-}
-.editor-ai-suggestion {
-  padding: 9px 12px;
-  border-left: 3px solid #8d70a8;
-  color: #66577b;
-  background: #eee8f3;
-  font-style: italic;
 }
 .editor-reference-placeholder {
   color: #8b7c6e;
@@ -2658,3 +2634,104 @@ button.editor-outline-item.level-3 span { opacity: .65; }
   background: rgba(124, 170, 145, .22);
   color: #d8ebdf;
 }
+
+/* ==========================================================================
+   Pictures, bookmarks, contents, cross-references and tracked changes
+   ========================================================================== */
+.editor-paper img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 14px auto;
+}
+.editor-paper img.ProseMirror-selectednode {
+  outline: 3px solid #d8a53c;
+  outline-offset: 2px;
+}
+.editor-paper [data-bookmark] { position: relative; }
+.editor-paper .editor-prose[contenteditable="true"] [data-bookmark]::before {
+  content: '⚑';
+  position: absolute;
+  left: -1.5em;
+  color: #b67d18;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: inherit;
+}
+.editor-paper [data-toc] {
+  margin: 0 0 20px;
+  padding: 14px 18px;
+  border: 1px solid #ded3c0;
+  border-radius: 6px;
+}
+.editor-paper [data-toc] p { margin: 0 0 4px; }
+.editor-paper a[data-jump] {
+  color: inherit;
+  text-decoration: underline dotted #b67d18;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.editor-paper ins[data-change] {
+  color: #1a7345;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.editor-paper del[data-change] {
+  color: #b3402a;
+  text-decoration: line-through;
+}
+.editor-paper [data-spacing="wide"] { margin-bottom: 1.6em; }
+
+/* Layout guides: where the text area and each paragraph begin and end. On screen only. */
+.editor-paper.has-guides .editor-prose { outline: 1px dashed #d8a53c; outline-offset: 6px; }
+.editor-paper.has-guides .editor-prose > * { box-shadow: 0 0 0 1px rgba(124, 170, 145, .45); }
+
+.editor-find-match.is-current {
+  color: #172d26;
+  background: #f0b429;
+  box-shadow: 0 0 0 2px #b67d18;
+}
+.editor-findbar .editor-find-step { margin-left: 0; }
+.editor-findbar button:disabled { opacity: .45; cursor: default; }
+.editor-mode-tab.is-extra { color: #a06d31; }
+.editor-ribbon-choice:disabled { opacity: .45; cursor: default; }
+.editor-ribbon-choice:disabled:hover { border-color: transparent; color: inherit; background: transparent; }
+
+/* Privacy tab */
+.editor-security-row.is-off svg,
+.editor-security-row.is-off strong { color: #97a198; }
+.editor-insight-kicker.editor-privacy-found { margin-top: 22px; }
+.privacy-insight > p svg { display: inline; vertical-align: -2px; color: #4c9b6e; }
+.editor-detail-item strong { overflow-wrap: anywhere; text-align: left; }
+.editor-detail-item em { flex: none; }
+
+/* The Insert and References dialogs */
+.editor-dialog-problem { margin: 10px 0 0; color: #b3402a; font-size: 12px; }
+.editor-place-list {
+  max-height: 260px;
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.editor-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+label.editor-place { cursor: pointer; }
+label.editor-place:hover,
+.editor-place.is-chosen { background: var(--dash-raised); }
+.editor-place svg { flex: none; }
+.editor-place-go {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.dash-dark .editor-mode-tab.is-extra { color: #e3b75c; }
+.dash-dark .editor-dialog-problem { color: #f0917b; }
