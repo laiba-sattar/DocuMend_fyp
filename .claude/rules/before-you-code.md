@@ -19,7 +19,8 @@ ask the person before writing code.
    be compared afterwards:
    - `npm run build` (must pass)
    - `npm run lint` (record the warning count; it was 21 on 13 Dec 2026)
-   - `npm run test:vault`, `npm run test:share`, `npm run test:nli`
+   - `npm run test:vault`, `npm run test:share`, `npm run test:nli`,
+     `npm run test:refs`, `npm run test:atrest`
    - `cargo test` inside `engine/`, if Rust is installed (133 tests passed on
      13 Dec 2026)
    - `npm run test:engine`, if `src/engine/pkg` exists (it only exists after
@@ -55,7 +56,7 @@ ask the person before writing code.
 ### Data that users already have
 - **Browser database (Dexie, `src/storage/db.js`):** never edit an existing
   `db.version(n)`. To add a store or index, add a new
-  `db.version(n + 1).stores({...})` below the last one (currently version 4)
+  `db.version(n + 1).stores({...})` below the last one (currently version 6)
   that repeats every store, and update `docs/data-model.md`.
 - **Server database (Prisma):** never edit or delete anything in
   `api/prisma/migrations/`. Change `api/prisma/schema.prisma`, then create a new

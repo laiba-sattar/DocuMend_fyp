@@ -50,6 +50,8 @@ import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { DOCUMENT_TYPES, createDocument, deleteDocument, duplicateDocument, listDocuments, setDocumentStatus } from '../storage/documents';
+import { messageFor } from '../storage/atRest';
+import { textLength } from '../storage/textSeal';
 import { deleteFolder, listFolders } from '../storage/folders';
 import { listRemote } from '../sync/metadata';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
@@ -340,6 +342,10 @@ function MyDocuments() {
   // "no problems" from "never opened"; without it both read zero.
   const checkedDocuments = documents.filter((doc) => !doc.elsewhere && doc.issuesCheckedAt);
 
+  // Sealed with the sync password, every one of them (storage/atRest.js).
+  const withText = (storedDocuments ?? []).filter((doc) => textLength(doc) > 0);
+  const allSealed = withText.length > 0 && withText.every((doc) => doc.sealed);
+
   const stats = [
     { icon: FileText, value: String(documents.length), label: 'Total Documents', tone: 'cream' },
     { icon: Pencil, value: String(documents.filter((doc) => doc.status === 'draft').length), label: 'Drafts in progress', tone: 'lavender' },
@@ -357,10 +363,9 @@ function MyDocuments() {
         tone: 'peach',
       }
       : { icon: TriangleAlert, value: '—', label: 'None checked yet', tone: 'peach' },
-    // Switches to "AES-256 · All docs encrypted" once section S3 (encryption) is done.
     elsewhereCount > 0
       ? { icon: Laptop, value: String(elsewhereCount), label: 'On another device', tone: 'sky' }
-      : { icon: LockKeyhole, value: 'Local', label: 'Stored on this device', tone: 'sky' },
+      : { icon: LockKeyhole, value: allSealed ? 'AES-256' : 'Local', label: allSealed ? 'Encrypted on this device' : 'Stored on this device', tone: 'sky' },
   ];
   const [modal, setModal] = useState(null);
   const [toast, setToast] = useState('');
@@ -416,9 +421,7 @@ function MyDocuments() {
       const copy = await duplicateDocument(doc.id);
       announce(`Copied as “${copy.title}”.`);
     } catch (error) {
-      announce(error?.code === 'plan_limit'
-        ? error.message
-        : 'That document could not be copied.');
+      announce(messageFor(error, 'That document could not be copied.'));
     }
   };
 
@@ -499,9 +502,7 @@ function MyDocuments() {
     } catch (error) {
       console.error(error);
       // A plan limit is a decision, not a failure — say which one it was.
-      announce(error?.code === 'plan_limit'
-          ? error.message
-          : 'The document could not be saved. Check that your browser allows site storage, then try again.');
+      announce(messageFor(error, 'The document could not be saved. Check that your browser allows site storage, then try again.'));
     }
   };
 

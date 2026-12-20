@@ -95,6 +95,9 @@ encrypted sync and Share all work on the deployed addresses.
 
 **Branch:** `feature/s3-at-rest`
 
+**Status (20 Dec 2026):** built and tested on this branch, for accounts with a
+sync password. How it works: `docs/data-model.md`, version 6.
+
 **Goal:** document text and version history are encrypted in IndexedDB, not
 only when they leave the device.
 

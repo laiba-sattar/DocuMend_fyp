@@ -40,6 +40,7 @@ export const setVaultKey = (key) => {
   vaultKey = key;
   notify();
   if (!key) return;
+  answerUnlock(true); // unlocked from Settings while the question was open counts too
   crypto.subtle.exportKey('raw', key)
     .then((raw) => writeEntry({ raw: toBase64(raw), expiresAt: Date.now() + IDLE_LIMIT_MS }))
     .catch(() => {});
@@ -58,27 +59,39 @@ export const clearVaultKey = () => {
   vaultKey = null;
   try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* already gone */ }
   notify();
+  answerUnlock(false);
 };
 
+let restoring = null;
+
 /**
- * Called once when the app starts. Brings back a key this same tab unlocked
- * earlier, unless it sat idle past the limit. Returns whether it worked, so
- * the caller knows whether to also fetch what changed while this tab was away.
+ * Brings back a key this same tab unlocked earlier, unless it sat idle past
+ * the limit. Returns whether the vault is open, so the caller knows whether to
+ * also fetch what changed while this tab was away. The app asks when it
+ * starts, and so does the first document opened; both get the same answer.
  */
-export async function restoreVaultKey() {
+export function restoreVaultKey() {
+  if (vaultKey) return Promise.resolve(true);
+  restoring ??= readMirroredKey().finally(() => { restoring = null; });
+  return restoring;
+}
+
+async function readMirroredKey() {
   const entry = readEntry();
   if (!entry || Date.now() > entry.expiresAt) {
     if (entry) { try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* already gone */ } }
     return false;
   }
   try {
-    vaultKey = await crypto.subtle.importKey(
+    const key = await crypto.subtle.importKey(
       'raw',
       fromBase64(entry.raw),
       { name: 'AES-GCM', length: 256 },
       true,
       ['encrypt', 'decrypt'],
     );
+    if (!readEntry()) return false; // locked or signed out in the meantime
+    vaultKey = key;
     writeEntry({ ...entry, expiresAt: Date.now() + IDLE_LIMIT_MS });
     notify();
     return true;
@@ -87,6 +100,38 @@ export async function restoreVaultKey() {
     return false;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Asking for the password
+   ------------------------------------------------------------------------- */
+
+let unlockRequest = null; // { promise, resolve } while the question is on screen
+
+/**
+ * Asks the reader to unlock (components/UnlockDialog.jsx shows the question).
+ * Resolves true once the vault is open, false if they closed it. Several
+ * callers at once share one question.
+ */
+export function requestUnlock() {
+  if (vaultKey) return Promise.resolve(true);
+  if (!unlockRequest) {
+    let resolve;
+    const promise = new Promise((done) => { resolve = done; });
+    unlockRequest = { promise, resolve };
+    notify();
+  }
+  return unlockRequest.promise;
+}
+
+export function answerUnlock(opened) {
+  if (!unlockRequest) return;
+  const { resolve } = unlockRequest;
+  unlockRequest = null;
+  notify();
+  resolve(opened);
+}
+
+export const unlockWanted = () => unlockRequest !== null;
 
 /** Lets a component re-render when the vault locks, unlocks, or is restored — `useSyncExternalStore(subscribeVaultKey, getVaultKey)`. */
 export function subscribeVaultKey(callback) {

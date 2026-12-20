@@ -6,6 +6,7 @@
  * close estimates rather than exact disk bytes.
  */
 import { db } from './db';
+import { textLength } from './textSeal.js';
 
 export const WARN_AT_PERCENT = 80;
 
@@ -16,6 +17,7 @@ function sizeOf(records) {
 
 export async function getStorageReport() {
   const [documents, versions] = await Promise.all([db.documents.toArray(), db.versions.toArray()]);
+  const withText = [...documents, ...versions].filter((record) => textLength(record) > 0);
   const documentsBytes = sizeOf(documents);
   const versionsBytes = sizeOf(versions);
 
@@ -45,6 +47,9 @@ export async function getStorageReport() {
     otherBytes: Math.max(0, usage - documentsBytes - versionsBytes),
     documentCount: documents.length,
     versionCount: versions.length,
+    /** Documents and versions that hold text, and how many of those are encrypted here. */
+    textCount: withText.length,
+    sealedCount: withText.filter((record) => record.sealed).length,
     autoVersionCount: versions.filter((v) => v.kind === 'auto').length,
   };
 }

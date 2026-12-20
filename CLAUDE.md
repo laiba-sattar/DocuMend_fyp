@@ -137,6 +137,25 @@ refuses any request that carries document content. Document text reaches it
 only through encrypted sync (`src/sync/blobs.js`, sealed with the vault key
 from `src/storage/vault.js`), as data the server cannot read.
 
+**Text is encrypted in the browser too (S3)**, for accounts with a sync
+password. A row in `db.vaults` means "protected here". `documents.content` and
+`versions.content` are then `''`, and the text is in `sealed`
+(`src/storage/textSeal.js`). So:
+
+- Never read or write `content` on `db.documents` / `db.versions` directly.
+  Read with `getDocument` / `getVersionText`, write with `createDocument` /
+  `updateDocument` / `createVersion`. For "does it have text", use
+  `textLength(record)`; for "does it exist", `hasDocument(id)`.
+- Those calls may open the password dialog (`UnlockDialog`) and may fail with
+  `vault_locked`. Show `messageFor(error, fallback)`. Background work passes
+  `ask: false`.
+- If the account is protected and the key is missing, ask or fail. Never fall
+  back to writing plain text.
+- `logEvent()` (`src/storage/auditLog.js`) takes a document id and a word like
+  `docx`, never text or a title.
+- `npm run test:atrest` covers sealing, the migration being cut off at every
+  write, and the log's hash chain.
+
 ## Git
 
 - Commits are made by whoever is working (Laiba, Umair or Mahnoor). **Never
@@ -173,3 +192,10 @@ anything listed here is still live.
   usually end at CrossRef ("Semantic Scholar did not answer" in the panel). A
   key would have to sit behind a small route on our API, never in the
   frontend. `VITE_CROSSREF_MAILTO` is empty until the team picks an address.
+- **Closing the tab within 5 seconds of typing loses the last words**
+  (found 20 Dec 2026, older than S3). Auto-save runs every 5 seconds and
+  nothing saves on the way out. Moving to another page in the app does save.
+- **A link to a document that is only on another device** says "You have no
+  documents yet" when this browser is empty (found 20 Dec 2026, older than
+  S3): `Editor.jsx` gives up before the account's list arrives. Opening it
+  from My documents works.

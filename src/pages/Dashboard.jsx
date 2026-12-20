@@ -35,6 +35,7 @@ import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createDocument, listDocuments, updateDocument } from '../storage/documents';
+import { messageFor } from '../storage/atRest';
 import { pendingCount } from '../sync/metadata';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
 import { importFile } from '../editor/importers';
@@ -323,9 +324,7 @@ function Dashboard() {
     } catch (error) {
       console.error(error);
       // A plan limit is a decision, not a failure — say which one it was.
-      announce(error?.code === 'plan_limit'
-          ? error.message
-          : 'The document could not be saved. Check that your browser allows site storage, then try again.');
+      announce(messageFor(error, 'The document could not be saved. Check that your browser allows site storage, then try again.'));
     }
   };
 

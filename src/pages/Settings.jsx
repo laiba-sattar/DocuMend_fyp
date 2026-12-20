@@ -52,6 +52,8 @@ import { TEMPLATES } from '../engine/fallback';
 import { CHECKS, KIND_LABELS } from '../engine/checks';
 import { deleteNliModels, nliModelBytes } from '../engine/nliModelCache';
 import EncryptedSyncCard from '../components/EncryptedSyncCard';
+import ActivityCard from '../components/ActivityCard';
+import { eraseDocuments } from '../storage/atRest';
 import { usePreference } from '../settings/preferences';
 import { formatBytes, formatPercent, getStorageReport, wipeAllData } from '../storage/quota';
 import { clearReferenceCache } from '../storage/referenceCache';
@@ -198,7 +200,7 @@ export default function Settings() {
 
   const clearThisDevice = async () => {
     if (!window.confirm('Erase every document stored in this browser? Your account stays, but the text is gone for good.')) return;
-    await wipeAllData();
+    await eraseDocuments();
     notify('This browser no longer holds any documents.');
   };
 
@@ -291,6 +293,7 @@ export default function Settings() {
           {activeTab === 'account' && (
             <div className="set-v2-panel set-v2-fade-in">
               <EncryptedSyncCard />
+              <ActivityCard />
               <div className="set-v2-card-glass">
                 <div className="set-v2-profile-card">
                   <div className="set-v2-avatar-badge">

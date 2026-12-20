@@ -11,6 +11,7 @@ import { DOCUMENT_TYPES } from '../storage/documents';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
 import { formatBytes } from '../storage/quota';
 import { listVersions } from '../storage/versions';
+import { textLength } from '../storage/textSeal';
 
 const COPY = {
   rename: { title: 'Rename document', action: 'Save name' },
@@ -36,7 +37,7 @@ function Details({ doc, folderName }) {
     ['Folder', folderName],
     ['Words', String(doc.wordCount ?? 0)],
     ['Pages', pageLabel(pagesFor(doc.wordCount))],
-    ['Size on this device', formatBytes((doc.content?.length ?? 0) * 2)],
+    ['Size on this device', formatBytes(textLength(doc) * 2)],
     ['Created', new Date(doc.createdAt).toLocaleString()],
     ['Last edited', formatModified(doc.updatedAt)],
     ['Saved versions', versionCount === null ? '…' : String(versionCount)],

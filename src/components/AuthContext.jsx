@@ -14,7 +14,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { api, cachedUser, hasStoredSession } from '../api/client';
 import { startSync, stopSync } from '../sync/metadata';
 import { clearVaultKey, restoreVaultKey } from '../storage/vaultSession';
-import { startBlobSync } from '../sync/blobs';
+import { afterUnlock } from '../sync/vaultSetup';
+import { logEvent } from '../storage/auditLog';
 import { setCurrentTier } from '../plans/limits';
 
 const AuthContext = createContext(null);
@@ -94,13 +95,13 @@ export function AuthProvider({ children }) {
    * `restoreVaultKey` brings back the vault key this same tab unlocked
    * before a refresh (see storage/vaultSession.js) — without it, every
    * reload would ask for the passphrase again even on the reader's own,
-   * single device. When it succeeds, blob sync picks up where it left off
-   * exactly as a fresh unlock would.
+   * single device. When it succeeds, encrypting and syncing pick up where
+   * they left off, exactly as after a fresh unlock.
    */
   useEffect(() => {
     if (status === 'signed-in') {
       startSync();
-      restoreVaultKey().then((restored) => { if (restored) startBlobSync().catch(() => {}); });
+      restoreVaultKey().then((restored) => { if (restored) afterUnlock(); });
     } else if (status === 'signed-out') { stopSync(); clearVaultKey(); }
   }, [status]);
 
@@ -108,6 +109,7 @@ export function AuthProvider({ children }) {
     const account = await api.login(credentials);
     setUser(account);
     setStatus('signed-in');
+    logEvent('sign-in', { detail: 'password' });
     return account;
   }, []);
 
@@ -115,6 +117,7 @@ export function AuthProvider({ children }) {
     const account = await api.signup(details);
     setUser(account);
     setStatus('signed-in');
+    logEvent('sign-in', { detail: 'new account' });
     return account;
   }, []);
 
@@ -123,10 +126,12 @@ export function AuthProvider({ children }) {
     const account = await api.loginWithFirebase(idToken);
     setUser(account);
     setStatus('signed-in');
+    logEvent('sign-in', { detail: 'Google or email link' });
     return account;
   }, []);
 
   const signOut = useCallback(async () => {
+    logEvent('sign-out');
     await api.logout();
     setUser(null);
     setStatus('signed-out');
@@ -142,6 +147,7 @@ export function AuthProvider({ children }) {
   /** Settings → sign out on every device, this one included. */
   const signOutEverywhere = useCallback(async () => {
     await api.signOutEverywhere();
+    logEvent('sign-out', { detail: 'every device' });
     await api.logout(); // forget the tokens held in this browser too
     setUser(null);
     setStatus('signed-out');

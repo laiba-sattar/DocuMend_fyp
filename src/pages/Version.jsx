@@ -35,7 +35,10 @@ import { useTheme } from '../components/theme';
 import { navigate } from '../router';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { listDocuments } from '../storage/documents';
-import { createVersion, deleteVersion, listVersions, restoreVersion } from '../storage/versions';
+import { createVersion, deleteVersion, getVersionText, listVersions, restoreVersion } from '../storage/versions';
+import { messageFor } from '../storage/atRest';
+import { logEvent } from '../storage/auditLog';
+import { textLength } from '../storage/textSeal';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
 import { formatBytes } from '../storage/quota';
 import { downloadText, paragraphsOf, sanitizeHtml } from '../storage/html';
@@ -54,7 +57,11 @@ function wordChange(delta) {
   };
 }
 
-/** A stored version, shaped for VersionCard. `older` is the version saved just before it. */
+/**
+ * A stored version, shaped for VersionCard. `older` is the version saved just
+ * before it. The text stays in `raw`, possibly encrypted, until withText()
+ * opens it.
+ */
 function toCard(version, older) {
   const manual = version.kind === 'manual';
   return {
@@ -67,7 +74,6 @@ function toCard(version, older) {
     author: 'You',
     date: when(version.createdAt),
     createdAt: version.createdAt,
-    content: version.content,
     wordCount: version.wordCount ?? 0,
     tone: manual ? 'gold' : 'mint',
     ...wordChange((version.wordCount ?? 0) - (older?.wordCount ?? 0)),
@@ -78,6 +84,7 @@ function toCard(version, older) {
 function currentCard(doc, latest) {
   return {
     id: 'current',
+    raw: doc,
     version: 'Now',
     title: 'Current version',
     type: 'Auto-saved',
@@ -85,13 +92,15 @@ function currentCard(doc, latest) {
     author: 'You',
     date: when(doc.updatedAt),
     createdAt: doc.updatedAt,
-    content: doc.content ?? '',
     wordCount: doc.wordCount ?? 0,
     tone: 'coral',
     current: true,
     ...wordChange((doc.wordCount ?? 0) - (latest?.wordCount ?? 0)),
   };
 }
+
+/** The card with its text, asking for the sync password when that is locked. */
+const withText = async (card) => ({ ...card, content: await getVersionText(card.raw) });
 
 /** The ?doc=<id> the page was opened with, if any. */
 function docIdFromUrl() {
@@ -264,11 +273,11 @@ export default function VersionHistory() {
   const oldestVersion = storedVersions[storedVersions.length - 1];
   // What this document's history actually costs on disk. JS strings are UTF-16,
   // so two bytes a character — the same arithmetic the Storage page uses.
-  const versionsBytes = storedVersions.reduce((total, version) => total + (version.content?.length ?? 0) * 2, 0);
+  const versionsBytes = storedVersions.reduce((total, version) => total + textLength(version) * 2, 0);
   const [activeFilter, setActiveFilter] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
   const [compareIds, setCompareIds] = useState([]);
-  const [compareOpen, setCompareOpen] = useState(false);
+  const [compared, setCompared] = useState(null); // the two versions side by side, text included
   const [filterOpen, setFilterOpen] = useState(false);
   const [snapshotOpen, setSnapshotOpen] = useState(false);
   const [snapshotName, setSnapshotName] = useState("");
@@ -358,7 +367,23 @@ export default function VersionHistory() {
     });
   }, [activeFilter, searchTerm, versions]);
 
-  const compareVersions = compareIds.map((id) => versions.find((version) => version.id === id)).filter(Boolean);
+  const openComparison = async () => {
+    const chosen = compareIds.map((id) => versions.find((version) => version.id === id)).filter(Boolean);
+    if (chosen.length !== 2) return;
+    try {
+      setCompared(await Promise.all(chosen.map(withText)));
+    } catch (error) {
+      notify(messageFor(error, "Those versions could not be opened. Try again."));
+    }
+  };
+
+  const openPreview = async (version) => {
+    try {
+      setPreviewVersion(await withText(version));
+    } catch (error) {
+      notify(messageFor(error, "That version could not be opened. Try again."));
+    }
+  };
 
   const toggleCompare = (id) => {
     setCompareIds((current) => {
@@ -379,12 +404,12 @@ export default function VersionHistory() {
     try {
       await restoreVersion(version.raw);
       setCompareIds([]);
-      setCompareOpen(false);
+      setCompared(null);
       setPreviewVersion(null);
       notify(`${version.version} restored. The text it replaced was kept as a version.`);
     } catch (error) {
       console.error(error);
-      notify("That version could not be restored. Try again.");
+      notify(messageFor(error, "That version could not be restored. Try again."));
     }
   };
 
@@ -410,9 +435,15 @@ export default function VersionHistory() {
     }
   };
 
-  const handleDownload = (version) => {
-    downloadText(`${selectedDocTitle} ${version.version}.txt`, paragraphsOf(version.content).join('\n\n'));
-    notify(`${version.version} downloaded as a text file.`);
+  const handleDownload = async (version) => {
+    try {
+      const { content } = await withText(version);
+      downloadText(`${selectedDocTitle} ${version.version}.txt`, paragraphsOf(content).join('\n\n'));
+      logEvent('export', { docId: selectedDocId, detail: 'txt' });
+      notify(`${version.version} downloaded as a text file.`);
+    } catch (error) {
+      notify(messageFor(error, "That version could not be downloaded. Try again."));
+    }
   };
 
   /**
@@ -707,7 +738,7 @@ export default function VersionHistory() {
                       </div>
                     )}
                   </div>
-                  <button className={`history-compare-button ${compareIds.length ? "history-compare-button-ready" : ""}`} type="button" onClick={() => compareIds.length === 2 ? setCompareOpen(true) : notify("Select two versions to compare.")}>
+                  <button className={`history-compare-button ${compareIds.length ? "history-compare-button-ready" : ""}`} type="button" onClick={() => compareIds.length === 2 ? openComparison() : notify("Select two versions to compare.")}>
                     <GitCompareArrows size={13} />
                     Compare
                     {compareIds.length > 0 && <span>{compareIds.length}</span>}
@@ -736,7 +767,7 @@ export default function VersionHistory() {
                         version={version}
                         compareSelected={compareIds.includes(version.id)}
                         onCompare={toggleCompare}
-                        onPreview={setPreviewVersion}
+                        onPreview={openPreview}
                         onRestore={handleRestore}
                         onDownload={handleDownload}
                         onDelete={handleDelete}
@@ -758,14 +789,14 @@ export default function VersionHistory() {
                 )}
               </section>
 
-              {/* This said the history was "protected by your private
-                  workspace", which named a protection that does not exist —
-                  nothing here is encrypted yet — and the link beside it went
-                  nowhere. Both now say and do what is true. */}
+              {/* Says what is true of this document, not of the app in general:
+                  versions are encrypted only for an account with a sync password. */}
               <footer className="history-footer">
                 <span>
                   <LockKeyhole size={13} /> Every version stays in this browser and is never uploaded.
-                  It is not encrypted on disk yet.
+                  {doc?.sealed
+                    ? ' They are encrypted here with your sync password.'
+                    : ' They are not encrypted here until you set a sync password in Settings.'}
                 </span>
                 <button type="button" onClick={() => navigate('/help')}>
                   Read how your writing is stored <ArrowLeft size={12} className="history-footer-arrow" />
@@ -781,7 +812,7 @@ export default function VersionHistory() {
                 </div>
                 <div>
                   <button type="button" onClick={() => setCompareIds([])}>Clear</button>
-                  <button type="button" disabled={compareIds.length !== 2} onClick={() => setCompareOpen(true)}>Compare changes <GitCompareArrows size={13} /></button>
+                  <button type="button" disabled={compareIds.length !== 2} onClick={openComparison}>Compare changes <GitCompareArrows size={13} /></button>
                 </div>
               </div>
             )}
@@ -846,8 +877,8 @@ export default function VersionHistory() {
       )}
 
       {/* Compare Modal */}
-      {compareOpen && compareVersions.length === 2 && (
-        <CompareModal versions={compareVersions} onClose={() => setCompareOpen(false)} onRestore={handleRestore} />
+      {compared && (
+        <CompareModal versions={compared} onClose={() => setCompared(null)} onRestore={handleRestore} />
       )}
 
       {/* Logout / Workspace Dialog Modal */}

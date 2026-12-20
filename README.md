@@ -88,7 +88,7 @@ the next one — check the address it actually printed, not the one you expected
 ```
 api/                         the server: Fastify + Prisma (see api/README.md)
 engine/                      the writing checks in Rust, compiled to WebAssembly
-scripts/                     tests run with node (engine parity, vault, share, nli)
+scripts/                     tests run with node (engine parity, vault, share, nli, refs, at rest)
 src/
 ├── App.jsx                  route table
 ├── main.jsx                 entry point
@@ -104,6 +104,8 @@ src/
 │   ├── ThemeContext.jsx     dark mode, persisted to localStorage (hook: theme.js)
 │   ├── AuthContext.jsx      the signed-in user and their plan
 │   ├── EncryptedSyncCard.jsx  Settings → Account → Sync across devices
+│   ├── ActivityCard.jsx     Settings → Account → Recent activity
+│   ├── UnlockDialog.jsx     asks for the sync password when text is locked
 │   ├── ErrorBoundary.jsx
 │   └── Reveal.jsx           scroll-in animation
 ├── dev/                     sample documents for development
@@ -112,7 +114,8 @@ src/
 ├── plans/                   the plans, and the limits they enforce
 ├── settings/                stored preferences
 ├── share/                   browser-to-browser sharing (WebRTC)
-├── storage/                 IndexedDB (Dexie), the vault key, share encryption
+├── storage/                 IndexedDB (Dexie), the vault key, encryption at rest, the
+│                            activity log, share encryption
 ├── sync/                    document-list and encrypted document sync
 └── pages/                   one component + one stylesheet each
 ```
@@ -150,9 +153,12 @@ references (S8, below); plan limits; and offline use as an installable app.
 Documents, folders, versions and settings are stored in the browser
 (IndexedDB); the text only leaves it encrypted.
 
-Not built yet: encrypting documents inside the browser (S3),
-sharing between accounts and comments (S9), the Android app (S10) and
-payments. See [docs/remaining-work.md](docs/remaining-work.md).
+With a sync password set, the text of documents and versions is also encrypted
+inside the browser (S3). Titles, folder names, dates, word counts and version
+names stay readable. Without a sync password the text is stored as it is.
+
+Not built yet: sharing between accounts and comments (S9), the Android app
+(S10) and payments. See [docs/remaining-work.md](docs/remaining-work.md).
 
 References can be checked online (S8): with "Check references online" turned
 on in Settings (it is off by default), each entry's DOI, or its title and first

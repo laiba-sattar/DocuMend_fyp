@@ -21,7 +21,7 @@ Indexed: `id` (key), `folderId`, `category`, `updatedAt`
 | `checks` | `["grammar","contradiction"]` | analyses picked at setup |
 | `tint` | `"sage"` | card colour |
 | `format` | `"DOCX"` | label on the card |
-| `content` | `"<p>…</p>"` | HTML from the Tiptap editor (`editor.getHTML()`); ciphertext after S3 |
+| `content` | `"<p>…</p>"` | HTML from the Tiptap editor (`editor.getHTML()`); `""` when the text is in `sealed` (version 6) |
 | `wordCount` | `0` | |
 | `status` | `"draft"` | `draft` / `done` |
 | `syncStatus` | `"local"` | `local` / `queued` / `synced` (S9) |
@@ -48,7 +48,7 @@ Indexed: `id` (key), `docId`, `createdAt`
 | `docId` | | the document it belongs to |
 | `kind` | `"auto"` | `auto` (timer) or `manual` (named snapshot) |
 | `label`, `note` | `"Before supervisor review"` | manual snapshots only |
-| `content` | | full copy of the document at that moment |
+| `content` | | full copy of the document at that moment; `""` when the text is in `sealed` (version 6) |
 | `wordCount` | | |
 | `createdAt` | | |
 
@@ -79,12 +79,60 @@ Settings, and emptied when it is turned off.
 A service that did not answer (offline, rate limit) is never cached, so the
 next check asks again.
 
-## Planned (add as `db.version(2)`, never by editing version 1)
+## Version 6 (S3, text encrypted in the browser)
+
+Repeats every store and adds two. Two optional fields are added to `documents`
+and `versions`; a record has either plain `content` or these:
+
+| Field | Example | Notes |
+|---|---|---|
+| `sealed` | `{ v: 1, keyId, iv, ciphertext }` | the text, AES-256-GCM under the account's vault key; `content` is then `""` |
+| `sealed.keyId` | `"3c6b…"` | 16 hex digits of a SHA-256 of the key; tells "another account's text" from "damaged" |
+| `contentLength` | `5120` | length of the text, so sizes and "is it empty" need no password |
+
+Titles, folder names, dates, word counts and version labels and notes stay
+readable, because the library shows them while the text is locked.
+
+### `vaults`
+Indexed: `userId` (key)
+
+| Field | Notes |
+|---|---|
+| `userId` | the account |
+| `record` | the same locked key the server keeps: useless without the sync password or the backup code |
+
+A row means this account's text is encrypted in this browser. No row (no sync
+password) means text is stored plain, as before version 6.
+
+### `auditLog`
+Indexed: `seq` (auto-increment key)
+
+| Field | Example | Notes |
+|---|---|---|
+| `seq` | `12` | order of writing |
+| `at` | `1789000000000` | |
+| `userId` | | whose entry it is; Settings shows only the signed-in account's |
+| `event` | `"export"` | one of `EVENTS` in `src/storage/auditLog.js` |
+| `docId`, `detail` | `"3f2c…"`, `"docx"` | never text, never a title |
+| `prev`, `hash` | | SHA-256 chain: each entry hashes the one before it |
+
+### Encrypting what was already there
+
+There is no Dexie upgrade step, because the text can only be sealed once the
+password has been entered. After every unlock, `sealStoredText()` goes through
+the records that are still plain, one at a time: encrypt, open the result and
+compare it with the original, then replace the record only if its text has not
+changed in the meantime. `updatedAt` is not touched. If the tab closes halfway,
+each record is either still plain or fully sealed, and the next unlock carries
+on. `scripts/at-rest.test.mjs` stops the migration after every possible number
+of writes and checks that all the text is still there.
+
+## Planned (add as the next `db.version(n)`, never by editing an earlier one)
 
 | Store | Section | Holds |
 |---|---|---|
 | `analysis` | S6 | issues found per document: type, character range, confidence, status |
 | `citations` | S8 | built as `referenceCache` in version 5 (above) |
-| `auditLog` | S3 | append-only, each entry hashes the previous one |
+| `auditLog` | S3 | built in version 6 (above) |
 | `syncQueue` | S9 | document id, checksum, retry count, status |
-| `keys` | S3 | the wrapped (locked) data key and its salt |
+| `keys` | S3 | built as `vaults` in version 6 (above) |

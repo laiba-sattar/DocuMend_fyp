@@ -34,6 +34,8 @@ import { createDocument, getDocument, listDocuments, updateDocument } from '../s
 import { getOrCreateKeyPair, importPublicKeyBase64, rotateKeyPair } from '../storage/shareKeys';
 import { encryptForRecipient, decryptPackage } from '../storage/shareCrypto';
 import { countWords } from '../storage/format';
+import { messageFor } from '../storage/atRest';
+import { logEvent } from '../storage/auditLog';
 import { createHostSession, generateRoomCode, joinSession } from '../share/p2p';
 import './share.css';
 
@@ -179,9 +181,10 @@ export default function Share() {
       if (!doc) throw new Error('That document could not be found.');
       const pkg = await encryptForRecipient(doc.content ?? '', peerPublicKey);
       sendRef.current({ type: 'package', title: doc.title, ...pkg });
+      logEvent('share', { docId: doc.id, detail: 'room code' });
       notify(`Sent "${doc.title}" over the sync bridge.`);
-    } catch {
-      notify('That document could not be sent.');
+    } catch (error) {
+      notify(messageFor(error, 'That document could not be sent.'));
     }
   };
 
@@ -281,9 +284,10 @@ export default function Share() {
       link.download = fileName;
       link.click();
       URL.revokeObjectURL(url);
+      logEvent('share', { docId: doc.id, detail: 'encrypted file' });
       notify(`Exported "${fileName}", encrypted with AES-256 & RSA-OAEP`);
-    } catch {
-      notify('That public key doesn’t look valid — check it and try again.');
+    } catch (error) {
+      notify(messageFor(error, 'That public key doesn’t look valid — check it and try again.'));
     } finally {
       setIsExporting(false);
     }
@@ -322,6 +326,7 @@ export default function Share() {
         wordCount: countWords(htmlToText(decrypted.html)),
         format: 'DOCX',
       });
+      logEvent('receive', { docId: created.id, detail: decrypted.source === 'p2p' ? 'room code' : 'encrypted file' });
       notify(`“${decrypted.title}” saved to My documents.`);
       setDecrypted(null);
       setImportFile(null);

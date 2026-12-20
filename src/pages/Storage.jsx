@@ -27,8 +27,8 @@ import {
   getStorageReport,
   requestPersistentStorage,
   WARN_AT_PERCENT,
-  wipeAllData,
 } from '../storage/quota';
+import { eraseDocuments } from '../storage/atRest';
 import { deleteOldAutoVersions } from '../storage/versions';
 import { clockTime } from '../storage/format';
 import { deleteNliModels, nliModelBytes } from '../engine/nliModelCache';
@@ -87,6 +87,17 @@ export default function Storage() {
   const usedPercentage = report?.percent ?? 0;
   const nearlyFull = usedPercentage >= WARN_AT_PERCENT;
 
+  // Counted, not assumed: text is encrypted here only once a sync password is
+  // set and the vault has been opened in this browser.
+  const encryptedHere = (() => {
+    if (!report?.textCount) return { value: '–', note: 'No text stored yet' };
+    if (!report.sealedCount) return { value: 'Off', note: 'Set a sync password in Settings to turn it on' };
+    if (report.sealedCount < report.textCount) {
+      return { value: `${report.sealedCount} of ${report.textCount}`, note: 'The rest follows after you unlock' };
+    }
+    return { value: 'On', note: `All ${report.textCount} documents and versions, AES-256` };
+  })();
+
   const handleProtect = async () => {
     const granted = await requestPersistentStorage();
     notify(granted
@@ -105,7 +116,7 @@ export default function Storage() {
           : 'Nothing to clear: there are no auto-saved versions older than 30 days.');
         runStorageDiagnostics();
       } else if (actionId === 'wipe') {
-        await wipeAllData();
+        await eraseDocuments();
         notify('All local data deleted.');
         window.setTimeout(() => window.location.reload(), 800);
       } else if (actionId === 'nli-model') {
@@ -285,13 +296,13 @@ export default function Storage() {
               <small>Open Version history</small>
             </div>
 
-            <div className="stor-stat-box">
+            <div className="stor-stat-box" onClick={() => navigate('/settings')} style={{ cursor: 'pointer' }}>
               <div className="stor-stat-icon stor-icon-blue">
                 <Lock size={18} />
               </div>
-              <strong className="stor-stat-value">Soon</strong>
+              <strong className="stor-stat-value">{encryptedHere.value}</strong>
               <span className="stor-stat-label">Encrypted on Disk</span>
-              <small>AES-256 arrives with the encryption layer (S3)</small>
+              <small>{encryptedHere.note}</small>
             </div>
 
             <div className="stor-stat-box" onClick={report?.persisted ? undefined : handleProtect} style={{ cursor: report?.persisted ? 'default' : 'pointer' }}>

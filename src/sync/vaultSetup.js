@@ -1,13 +1,36 @@
 /**
  * vaultSetup.js — the steps a person takes to turn encrypted sync on, unlock
- * it on a new device, and lock it again. The Settings card only calls these.
+ * it on a new device, and lock it again. The Settings card and the unlock
+ * dialog only call these.
+ *
+ * Opening the vault also protects this browser: the text stored here is sealed
+ * with the same key (storage/atRest.js). A copy of the locked key is kept in
+ * this browser so that the password also works with no connection.
  */
 import { api } from '../api/client';
 import { createVault, unlockWithPassphrase, unlockWithRecoveryCode } from '../storage/vault';
 import { setVaultKey, getVaultKey, clearVaultKey } from '../storage/vaultSession';
+import { localVault, rememberVault, sealStoredText } from '../storage/atRest';
+import { logEvent } from '../storage/auditLog';
 import { startBlobSync } from './blobs';
 
 const MIN_PASSPHRASE = 12;
+
+const unreachable = (error) => error?.code === 'offline' || (error?.status ?? 0) >= 500;
+
+/**
+ * What every way of opening the vault does next: encrypt whatever is still
+ * plain in this browser, then exchange copies with the account. Neither is
+ * waited for, and a failure leaves everything as it was, to be tried again at
+ * the next unlock.
+ */
+export async function afterUnlock() {
+  try {
+    if (!(await localVault())) await rememberVault((await api.getVault()).vault);
+  } catch { /* no connection: kept at the next unlock */ }
+  await sealStoredText().catch((error) => console.error('[vault] some text is not encrypted yet:', error.message));
+  await startBlobSync().catch(() => {});
+}
 
 /**
  * 'none'     nothing set up on this account yet
@@ -16,6 +39,7 @@ const MIN_PASSPHRASE = 12;
  */
 export async function vaultStatus() {
   if (getVaultKey()) return 'unlocked';
+  if (await localVault()) return 'locked';
   try {
     await api.getVault();
     return 'locked';
@@ -39,21 +63,48 @@ export async function setUpSync(passphrase) {
   }
   const { recoveryCode, record } = await createVault(passphrase);
   await api.saveVault(record);
+  await rememberVault(record);
   setVaultKey(await unlockWithPassphrase(record, passphrase));
-  startBlobSync().catch(() => {});
+  logEvent('protect-on');
+  afterUnlock();
   return recoveryCode;
 }
 
-/** Unlocks this device with the passphrase, or with the recovery code when `recovery` is true. */
+/** The account's locked key: from the server, or this browser's copy when the server cannot be asked. */
+async function lockedKey() {
+  try {
+    const { vault } = await api.getVault();
+    await rememberVault(vault);
+    return vault;
+  } catch (error) {
+    const local = unreachable(error) || error?.status === 404 ? await localVault() : null;
+    if (local) return local;
+    if (error?.status === 404) throw new Error('These documents were locked by another account. Sign in to that account to open them.');
+    throw error;
+  }
+}
+
+/**
+ * Unlocks this device with the passphrase, or with the recovery code when
+ * `recovery` is true. Every error it throws can be shown to the reader.
+ */
 export async function unlockSync(secret, { recovery = false } = {}) {
-  const { vault } = await api.getVault();
-  const key = recovery
-    ? await unlockWithRecoveryCode(vault, secret)
-    : await unlockWithPassphrase(vault, secret);
+  const vault = await lockedKey();
+  let key;
+  try {
+    key = recovery
+      ? await unlockWithRecoveryCode(vault, secret)
+      : await unlockWithPassphrase(vault, secret);
+  } catch (error) {
+    if (recovery && error?.message?.includes('right format')) throw new Error('That backup code is not in the right format.');
+    throw new Error(recovery ? "That backup code didn't work." : "That password didn't work.");
+  }
   setVaultKey(key);
-  startBlobSync().catch(() => {});
+  logEvent('unlock');
+  afterUnlock();
 }
 
 export function lockSync() {
   clearVaultKey();
+  logEvent('lock');
 }
