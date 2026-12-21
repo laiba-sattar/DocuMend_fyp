@@ -405,6 +405,16 @@ describe('sending a document directly', { concurrency: 4 }, () => {
     assert.ok(!onServer().includes('Straight to you'));
   });
 
+  member('with a code nobody is sharing, says so and gives the code back to correct', async (page) => {
+    await page.seed('Something of mine');
+    await page.go('/share');
+    await page.fill('#join-code-input', 'zzzzzz');
+    await page.click('Join');
+    await page.sees('No one is sharing with that code');
+    await page.waitFor(() => document.querySelector('#join-code-input')?.value === 'ZZZZZZ');
+    assert.ok(!await page.run(() => document.body.innerText.includes('Waiting for the other person')));
+  });
+
   member('in a locked file, which only the person it is for can open', async (page, open) => {
     const friend = await open('member', 'Second Person');
     await page.seed('Sent chapter', '<p>For one person only.</p>');
