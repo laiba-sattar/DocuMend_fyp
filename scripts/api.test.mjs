@@ -551,9 +551,9 @@ test('a document can be shared with 20 people, and an account can share 50 docum
 
 /* ---- Room codes ---- */
 
-/** One browser in a room. `next()` waits for the next thing that reaches it. */
-function join(room) {
-  const socket = new WebSocket(`ws://localhost:${port}/signal/${room}`);
+/** One browser in a room. `next()` waits for the next thing that reaches it. A guest passes `?join=1`, as the app does. */
+function join(room, query = '') {
+  const socket = new WebSocket(`ws://localhost:${port}/signal/${room}${query}`);
   const heard = [];
   const waiting = [];
   const tell = (item) => (waiting.length ? waiting.shift()(item) : heard.push(item));
@@ -581,4 +581,35 @@ test('a room passes messages between two browsers, turns a third away, and close
   assert.equal(await guest.next(), 'closed 4001');
   elsewhere.socket.close();
   assert.match(await elsewhere.next(), /^closed/, 'another room heard nothing of it');
+});
+
+test('a code nobody is sharing is refused, and a room nobody joins ends by telling its host', async () => {
+  assert.equal(await join('room-3', '?join=1').next(), 'closed 4002');
+
+  const host = join('room-3');
+  await host.opened;
+  const guest = join('room-3', '?join=1');
+  await guest.opened;
+  assert.equal(JSON.parse(await host.next()).type, 'peer-joined', 'the refusal left no room behind');
+  host.socket.close();
+  assert.equal(await guest.next(), 'closed 4001');
+  assert.equal(await join('room-3', '?join=1').next(), 'closed 4002', 'a code whose owner has left');
+
+  process.env.SIGNAL_ROOM_TIMEOUT_MS = '200';
+  try {
+    const alone = join('room-4');
+    await alone.opened;
+    assert.equal(await alone.next(), 'closed 4003');
+  } finally {
+    delete process.env.SIGNAL_ROOM_TIMEOUT_MS;
+  }
+  assert.equal(await join('room-4', '?join=1').next(), 'closed 4002', 'an expired code');
+
+  const again = join('room-4');
+  await again.opened;
+  const late = join('room-4', '?join=1');
+  await late.opened;
+  assert.equal(JSON.parse(await again.next()).type, 'peer-joined', 'the code can be made again');
+  again.socket.close();
+  assert.equal(await late.next(), 'closed 4001');
 });

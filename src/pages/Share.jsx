@@ -141,11 +141,12 @@ export default function Share() {
     setRoomRole('host');
     setP2pStatus('connecting');
     sessionRef.current?.close();
+    sendRef.current = null;
     sessionRef.current = createHostSession(code, {
       onStatus: setP2pStatus,
       onConnected: (send) => { sendRef.current = send; },
       onMessage: handleP2pMessage,
-      onError: (error) => { notify(error.message); setP2pStatus('error'); },
+      onError: (error) => handleSessionError(error),
     });
   };
 
@@ -157,11 +158,12 @@ export default function Share() {
     setP2pStatus('connecting');
     setPendingJoinCode(null);
     sessionRef.current?.close();
+    sendRef.current = null;
     sessionRef.current = joinSession(trimmed, {
       onStatus: setP2pStatus,
       onConnected: (send) => { sendRef.current = send; },
       onMessage: handleP2pMessage,
-      onError: (error) => { notify(error.message); setP2pStatus('error'); },
+      onError: (error) => handleSessionError(error, trimmed),
     });
   };
 
@@ -173,6 +175,18 @@ export default function Share() {
     setRoomRole(null);
     setP2pStatus('idle');
     setPeerPublicKey(null);
+  };
+
+  // Before the two browsers meet, an error leaves nothing to wait for: back to
+  // the start, with a joined code still in its box so it can be corrected.
+  const handleSessionError = (error, joinedCode) => {
+    notify(error.message);
+    if (sendRef.current) {
+      setP2pStatus('error');
+      return;
+    }
+    handleEndSession();
+    if (joinedCode) setJoinCodeInput(joinedCode);
   };
 
   const handleSendOverP2p = async () => {

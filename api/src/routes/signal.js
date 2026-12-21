@@ -16,6 +16,11 @@
  * showed up).
  */
 const ROOM_TIMEOUT_MS = 5 * 60 * 1000;
+// SIGNAL_ROOM_TIMEOUT_MS is for the tests only, so they need not wait five minutes.
+const roomTimeout = () => Number(process.env.SIGNAL_ROOM_TIMEOUT_MS) || ROOM_TIMEOUT_MS;
+
+// Close codes, read by src/share/p2p.js:
+// 4000 room_full, 4001 peer_left, 4002 no_room, 4003 room_expired.
 
 /** roomId -> { host, guest, timer } */
 const rooms = new Map();
@@ -30,14 +35,28 @@ function closeRoom(roomId) {
 export default async function signalRoutes(app) {
   app.get('/signal/:room', { websocket: true }, (socket, request) => {
     const { room: roomId } = request.params;
+    // A browser joining someone's code says so (?join=1); one making a code does not.
+    const joining = request.query?.join === '1';
     let room = rooms.get(roomId);
+
+    if (!room && joining) {
+      // Nobody made this code, or they have left. Say so, instead of making
+      // this browser the host of an empty room that nobody will ever join.
+      socket.close(4002, 'no_room');
+      return;
+    }
 
     if (!room) {
       room = {
         host: socket,
         guest: null,
-        // An abandoned room (nobody ever joined) shouldn't sit in memory forever.
-        timer: setTimeout(() => closeRoom(roomId), ROOM_TIMEOUT_MS),
+        // An abandoned room (nobody ever joined) shouldn't sit in memory
+        // forever, and its host is told, rather than left waiting on a code
+        // that no longer works.
+        timer: setTimeout(() => {
+          closeRoom(roomId);
+          if (socket.readyState === socket.OPEN) socket.close(4003, 'room_expired');
+        }, roomTimeout()),
       };
       rooms.set(roomId, room);
     } else if (!room.guest) {
@@ -54,8 +73,13 @@ export default async function signalRoutes(app) {
       return;
     }
 
-    const other = () => {
+    /** This socket's room, while it still has one: an expired room may since have been made again on the same code. */
+    const mine = () => {
       const current = rooms.get(roomId);
+      return current && (current.host === socket || current.guest === socket) ? current : null;
+    };
+    const other = () => {
+      const current = mine();
       if (!current) return null;
       return current.host === socket ? current.guest : current.host;
     };
@@ -66,6 +90,7 @@ export default async function signalRoutes(app) {
     });
 
     socket.on('close', () => {
+      if (!mine()) return; // its room has already ended
       const peer = other();
       if (peer && peer.readyState === peer.OPEN) peer.close(4001, 'peer_left');
       closeRoom(roomId);
