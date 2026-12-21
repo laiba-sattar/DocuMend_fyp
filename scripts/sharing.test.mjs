@@ -125,8 +125,6 @@ describe('encrypted sync', { concurrency: 4 }, () => {
     await showsText(phone, 'Written on the laptop.');
   });
 
-  // Known bug: the editor opens the empty record that blobs.js writes before the text is there.
-  // One letter typed into that empty page replaces the text of the whole account.
   member('a document opened on the second device while its text is still coming is not shown as empty', async (page, open) => {
     const id = await page.seed('Chapter one', '<p>Written on the laptop.</p>');
     await protect(page);
@@ -138,7 +136,11 @@ describe('encrypted sync', { concurrency: 4 }, () => {
     await phone.go(`/editor?doc=${id}`);
     await arrived(phone, id);
     await showsText(phone, 'Written on the laptop.');
-  }, { todo: 'blobs.js materializeAndPull(): the empty record is opened before its text arrives' });
+    await phone.click('.ProseMirror');
+    await phone.type('x');
+    await uploaded(phone, id, 2);
+    assert.match(await textOf(phone), /Written on the laptop\./);
+  });
 
   // Known bug: the server does not know the document yet and answers 404, and drainBlobs() gives up on it.
   member('the encrypted copy is sent even when the document reaches the list a little later', async (page) => {
