@@ -148,14 +148,26 @@ export async function drainBlobs() {
   }
 }
 
-/** Downloads one document's text from the server, decrypts it and stores it here. */
-export async function pullBlob(id) {
+/** Downloads one document's text from the server and opens it: { html, fields, meta } to store. */
+async function download(id) {
   const key = getVaultKey();
   if (!key) throw new Error('Unlock your vault first.');
   const remote = await api.getBlob(id);
   const html = await decryptContent(key, remote);
-  await db.documents.update(id, { ...await sealFields(key, html), wordCount: wordsInHtml(html) });
-  await db.blobMeta.put({ docId: id, version: remote.version, hash: await fingerprint(html) });
+  return {
+    html,
+    fields: { ...await sealFields(key, html), wordCount: wordsInHtml(html) },
+    meta: { docId: id, version: remote.version, hash: await fingerprint(html) },
+  };
+}
+
+/** Downloads one document's text from the server, decrypts it and stores it here. */
+export async function pullBlob(id) {
+  const { html, fields, meta } = await download(id);
+  await db.transaction('rw', db.documents, db.blobMeta, async () => {
+    await db.documents.update(id, fields);
+    await db.blobMeta.put(meta);
+  });
   return html;
 }
 
@@ -166,44 +178,41 @@ export async function pullBlob(id) {
  * unlock) and `pullRemoteDocument` (one document, on demand — e.g. MyDocuments
  * opening a card for a document that only exists on another device so far).
  * Answers whether anything was downloaded.
+ *
+ * The record is written only once its text is here, in the same step. Written
+ * first, it would open as an empty page, and whatever was typed into that page
+ * would replace the text in the account.
  */
 async function materializeAndPull(row) {
-  const local = await db.documents.get(row.id);
-  if (textLength(local)) return false;
-  // A placeholder row is only created so `pullBlob`'s `db.documents.update`
-  // has something to write into — it is not a real document until the text
-  // actually arrives. If the fetch fails, remove it again rather than leaving
-  // an empty record behind: a document that merely exists but has no content
-  // looks exactly like a real empty document to the rest of the app, which
-  // would then stop treating this id as "still on another device."
-  const createdPlaceholder = !local;
-  if (createdPlaceholder) {
-    const when = new Date(row.deviceUpdatedAt).getTime();
-    await db.documents.put({
-      id: row.id,
-      title: row.title,
-      type: row.type ?? 'Other',
-      category: row.category ?? 'Draft',
-      folderId: row.folderId ?? 'root',
-      checks: [],
-      tint: 'sage',
-      format: 'DOCX',
-      source: 'created',
-      content: '',
-      wordCount: row.wordCount ?? 0,
-      status: 'draft',
-      syncStatus: 'synced',
-      createdAt: when,
-      updatedAt: when,
-    });
-  }
-  try {
-    await pullBlob(row.id);
-  } catch (error) {
-    if (createdPlaceholder) await db.documents.delete(row.id);
-    throw error;
-  }
-  return true;
+  if (textLength(await db.documents.get(row.id))) return false;
+  const { fields, meta } = await download(row.id);
+  const when = new Date(row.deviceUpdatedAt).getTime();
+  return db.transaction('rw', db.documents, db.blobMeta, async () => {
+    const local = await db.documents.get(row.id);
+    if (textLength(local)) return false; // it arrived some other way meanwhile
+    if (local) {
+      await db.documents.update(row.id, fields);
+    } else {
+      await db.documents.put({
+        id: row.id,
+        title: row.title,
+        type: row.type ?? 'Other',
+        category: row.category ?? 'Draft',
+        folderId: row.folderId ?? 'root',
+        checks: [],
+        tint: 'sage',
+        format: 'DOCX',
+        source: 'created',
+        status: 'draft',
+        syncStatus: 'synced',
+        createdAt: when,
+        updatedAt: when,
+        ...fields,
+      });
+    }
+    await db.blobMeta.put(meta);
+    return true;
+  });
 }
 
 /**

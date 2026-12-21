@@ -242,7 +242,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | SYN-07 | Leave the tab alone for 30 minutes | It asks for the password again | no | |
 | SYN-08 | Change a document in Browser 2, wait 10 seconds, open it in Browser 1 | Known fail: Browser 1 keeps showing its own older text | yes | |
 | SYN-09 | Write in that older text in Browser 1 | Known fail: Browser 2's words are replaced on the server | yes | |
-| SYN-10 | In Browser 2 unlock and open a document at once, on a slow connection | Known fail: the page can be empty. **Do not type in it**, reload | yes | |
+| SYN-10 | In Browser 2 unlock and open a document at once, on a slow connection | The text appears as soon as it has arrived; the page is never empty with the text missing | yes | |
 | SYN-11 | F12 → Application → IndexedDB → documents, with sync on | `content` is empty and `sealed` is unreadable | yes | |
 
 ## 13. Sharing
@@ -347,7 +347,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 21 Dec 2026: **211 pass, 7 known fails** out of 218, in about 5 minutes.
+Run on 21 Dec 2026: **212 pass, 6 known fails** out of 218, in about 5 minutes.
 The writing engine has 133 more tests of its own, all pass, and both versions
 of it gave the same answers on 840 documents.
 
@@ -366,7 +366,6 @@ is fixed and its `todo` is taken out.
 
 | Problem | What happens | Where |
 |---|---|---|
-| **Text can be lost: an empty page on the second device** | A document opened while its text is still downloading looks empty. One letter typed there replaces the whole text in the account. | `src/sync/blobs.js`, `materializeAndPull()` |
 | **Text can be lost: the older copy wins** | A device that still shows the older text writes over what the other device wrote. The newer words are then only on that other device. | `src/sync/blobs.js`, `resolveConflict()` |
 | **Changes do not reach the other device** | A device that already has a document never asks for a newer copy. | `src/sync/blobs.js`, `pullMissingBlobs()` |
 | **An encrypted copy is sometimes never sent** | When the copy reaches the server before the title does, the server answers 404 and the copy is dropped until the next change. | `src/sync/blobs.js`, `drainBlobs()` |
@@ -501,7 +500,7 @@ is fixed and its `todo` is taken out.
 | SHR-01 | turning it on: the passwords must match, be long enough, and the backup code be saved | Pass |
 | SHR-02 | afterwards neither this browser nor the server holds readable text, the password or the code | Pass |
 | SHR-03 | a second device sees the list at once, and the text after the sync password | Pass |
-| SHR-04 | a document opened on the second device while its text is still coming is not shown as empty | Known fail |
+| SHR-04 | a document opened on the second device while its text is still coming is not shown as empty | Pass |
 | SHR-05 | the encrypted copy is sent even when the document reaches the list a little later | Known fail |
 | SHR-06 | the backup code opens the documents when the password is forgotten | Pass |
 | SHR-07 | locking this device closes the text until the password is given again | Pass |

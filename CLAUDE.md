@@ -249,8 +249,7 @@ anything listed here is still live.
 - **Sync between two devices, high: text can be lost** (found 21 Dec 2026, all in
   `src/sync/blobs.js`). A device that already has a document never asks for a
   newer copy; when someone writes on in that older copy, it replaces the newer
-  text on the server. A document opened while its text is still downloading is
-  shown empty, and typing there replaces the text for the whole account. An
+  text on the server. An
   upload that arrives before the document's title gets a 404 and is dropped
   until the next change.
 - **Two accounts in one browser:** documents the first account made offline, and
