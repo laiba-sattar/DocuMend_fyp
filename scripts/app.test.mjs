@@ -31,6 +31,12 @@ async function visit(page, address, name) {
   await page.go(address);
   await page.waitFor((title) => document.title.startsWith(title) && document.querySelector('#root')?.innerText.trim(), name);
 }
+/** Waits for a dialog, presses Esc, and waits until no dialog is left. `which` names it if it stays. */
+async function escCloses(page, which) {
+  await page.waitFor((_which) => document.querySelector('[role="dialog"]'), which);
+  await page.press('Escape');
+  await page.waitFor((_which) => !document.querySelector('[role="dialog"]'), which);
+}
 
 describe('pages', { concurrency: 4 }, () => {
   visitor('the pages anyone may read open, each with its own name on the tab', async (page) => {
@@ -102,6 +108,61 @@ describe('pages', { concurrency: 4 }, () => {
     await page.click('Open menu');
     await page.click('My documents');
     await page.at('/documents');
+  });
+
+  member('Esc closes every dialog, and the focus goes back to where it was', async (page) => {
+    const id = await page.seed('Dialogs', '<p>Water boils here.</p>');
+    await page.run(async (doc) => {
+      const { createVersion } = window.parts('storage/versions');
+      await createVersion(doc, { label: 'First' });
+      await createVersion(doc, { label: 'Second' });
+    }, id);
+
+    await page.go('/help');
+    await page.click('.help-quick-card');
+    await escCloses(page, 'a Help article');
+
+    await page.go('/share');
+    await page.click('Show QR code');
+    await escCloses(page, 'the QR code');
+
+    await page.go('/storage');
+    await page.click('Erase everything in this browser');
+    await escCloses(page, 'erasing everything');
+    assert.equal(await page.run(() => document.activeElement?.getAttribute('aria-label')), 'Erase everything in this browser');
+    assert.ok(await page.run((doc) => window.parts('storage/documents').hasDocument(doc), id), 'Esc erased nothing');
+
+    await page.go(`/version?doc=${id}`);
+    await page.click('Create snapshot');
+    await escCloses(page, 'naming a snapshot');
+    assert.match(await page.run(() => document.activeElement?.innerText ?? ''), /Create snapshot/, 'not left on the field that had autoFocus');
+    await page.click('Preview');
+    await escCloses(page, 'a preview');
+    await page.click('.history-compare-check', { nth: 0 });
+    await page.click('.history-compare-check', { nth: 1 });
+    await page.click('.history-compare-button');
+    await escCloses(page, 'a comparison');
+
+    // In the editor the ribbon's buttons leave the cursor in the text, so that is where it goes back to.
+    const inText = () => page.run(() => Boolean(document.activeElement?.closest('.ProseMirror')));
+    await page.edit(id);
+    await page.click('.editor-mode-tab', { nth: 4 });
+    await page.select('boils');
+    await page.click('Insert citation');
+    await escCloses(page, 'inserting a citation');
+    assert.ok(await inText(), 'back in the text after the citation box');
+    await page.click('.editor-mode-tab', { nth: 2 });
+    await page.select('boils');
+    await page.click('Insert or edit link');
+    await escCloses(page, 'a link');
+    assert.ok(await inText(), 'back in the text after the link box');
+  });
+
+  visitor('Esc closes the front page’s early-access box, and the focus goes back to its button', async (page) => {
+    await page.open('/');
+    await page.click('Fix My Citation');
+    await escCloses(page, 'the early-access box');
+    assert.match(await page.run(() => document.activeElement?.innerText ?? ''), /Fix My Citation/);
   });
 });
 

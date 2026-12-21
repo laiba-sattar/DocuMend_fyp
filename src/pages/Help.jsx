@@ -23,6 +23,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import useEscapeKey from '../components/useEscapeKey';
 import { navigate } from '../router';
 
 import { usePreference } from '../settings/preferences';
@@ -348,6 +349,7 @@ export default function Help() {
   const [searchQuery, setSearchQuery] = useState('');
   const [openSections, setOpenSections] = useState({ start: true, checks: true, privacy: true });
   const [selectedArticle, setSelectedArticle] = useState(null);
+  useEscapeKey(Boolean(selectedArticle), () => setSelectedArticle(null));
   const [toast, setToast] = useState('');
 
   // Global Shared Theme Context

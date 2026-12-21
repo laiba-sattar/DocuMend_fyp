@@ -16,6 +16,7 @@
 import { useState } from 'react';
 import { Pencil, Trash2, X } from 'lucide-react';
 import { listNameFor, STYLE_OPTIONS } from './citations';
+import useEscapeKey from '../components/useEscapeKey';
 
 const EMPTY_SOURCE = {
   surname: '', given: '', surname2: '', given2: '',
@@ -161,6 +162,7 @@ function EntryRow({ entry, showPage, onInsert, onEdit, onDelete }) {
 }
 
 function CitationDialog({ mode, style, region, onClose, onAction }) {
+  useEscapeKey(true, onClose);
   // "Insert citation" always starts by asking which standard to use — the
   // document's current one (if any) is pre-marked, so keeping it is one
   // click too. "Manage sources" is about the entries already there, so it

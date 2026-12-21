@@ -320,7 +320,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
 | KEY-01 | Sign in and make a document with Tab, Enter and the arrows only | Possible, and you always see where you are | no | |
-| KEY-02 | Open each dialog and press Esc | It closes, and you are back where you were | no | |
+| KEY-02 | Open each dialog and press Esc | It closes, and you are back where you were | yes | |
 | KEY-03 | Turn on the screen reader (Windows: Ctrl+Win+Enter) on the sign-in page | Every field and button says its name | yes | |
 
 ## 20. Privacy and safety
