@@ -251,8 +251,6 @@ anything listed here is still live.
   no account (`ownerId`). If it never reached the server, the first account that
   signs in after that gets its title in its list. Newer documents go only to the
   account that made them.
-- **Server errors, low:** `api/src/server.js` sets its error handler after the
-  routes, so the routes answer with the raw error text.
 - **My documents, low:** the search box says "content", but only titles, types
   and tags are searched.
 - **Track changes, by design:** only words are tracked. Formatting, pictures,

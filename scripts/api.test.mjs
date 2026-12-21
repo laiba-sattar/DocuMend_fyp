@@ -60,8 +60,7 @@ test('a body that is not JSON is refused', async () => {
   assert.equal((await call('POST', '/auth/login', { raw: '{oops', headers: { 'content-type': 'application/json' } })).status, 400);
 });
 
-// Known bug: server.js sets its error handler after the routes, so they never use it.
-test('a server error never shows the server’s insides', { todo: 'server.js: the error handler is set after the routes' }, async () => {
+test('a server error never shows the server’s insides', async () => {
   const real = database.user.findUnique;
   database.user.findUnique = async () => { throw new Error('password column of table User'); };
   const failed = await call('POST', '/auth/login', { body: { email: 'a@example.test', password: 'x' } });
@@ -314,7 +313,12 @@ test('a deleted document leaves the list, and comes back if a device saves it ag
 
 test('a very large request is refused', async () => {
   const me = await person();
-  assert.equal((await call('PUT', '/documents/big', { token: me.token, body: meta({ title: 'x'.repeat(300 * 1024) }) })).status, 413);
+  // The server answers 413 and closes the connection at once. A client still
+  // sending the rest may see only the closed connection.
+  const answer = await call('PUT', '/documents/big', { token: me.token, body: meta({ title: 'x'.repeat(300 * 1024) }) })
+    .catch(() => ({ status: 'closed' }));
+  assert.ok([413, 'closed'].includes(answer.status), String(answer.status));
+  assert.equal(database.rowsOf('DocumentMeta').some(({ id }) => id === 'big'), false);
 });
 
 /* ---- Encrypted copies ---- */

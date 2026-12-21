@@ -347,7 +347,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 21 Dec 2026: **218 pass, 2 known fails** out of 220, in about 5 minutes.
+Run on 21 Dec 2026: **219 pass, 1 known fail** out of 220, in about 5 minutes.
 The writing engine has 133 more tests of its own, all pass, and both versions
 of it gave the same answers on 840 documents.
 
@@ -366,7 +366,6 @@ is fixed and its `todo` is taken out.
 
 | Problem | What happens | Where |
 |---|---|---|
-| Server errors show technical words | The person sees the server's own error text in place of "Something went wrong on the server." | `api/src/server.js` |
 | Search promises more than it does | The box in My documents says "content", but only titles, types and tags are searched. | `src/pages/MyDocuments.jsx` |
 
 ## The server
@@ -378,7 +377,7 @@ is fixed and its `todo` is taken out.
 | API-01 | health answers, and an unknown address gets a clear 404 | Pass |
 | API-02 | only the addresses in CORS_ORIGIN may call the API from a browser | Pass |
 | API-03 | a body that is not JSON is refused | Pass |
-| API-04 | a server error never shows the server’s insides | Known fail |
+| API-04 | a server error never shows the server’s insides | Pass |
 | API-05 | every workspace route refuses a request without an account | Pass |
 | API-06 | signing up makes an account and signs it in, with the email in small letters | Pass |
 | API-07 | signing up is refused for a bad email, a short name, a short password and a taken email | Pass |

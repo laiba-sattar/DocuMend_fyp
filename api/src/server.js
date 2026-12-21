@@ -54,19 +54,10 @@ app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, bo
   }
 });
 
-app.get('/health', async () => {
-  await prisma.$queryRaw`SELECT 1`; // the database, not just the server
-  return { ok: true, service: 'documend-api', time: new Date().toISOString() };
-});
-
-await app.register(authRoutes);
-await app.register(firebaseRoutes);    // Continue with Google, and email links
-await app.register(documentRoutes);
-await app.register(signalRoutes);      // P2P sync's signaling relay — no account needed
-await app.register(vaultRoutes);       // encrypted sync: ciphertext and wrapped keys only
-await app.register(shareRoutes);       // sharing between accounts: the same, one wrapped key per person
-
-/** One shape for every error, so the app never has to guess. */
+/**
+ * One shape for every error, so the app never has to guess. Set before the
+ * routes: each keeps the handler there was when it was registered.
+ */
 app.setErrorHandler((error, request, reply) => {
   request.log.error(error);
   const status = error.statusCode && error.statusCode >= 400 ? error.statusCode : 500;
@@ -79,6 +70,18 @@ app.setErrorHandler((error, request, reply) => {
 app.setNotFoundHandler((request, reply) => {
   reply.code(404).send({ error: 'not_found', message: `No route for ${request.method} ${request.url}.` });
 });
+
+app.get('/health', async () => {
+  await prisma.$queryRaw`SELECT 1`; // the database, not just the server
+  return { ok: true, service: 'documend-api', time: new Date().toISOString() };
+});
+
+await app.register(authRoutes);
+await app.register(firebaseRoutes);    // Continue with Google, and email links
+await app.register(documentRoutes);
+await app.register(signalRoutes);      // P2P sync's signaling relay — no account needed
+await app.register(vaultRoutes);       // encrypted sync: ciphertext and wrapped keys only
+await app.register(shareRoutes);       // sharing between accounts: the same, one wrapped key per person
 
 try {
   await app.listen({ port: PORT, host: '0.0.0.0' });
