@@ -92,6 +92,10 @@ export function queueDelete(id) {
   schedule();
 }
 
+/** Told when documents have reached the account's list, so their encrypted copies can follow (sync/blobs.js). */
+const listeners = new Set();
+export const afterListed = (listener) => { listeners.add(listener); };
+
 function schedule() {
   if (!signedIn || timer) return;
   timer = window.setTimeout(() => {
@@ -108,6 +112,7 @@ function schedule() {
 export async function drain() {
   if (!signedIn || draining) return;
   draining = true;
+  let listed = false;
   try {
     const waiting = await db.syncQueue.orderBy('queuedAt').toArray();
     for (const entry of waiting) {
@@ -120,6 +125,7 @@ export async function drain() {
           // Deleted between queueing and now: there is nothing to describe.
           if (!doc) { await db.syncQueue.delete(entry.id); continue; }
           await api.saveDocumentMeta(entry.id, metadataOf(doc));
+          listed = true;
         }
         await db.syncQueue.delete(entry.id);
       } catch (error) {
@@ -142,6 +148,7 @@ export async function drain() {
     }
   } finally {
     draining = false;
+    if (listed) listeners.forEach((listener) => listener());
   }
 }
 

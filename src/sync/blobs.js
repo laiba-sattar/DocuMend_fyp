@@ -24,7 +24,7 @@ import { api } from '../api/client';
 import { encryptContent, decryptContent } from '../storage/vault';
 import { getVaultKey, peekVaultKey } from '../storage/vaultSession';
 import { whileClosed } from '../storage/openLock';
-import { pullRemote, remoteListAsked } from './metadata';
+import { afterListed, pullRemote, remoteListAsked } from './metadata';
 import { wordsInHtml } from '../storage/html';
 import { copyFields, isForeign, openText, sealFields, textLength } from '../storage/textSeal.js';
 import { logEvent } from '../storage/auditLog';
@@ -66,6 +66,7 @@ function scheduleDrain() {
     drainBlobs();
   }, DEBOUNCE_MS);
 }
+afterListed(scheduleDrain);
 
 /** Remember that this document's text changed. Does nothing while the vault is locked. */
 export function queueBlobUpload(id) {
@@ -158,6 +159,9 @@ export const drainBlobs = () => inTurn(async () => {
         await db.blobQueue.delete(entry.id);
         continue;
       }
+      // The server refuses the copy of a document whose title has not reached
+      // it yet. It goes once the title has: see afterListed() above.
+      if ((await db.syncQueue.get(entry.id))?.op === 'upsert') continue;
       try {
         // Sent over a newer copy, this text would replace it.
         if (await newerElsewhere(entry.id)) {

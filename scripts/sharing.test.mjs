@@ -142,13 +142,12 @@ describe('encrypted sync', { concurrency: 4 }, () => {
     assert.match(await textOf(phone), /Written on the laptop\./);
   });
 
-  // Known bug: the server does not know the document yet and answers 404, and drainBlobs() gives up on it.
   member('the encrypted copy is sent even when the document reaches the list a little later', async (page) => {
     await slow(page, 'PUT', '/documents/[^/]+$', 4000);
     const id = await page.seed('Chapter one', '<p>Made a moment ago.</p>');
     await page.run((secret) => window.parts('sync/vaultSetup').setUpSync(secret), SECRET);
     await uploaded(page, id);
-  }, { todo: 'blobs.js drainBlobs(): an upload that came too early is never tried again' });
+  });
 
   member('the backup code opens the documents when the password is forgotten', async (page, open) => {
     await page.seed('Chapter one', '<p>Words.</p>');
