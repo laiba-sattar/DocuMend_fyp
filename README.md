@@ -55,7 +55,14 @@ Then open **http://localhost:5173**.
 | `npm run build:engine` | build the Rust engine into `src/engine/pkg` (needs Rust and wasm-pack); without it the app uses the JavaScript checks |
 | `npm run preview` | serve the built `dist/` locally |
 | `npm run lint` | run oxlint over the project |
+| `npm test` | run every test (about 5 minutes; needs Chrome or Edge) |
+| `npm run test:api` | test the server over a database in memory |
+| `npm run test:app` | test the pages and the editor in a real browser |
+| `npm run test:sharing` | test sync, sharing and offline use with two browsers |
+| `npm run test:logic` | test plans, citations and the list of checks |
 | `npm run test:editor` | test Word, text and Markdown files, track changes, contents |
+
+Every test, by hand and automated, is listed in `docs/test-cases.md`.
 
 ### Viewing it on a phone
 
@@ -158,7 +165,7 @@ Good to know:
 ```
 api/                         the server: Fastify + Prisma (see api/README.md)
 engine/                      the writing checks in Rust, compiled to WebAssembly
-scripts/                     tests run with node (engine parity, vault, share, accounts, nli, refs, at rest)
+scripts/                     tests run with node; test-kit/ holds the browser and server they use
 src/
 ├── App.jsx                  route table
 ├── main.jsx                 entry point
