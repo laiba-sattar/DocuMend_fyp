@@ -621,7 +621,7 @@ function MyDocuments() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search documents by title, tag, or content"
+              placeholder="Search by title, type or tag"
             />
           </label>
 
