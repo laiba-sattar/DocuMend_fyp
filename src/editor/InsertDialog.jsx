@@ -5,7 +5,8 @@
  * Like FileDialog it only collects values and reuses the workspace modal's
  * classes; the editor decides what to do with them.
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import useEscapeKey from '../components/useEscapeKey';
 import { Bookmark, Heading, Trash2, X } from 'lucide-react';
 import { allowedUrl } from '../storage/html';
 
@@ -37,11 +38,7 @@ function InsertDialog({ kind, start, onClose, onSubmit, onGo, onRemove }) {
   const [problem, setProblem] = useState('');
   const [chosen, setChosen] = useState(0);
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeKey(true, onClose);
 
   const copy = COPY[kind];
   const places = start.places ?? [];

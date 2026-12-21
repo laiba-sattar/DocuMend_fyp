@@ -30,6 +30,7 @@ import {
 import { workspaceRoutes } from '../components/workspace-nav';
 import SharePeople from '../components/SharePeople';
 import { useTheme } from '../components/theme';
+import useEscapeKey from '../components/useEscapeKey';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { createDocument, getDocument, listDocuments, updateDocument } from '../storage/documents';
@@ -68,6 +69,7 @@ export default function Share() {
   const [keyRotated, setKeyRotated] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  useEscapeKey(qrModalOpen, () => setQrModalOpen(false));
   const [qrDataUrl, setQrDataUrl] = useState('');
 
   // Generates the QR only while the modal is open, and only once the real key

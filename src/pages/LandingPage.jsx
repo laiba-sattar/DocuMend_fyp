@@ -20,6 +20,7 @@ import { useEffect, useState } from 'react';
 import './landing-page.css';
 import { BrandMark as SharedBrandMark } from '../components/BrandMark';
 import { navigate } from '../router';
+import useEscapeKey from '../components/useEscapeKey';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -687,6 +688,7 @@ function ContactVisual() {
 function AppModal({ open, onClose }) {
   const [submitted, setSubmitted] = useState(false);
   const [email, setEmail] = useState('');
+  useEscapeKey(open, onClose);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10251f]/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="invite-title">

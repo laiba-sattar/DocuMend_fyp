@@ -20,6 +20,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import useEscapeKey from '../components/useEscapeKey';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import {
@@ -52,6 +53,7 @@ export default function Storage() {
   const [report, setReport] = useState(null);
   const [lastCheck, setLastCheck] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
+  useEscapeKey(confirmAction === 'wipe', () => setConfirmAction(null));
   // S7 — bytes the on-device NLI model is using, read from Cache Storage
   // rather than the Dexie-based report above (see engine/nliModelCache.js).
   const [nliBytes, setNliBytes] = useState(0);

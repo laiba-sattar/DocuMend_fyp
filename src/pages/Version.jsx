@@ -32,6 +32,7 @@ import { useAuth } from '../components/AuthContext';
 import { BrandMark } from '../components/BrandMark';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import useEscapeKey from '../components/useEscapeKey';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -195,6 +196,7 @@ function VersionCard({ version, compareSelected, onCompare, onPreview, onRestore
 }
 
 function CompareModal({ versions, onClose, onRestore }) {
+  useEscapeKey(true, onClose);
   // Older version on the left, newer on the right.
   const [before, after] = [...versions].sort((a, b) => a.createdAt - b.createdAt);
   const beforeParas = paragraphsOf(before.content);
@@ -284,6 +286,8 @@ export default function VersionHistory() {
   const [snapshotName, setSnapshotName] = useState("");
   const [snapshotNote, setSnapshotNote] = useState("");
   const [previewVersion, setPreviewVersion] = useState(null);
+  useEscapeKey(snapshotOpen, () => setSnapshotOpen(false));
+  useEscapeKey(Boolean(previewVersion), () => setPreviewVersion(null));
   const [toast, setToast] = useState("");
 
   // Document and Profile Dropdown states

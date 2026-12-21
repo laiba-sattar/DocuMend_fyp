@@ -6,6 +6,7 @@
  * It only collects values; the editor decides what to do with them.
  */
 import { useEffect, useState } from 'react';
+import useEscapeKey from '../components/useEscapeKey';
 import { X } from 'lucide-react';
 import { DOCUMENT_TYPES } from '../storage/documents';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
@@ -63,11 +64,7 @@ function FileDialog({ kind, doc, folders, onClose, onSubmit }) {
   const [folderId, setFolderId] = useState(known ? doc.folderId : 'root');
   const [label, setLabel] = useState('');
 
-  useEffect(() => {
-    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useEscapeKey(true, onClose);
 
   const copy = COPY[kind];
   const needsName = kind === 'rename' || kind === 'saveAs';
