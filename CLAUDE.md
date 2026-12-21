@@ -213,9 +213,18 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
   file explicitly and verify with `git show HEAD:<path>` that each commit's
   imports resolve against its own tree.
 
+## Tests
+
+`npm test` runs everything except the engine, in about 5 minutes.
+`scripts/test-kit/` drives the installed Chrome or Edge against a real build and
+the real API code over a database in memory, so no test touches Neon or the live
+site. A test marked `todo` is a known bug: it fails without stopping the run.
+Take the `todo` out in the branch that fixes it. All cases, also those done by
+hand, are in `docs/test-cases.md`.
+
 ## Known open issues
 
-Verified 16 Dec 2026. Fixed items are removed rather than annotated, so
+Verified 21 Dec 2026. Fixed items are removed rather than annotated, so
 anything listed here is still live.
 
 - 21 lint warnings, all React rules: 8 `exhaustive-deps`, 7
@@ -237,11 +246,22 @@ anything listed here is still live.
   text is gone unless the owner's DocuMend had already fetched it. The page
   says so before they choose. The owner's own text is always kept in Version
   history.
-- **Two accounts in one browser:** when a second account signs in, the titles,
-  dates and word counts of documents the first account left in this browser are
-  added to the second account's list on the server (found 20 Dec 2026, older
-  than S3). The text is not: sealed text stays locked. `src/sync/metadata.js`
-  has no check like `isForeign()` in `blobs.js`.
+- **Sync between two devices, high: text can be lost** (found 21 Dec 2026, all in
+  `src/sync/blobs.js`). A device that already has a document never asks for a
+  newer copy; when someone writes on in that older copy, it replaces the newer
+  text on the server. A document opened while its text is still downloading is
+  shown empty, and typing there replaces the text for the whole account. An
+  upload that arrives before the document's title gets a 404 and is dropped
+  until the next change.
+- **Two accounts in one browser:** documents the first account made offline, and
+  that never reached the server, are added to the list of the next account that
+  signs in: titles, dates and word counts. Those already on the server are
+  refused, and sealed text stays locked. `src/sync/metadata.js` has no check
+  like `isForeign()` in `blobs.js`.
+- **Server errors, low:** `api/src/server.js` sets its error handler after the
+  routes, so the routes answer with the raw error text.
+- **My documents, low:** the search box says "content", but only titles, types
+  and tags are searched.
 - **Track changes, by design:** only words are tracked. Formatting, pictures,
   tables and splitting or joining paragraphs change straight away, and typing
   on `/shared` is not marked (that page has no Track changes button).

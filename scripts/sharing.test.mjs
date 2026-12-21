@@ -1,0 +1,482 @@
+/**
+ * What leaves the browser, and what must not: encrypted sync between two
+ * devices, sharing between accounts, sending by room code or file, and
+ * working without a connection. Every device is a browser of its own
+ * (scripts/test-kit/browser.mjs). Needs Chrome or Edge.
+ * Run with `npm run test:sharing`.
+ */
+import { after, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { startApp } from './test-kit/browser.mjs';
+
+const app = await startApp('sharing');
+after(() => app.close());
+
+const member = app.test('member');
+const visitor = app.test('person');
+
+const SECRET = 'a made-up sync password';
+const onServer = () => app.api.database.everything();
+const textOf = (page) => page.run(() => document.querySelector('.ProseMirror')?.innerText.trim() ?? '');
+const showsText = (page, words) => page.waitFor((text) => document.querySelector('.ProseMirror')?.innerText.includes(text), words);
+/** Everything this browser holds, as it is written on the disk. */
+const inBrowser = (page) => page.run(async () => {
+  const { db } = window.parts('storage/db');
+  return JSON.stringify([await Promise.all(db.tables.map((table) => table.toArray())), { ...localStorage }, { ...sessionStorage }]);
+});
+/** Waits until the account's list holds every document of this browser. */
+const listed = (page) => page.waitFor(async () => (await window.parts('storage/db').db.syncQueue.count()) === 0);
+/** Turns sync on without going through Settings. Gives the backup code. */
+async function protect(page) {
+  await listed(page);
+  return page.run((secret) => window.parts('sync/vaultSetup').setUpSync(secret), SECRET);
+}
+const unlock = (page) => page.run((secret) => window.parts('sync/vaultSetup').unlockSync(secret), SECRET);
+/** The text of a document and of all its versions in this browser. */
+const allText = (page, id) => page.run(async (doc) => {
+  const { getVersionText, listVersions } = window.parts('storage/versions');
+  const { content } = await window.parts('storage/documents').getDocument(doc);
+  return [content, ...await Promise.all((await listVersions(doc)).map(getVersionText))].join(' ');
+}, id);
+/** As coming back to the tab does: the page looks for news at once, not on its next round. */
+const look = (page) => page.run(() => { document.dispatchEvent(new Event('visibilitychange')); });
+
+/** A second device of the same account. */
+async function device(open, account) {
+  const page = await open('person');
+  await app.signIn(page, account);
+  return page;
+}
+/** Waits until the server has an encrypted copy of this document, at least this new. */
+/** Waits until this browser has the text of the document. */
+const arrived = (page, id) => page.waitFor(async (doc) => {
+  const record = await window.parts('storage/db').db.documents.get(doc);
+  return record && window.parts('storage/textSeal').textLength(record) > 0;
+}, id);
+/** Makes some requests of this page slow, as the free server is after a pause. */
+const slow = (page, method, ending, ms) => page.run((kind, end, delay) => {
+  const real = window.fetch;
+  window.fetch = async (url, options) => {
+    if ((options?.method ?? 'GET') === kind && new RegExp(end).test(String(url))) await new Promise((resolve) => { setTimeout(resolve, delay); });
+    return real(url, options);
+  };
+}, method, ending, ms);
+const uploaded = (page, id, version = 1) => page.waitFor(async (doc, wanted) => (await window.parts('storage/db').db.blobMeta.get(doc))?.version >= wanted, id, version);
+
+describe('encrypted sync', { concurrency: 4 }, () => {
+  member('turning it on: the passwords must match, be long enough, and the backup code be saved', async (page) => {
+    const id = await page.seed('Chapter one', '<p>The hidden sentence.</p>');
+    await listed(page);
+    await page.go('/settings');
+    await page.fill('#vault-pass', SECRET);
+    await page.fill('#vault-confirm', 'another one entirely');
+    await page.click('Turn on sync');
+    await page.sees("Those two passwords don't match.");
+    await page.fill('#vault-pass', 'short');
+    await page.fill('#vault-confirm', 'short');
+    await page.click('Turn on sync');
+    await page.sees('at least 12 characters');
+    await page.fill('#vault-pass', SECRET);
+    await page.fill('#vault-confirm', SECRET);
+    await page.click('Turn on sync');
+    await page.sees('This is your backup code');
+    assert.ok(await page.run(() => [...document.querySelectorAll('button')].find((node) => node.innerText.trim() === 'Done').disabled));
+    await page.click("I've saved this backup code");
+    await page.click('Done');
+    await page.sees('Sync is on');
+    await uploaded(page, id);
+  });
+
+  member('afterwards neither this browser nor the server holds readable text, the password or the code', async (page) => {
+    const id = await page.seed('Chapter one', '<p>The hidden sentence.</p>');
+    await page.run((doc) => window.parts('storage/versions').createVersion(doc, { label: 'First' }), id);
+    assert.ok((await inBrowser(page)).includes('hidden sentence'), 'before: readable here');
+    const code = await protect(page);
+    await uploaded(page, id);
+    for (const [where, everything] of Object.entries({
+      'this browser': await inBrowser(page), 'the server': onServer(), 'what was sent': JSON.stringify(page.requests),
+    })) {
+      for (const secret of ['hidden sentence', SECRET, code]) assert.ok(!everything.includes(secret), `${where} holds “${secret}”`);
+    }
+    await page.edit(id);
+    assert.equal(await textOf(page), 'The hidden sentence.');
+  });
+
+  member('a second device sees the list at once, and the text after the sync password', async (page, open) => {
+    const id = await page.seed('Chapter one', '<p>Written on the laptop.</p>');
+    await protect(page);
+    await uploaded(page, id);
+    const phone = await device(open, page.account);
+    await phone.go('/documents');
+    await phone.sees('Chapter one');
+    await phone.sees('On another device');
+    assert.ok(!(await inBrowser(phone)).includes('laptop'));
+    await phone.go(`/editor?doc=${id}`);
+    await phone.click('Unlock sync');
+    await phone.at('/settings');
+    await phone.fill('#vault-secret', 'not the password');
+    await phone.click('Unlock');
+    await phone.sees("That password didn't work.");
+    await phone.fill('#vault-secret', SECRET);
+    await phone.click('Unlock');
+    await phone.sees('Sync is on');
+    await arrived(phone, id);
+    await phone.go(`/editor?doc=${id}`);
+    await showsText(phone, 'Written on the laptop.');
+  });
+
+  // Known bug: the editor opens the empty record that blobs.js writes before the text is there.
+  // One letter typed into that empty page replaces the text of the whole account.
+  member('a document opened on the second device while its text is still coming is not shown as empty', async (page, open) => {
+    const id = await page.seed('Chapter one', '<p>Written on the laptop.</p>');
+    await protect(page);
+    await uploaded(page, id);
+    const phone = await device(open, page.account);
+    await slow(phone, 'GET', '/blob$', 2500);
+    await unlock(phone);
+    await phone.waitFor((doc) => window.parts('storage/documents').hasDocument(doc), id);
+    await phone.go(`/editor?doc=${id}`);
+    await arrived(phone, id);
+    await showsText(phone, 'Written on the laptop.');
+  }, { todo: 'blobs.js materializeAndPull(): the empty record is opened before its text arrives' });
+
+  // Known bug: the server does not know the document yet and answers 404, and drainBlobs() gives up on it.
+  member('the encrypted copy is sent even when the document reaches the list a little later', async (page) => {
+    await slow(page, 'PUT', '/documents/[^/]+$', 4000);
+    const id = await page.seed('Chapter one', '<p>Made a moment ago.</p>');
+    await page.run((secret) => window.parts('sync/vaultSetup').setUpSync(secret), SECRET);
+    await uploaded(page, id);
+  }, { todo: 'blobs.js drainBlobs(): an upload that came too early is never tried again' });
+
+  member('the backup code opens the documents when the password is forgotten', async (page, open) => {
+    await page.seed('Chapter one', '<p>Words.</p>');
+    const code = await protect(page);
+    const phone = await device(open, page.account);
+    await phone.go('/settings');
+    await phone.click('Forgot your password? Use your backup code');
+    await phone.fill('#vault-secret', 'not a code');
+    await phone.click('Unlock');
+    await phone.sees('not in the right format');
+    await phone.fill('#vault-secret', code);
+    await phone.click('Unlock');
+    await phone.sees('Sync is on');
+  });
+
+  member('locking this device closes the text until the password is given again', async (page) => {
+    const id = await page.seed('Chapter one', '<p>Behind the lock.</p>');
+    await protect(page);
+    await page.go('/settings');
+    await page.click('Lock this device');
+    await page.sees('Your documents are locked');
+    await page.go(`/editor?doc=${id}`);
+    await page.waitFor(() => document.querySelector('#unlock-secret') || /This document is locked/.test(document.body.innerText));
+    if (!await page.run(() => Boolean(document.querySelector('#unlock-secret')))) await page.click('.editor-empty-note button');
+    await page.click('Not now');
+    assert.ok(!(await textOf(page)).includes('Behind'));
+    await page.click('.editor-empty-note button');
+    await page.fill('#unlock-secret', SECRET);
+    await page.press('Enter');
+    await showsText(page, 'Behind the lock.');
+  });
+
+  member('a change made on one device reaches the other', async (page, open) => {
+    const id = await page.seed('Chapter one', '<p>First text.</p>');
+    await protect(page);
+    await uploaded(page, id);
+    const phone = await device(open, page.account);
+    await unlock(phone);
+    await arrived(phone, id);
+    await phone.edit(id);
+    await phone.click('.ProseMirror');
+    await phone.press('End');
+    await phone.type(' And more from the phone.');
+    await uploaded(phone, id, 2);
+    await page.reload();
+    await page.go(`/editor?doc=${id}`);
+    await showsText(page, 'And more from the phone.');
+  }, { todo: 'blobs.js pullMissingBlobs(): a device that already has a copy never asks for a newer one' });
+
+  member('writing on in an older copy does not wipe out what the other device wrote', async (page, open) => {
+    const id = await page.seed('Chapter one', '<p>First text.</p>');
+    await protect(page);
+    await uploaded(page, id);
+    const phone = await device(open, page.account);
+    await unlock(phone);
+    await arrived(phone, id);
+    await phone.run((doc) => window.parts('storage/documents').updateDocument(doc, { content: '<p>First text. More from the phone.</p>' }), id);
+    await uploaded(phone, id, 2);
+    await page.edit(id);
+    await page.click('.ProseMirror');
+    await page.type('Laptop. ');
+    await uploaded(page, id, 2);
+    await page.type('Again. ');
+    await uploaded(page, id, 3);
+    assert.match(await allText(page, id), /More from the phone/);
+  }, { todo: 'blobs.js resolveConflict(): the open editor saves its older text over the newer one' });
+
+  member('when both devices changed the same document, no text is lost', async (page, open) => {
+    const id = await page.seed('Chapter one', '<p>First text.</p>');
+    await protect(page);
+    await uploaded(page, id);
+    const phone = await device(open, page.account);
+    await unlock(phone);
+    await arrived(phone, id);
+    const change = (where, html) => where.run((doc, content) => window.parts('storage/documents').updateDocument(doc, { content }), id, html);
+    await change(page, '<p>From the laptop.</p>');
+    await uploaded(page, id, 2);
+    await change(phone, '<p>From the phone.</p>');
+    await uploaded(phone, id, 2);
+    const kept = await allText(phone, id);
+    assert.match(kept, /From the laptop/);
+    assert.match(kept, /From the phone/);
+  });
+});
+
+describe('sharing between accounts', { concurrency: 4 }, () => {
+  /** Two accounts that can share, and a document of the first one shared with the second. */
+  async function sharing(page, open, permission) {
+    const reader = await open('member', 'Reading Person');
+    await Promise.all([protect(page), protect(reader)]);
+    await reader.run(() => window.parts('share/sharedDocs').setReceiving(true));
+    const id = await page.seed('Shared chapter', '<p>For your eyes.</p>');
+    await page.go(`/share?doc=${id}`);
+    await page.fill('#people-email', reader.account.email);
+    if (permission === 'EDIT') await page.choose('#people-permission', 'EDIT');
+    await page.click('.people-form button[type=submit]');
+    await page.sees('Their safety code is');
+    const code = await page.run(() => document.querySelector('.people-code').innerText);
+    await page.click('.people-confirm .people-go');
+    await page.waitFor(() => document.querySelector('.people-list'));
+    return { reader, id, code };
+  }
+  async function openShared(reader) {
+    await reader.go('/documents');
+    await reader.click('Shared with me');
+    await reader.click('.shared-row');
+    await reader.at('/shared');
+    await reader.waitFor(() => document.querySelector('.ProseMirror')?.innerText.trim() && !document.querySelector('.shared-paper-wrap').hidden);
+  }
+
+  member('view only: the other person reads it, cannot type in it, and it is not kept in their browser', async (page, open) => {
+    const { reader, code } = await sharing(page, open, 'VIEW');
+    await openShared(reader);
+    assert.equal(await textOf(reader), 'For your eyes.');
+    await reader.sees('Can view');
+    await reader.click('.ProseMirror');
+    await reader.type('I should not be able to.');
+    assert.equal(await textOf(reader), 'For your eyes.');
+    assert.ok(!(await inBrowser(reader)).includes('For your eyes'));
+    assert.ok(!onServer().includes('For your eyes'), 'the server cannot read the text');
+    assert.ok(!JSON.stringify(app.api.database.rowsOf('SharedDocument')).includes('Shared chapter'), 'nor the title it passes on');
+    const theirs = await reader.run(async () => (await window.parts('share/sharedDocs').receiving()).code);
+    assert.equal(code, theirs, 'both see the same safety code');
+  });
+
+  member('a change by the owner reaches the other person; stopping the share closes it', async (page, open) => {
+    const { reader, id } = await sharing(page, open, 'VIEW');
+    await openShared(reader);
+    await page.run((doc) => window.parts('storage/documents').updateDocument(doc, { content: '<p>A newer text.</p>' }), id);
+    await page.waitFor(async (doc) => (await window.parts('storage/db').db.shares.get(doc)).revision >= 2, id);
+    await look(reader);
+    await showsText(reader, 'A newer text.');
+    await page.click('.people-remove');
+    await page.asked(/Stop sharing/);
+    await page.waitFor(() => !document.querySelector('.people-list'));
+    await look(reader);
+    await reader.sees('not shared with you any more');
+    assert.equal(await textOf(reader), '');
+  });
+
+  member('someone who may edit changes it; the owner loads that, and the old text stays in the versions', async (page, open) => {
+    const { reader, id } = await sharing(page, open, 'EDIT');
+    await page.edit(id);
+    await openShared(reader);
+    await reader.sees('Can edit');
+    await reader.click('.ProseMirror');
+    await reader.press('End');
+    await reader.type(' Now with a remark.');
+    await reader.waitFor(() => /saved/i.test(document.querySelector('.shared-save')?.innerText ?? '') && !/not|unsaved/i.test(document.querySelector('.shared-save').innerText));
+    await page.run(() => window.parts('share/sharedDocs').checkShare(new URLSearchParams(location.search).get('doc')));
+    await page.click('Load their version');
+    await showsText(page, 'Now with a remark.');
+    assert.match(await allText(page, id), /For your eyes\.</);
+  });
+
+  member('when two people write at the same time, the second one chooses', async (page, open) => {
+    const { reader, id } = await sharing(page, open, 'EDIT');
+    await openShared(reader);
+    await page.run((doc) => window.parts('storage/documents').updateDocument(doc, { content: '<p>The owner was first.</p>' }), id);
+    await page.waitFor(async (doc) => (await window.parts('storage/db').db.shares.get(doc)).revision >= 2, id);
+    await reader.click('.ProseMirror');
+    await reader.type('My words. ');
+    await reader.sees('changed this document while you were writing');
+    await reader.click('Keep mine');
+    await reader.waitFor(() => !document.querySelector('.shared-notice'));
+    assert.match(await textOf(reader), /My words\./);
+    await page.run((doc) => window.parts('share/sharedDocs').checkShare(doc), id);
+    await page.edit(id);
+    await page.click('Load their version').catch(() => {}); // a closed document takes the change by itself
+    await showsText(page, 'My words.');
+  });
+
+  member('the other person can take a shared document off their own list', async (page, open) => {
+    const { reader } = await sharing(page, open, 'VIEW');
+    await openShared(reader);
+    await reader.click('Remove from my list');
+    await reader.asked(/Remove “Shared chapter”/);
+    await reader.at('/documents');
+    await reader.waitFor(() => !document.querySelector('.shared-row'));
+  });
+
+  member('sharing says what is in the way: no sync password, your own address, someone who did not agree', async (page, open) => {
+    const id = await page.seed('Chapter one', '<p>Words.</p>');
+    await page.go(`/share?doc=${id}`);
+    await page.sees('Sharing needs a sync password');
+    await protect(page);
+    const find = async (email) => {
+      await page.fill('#people-email', email);
+      await page.click('.people-form button[type=submit]');
+    };
+    const other = await open('member', 'Quiet Person');
+    await page.waitFor(() => document.querySelector('#people-email'));
+    await find(other.account.email);
+    await page.waitFor(() => document.querySelector('.people-message')?.innerText.trim());
+    const refusal = await page.run(() => document.querySelector('.people-message').innerText);
+    await find('nobody@example.test');
+    await page.waitFor(() => document.querySelector('.people-message')?.innerText.trim());
+    assert.equal(await page.run(() => document.querySelector('.people-message').innerText), refusal, 'it never tells who has an account');
+    await find(page.account.email);
+    await page.waitFor((before) => ![before, undefined, ''].includes(document.querySelector('.people-message')?.innerText), refusal);
+  });
+});
+
+describe('sending a document directly', { concurrency: 4 }, () => {
+  member('with a room code, from one browser to the other, and the server sees none of it', async (page, open) => {
+    const friend = await open('member', 'Second Person');
+    await page.seed('Sent chapter', '<p>Straight to you.</p>');
+    await friend.seed('Something of theirs');
+    await page.go('/share');
+    await page.click('Create a code');
+    await page.waitFor(() => /^[A-Z0-9]{6}$/.test([...document.querySelectorAll('.share-key-code')].at(-1)?.innerText ?? ''));
+    const code = await page.run(() => [...document.querySelectorAll('.share-key-code')].at(-1).innerText);
+    await friend.go('/share');
+    await friend.fill('#join-code-input', code);
+    await friend.click('Join');
+    await page.sees('Ready to send');
+    await page.click('Send this document');
+    await friend.sees('Received “Sent chapter”');
+    await friend.click('Save as new document');
+    await friend.at('/editor');
+    await showsText(friend, 'Straight to you.');
+    assert.ok(!onServer().includes('Straight to you'));
+  });
+
+  member('in a locked file, which only the person it is for can open', async (page, open) => {
+    const friend = await open('member', 'Second Person');
+    await page.seed('Sent chapter', '<p>For one person only.</p>');
+    await friend.seed('Their document');
+    await friend.go('/share');
+    const keyOf = (who) => who.waitFor(() => document.querySelector('.share-key-code')?.innerText.startsWith('MIIB')).then(() => who.run(() => document.querySelector('.share-key-code').innerText));
+    const key = await keyOf(friend);
+    await page.go('/share');
+    await keyOf(page);
+    await page.fill('#package-name-input', 'for-you');
+    await page.fill('#recipient-key-input', key);
+    await page.click('Export file');
+    const bytes = await page.download('for-you.documend_secure_package');
+    assert.ok(!bytes.includes('For one person only'));
+    const file = await app.makeFile('for-you.documend_secure_package', bytes);
+    for (const [who, words] of [[page, 'could not be opened'], [friend, 'Opened “Sent chapter”']]) {
+      await who.attach('#import-file-input', file);
+      await who.click('Open file');
+      await who.sees(words);
+    }
+    await friend.click('Save as new document');
+    await friend.at('/editor');
+    await showsText(friend, 'For one person only.');
+  });
+});
+
+describe('without a connection', { concurrency: 4 }, () => {
+  member('with the server down, writing and saving go on, and the list follows when it is back', async (page) => {
+    const id = await page.seed('Chapter one', '<p>Before.</p>');
+    await page.cutOff(true);
+    await page.reload();
+    await page.edit(id);
+    await page.click('.ProseMirror');
+    await page.type('Written meanwhile. ');
+    await page.sees('Saved on this device');
+    await page.run((doc) => window.parts('storage/documents').renameDocument(doc, 'Renamed meanwhile'), id);
+    assert.ok(!onServer().includes('Renamed meanwhile'));
+    await page.cutOff(false);
+    await page.run(() => { window.dispatchEvent(new Event('online')); });
+    await page.waitFor(async () => (await window.parts('storage/db').db.syncQueue.count()) === 0);
+    assert.ok(onServer().includes('Renamed meanwhile'));
+  });
+
+  visitor('signing in without a connection says why it does not work', async (page) => {
+    await page.open('/login');
+    await page.cutOff(true);
+    await page.fill('#login-email', 'someone@example.test');
+    await page.fill('#login-password', 'a made-up password');
+    await page.click('.login-submit');
+    await page.sees('could not reach the server');
+  });
+
+  visitor('once visited, the app opens with no connection at all, and the checks still run', async (_, open) => {
+    const page = await open('person', { installed: true });
+    await page.open('/signup');
+    for (const [field, value] of Object.entries({ 'first-name': 'Train', 'last-name': 'Writer', email: 'train@example.test', password: 'a made-up password' })) await page.fill(`#${field}`, value);
+    await page.click('.signup-submit');
+    await page.at('/dashboard');
+    const id = await page.seed('On the train', '<p>The sample has 40 students. Everyone answered. The sample has 50 students.</p>');
+    await page.waitFor(async () => (await navigator.serviceWorker.getRegistration())?.active && navigator.serviceWorker.controller !== undefined);
+    await page.offline(true);
+    await page.reload();
+    await page.sees('You are offline');
+    await page.edit(id);
+    await page.sees('Numbers do not match');
+  });
+});
+
+describe('text from outside', { concurrency: 4 }, () => {
+  visitor('the clean-up removes anything that could run, and leaves honest text the same to the letter', async (page) => {
+    await page.open('/login');
+    const clean = (html) => page.run((dirty) => window.parts('storage/html').sanitizeHtml(dirty), html);
+    const attacks = ['<script>alert(1)</script>', '<img src=x onerror=alert(1)>', '<a href="java\nscript:alert(1)">x</a>', '<a href=" javascript:alert(1)">x</a>',
+      '<a href="data:text/html,<script>alert(1)</script>">x</a>', '<svg onload=alert(1)></svg>', '<iframe src="https://evil.example.test"></iframe>',
+      '<p style="background:url(https://evil.example.test)">x</p>', '<p onmouseover="alert(1)">x</p>', '<img src="https://evil.example.test/seen.png">',
+      '<form action="https://evil.example.test"><button>x</button></form>', '<math><mtext><script>alert(1)</script></mtext></math>'];
+    for (const attack of attacks) assert.ok(!/script|on\w+=|evil\.example|data:text|<form|<svg|<iframe/i.test(await clean(attack)), `${attack} → ${await clean(attack)}`);
+    const honest = '<h1>Title</h1><p style="text-align: center;">A <strong>bold</strong> <em>word</em> &amp; a <a target="_blank" rel="noopener noreferrer nofollow" href="https://example.test/">link</a></p>'
+      + '<ul><li><p>one</p></li></ul><table><tbody><tr><td colspan="1" rowspan="1"><p>cell</p></td></tr></tbody></table><blockquote><p>said</p></blockquote>';
+    assert.equal(await clean(honest), honest);
+  });
+
+  /** A second account signs in to this browser. Gives the titles in its list on the server. */
+  async function secondAccount(page, open) {
+    const { account } = await open('member', 'Second Account');
+    await page.click('Log out');
+    await page.sees('Take a quiet exit?');
+    await page.click('.dash-modal-actions button', { nth: 1 });
+    await page.waitFor(() => !document.querySelector('.dash-shell'));
+    await page.cutOff(false);
+    await app.signIn(page, account);
+    await page.run(() => window.parts('sync/metadata').remoteListAsked());
+    await listed(page);
+    const { id } = app.api.database.rowsOf('User').find(({ email }) => email === account.email);
+    return app.api.database.rowsOf('DocumentMeta').filter(({ userId }) => userId === id).map(({ title }) => title);
+  }
+  member('a second account in the same browser does not get the first one’s documents in its list', async (page, open) => {
+    await page.seed('A title of the first account', '<p>Words.</p>');
+    await listed(page);
+    assert.deepEqual(await secondAccount(page, open), []);
+  });
+
+  // Known bug: src/sync/metadata.js does not ask whose document it is.
+  member('nor those the first one made without a connection', async (page, open) => {
+    await page.cutOff(true);
+    await page.seed('Made offline by the first account', '<p>Words.</p>');
+    assert.deepEqual(await secondAccount(page, open), []);
+  }, { todo: 'metadata.js: what is waiting to be sent goes to whoever signs in next' });
+});
