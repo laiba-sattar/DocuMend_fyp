@@ -334,14 +334,17 @@ describe('documents', { concurrency: 4 }, () => {
     await page.sees('Water quality');
   });
 
-  // Known bug: the box says "title, tag, or content", but the text is not searched.
-  member('My documents: searching for words inside a document', async (page) => {
+  member('My documents: the search box looks at titles, types and tags, as it says', async (page) => {
     await page.seed('Chapter one', '<p>The mitochondria is here.</p>');
     await page.go('/documents');
+    assert.equal(await page.run(() => document.querySelector('[type="search"]').placeholder), 'Search by title, type or tag');
+    await page.fill('[type="search"]', 'chapter');
+    await page.waitFor(() => document.body.innerText.includes('Chapter one'));
+    await page.fill('[type="search"]', 'thesis');
+    await page.waitFor(() => document.body.innerText.includes('Chapter one'));
     await page.fill('[type="search"]', 'mitochondria');
-    await page.sees('matches');
-    assert.ok(await page.run(() => document.body.innerText.includes('Chapter one')));
-  }, { todo: 'MyDocuments.jsx: the search box promises content, and looks at titles, types and tags only' });
+    await page.sees('Nothing here matches');
+  });
 
   member('folders: one inside another, and deleting a folder keeps what is in it', async (page) => {
     await page.go('/documents');

@@ -109,7 +109,7 @@ time is short.
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
 | DOC-01 | Search part of a title | Only matching documents stay | yes | |
-| DOC-02 | Search a word that is only inside the text | Known fail: only titles, types and tags are searched | yes | |
+| DOC-02 | Search a word that is only inside the text | The box says it searches titles, types and tags; the document is not found | yes | |
 | DOC-03 | Search something that does not exist | "Nothing here matches", with a button that shows everything again | yes | |
 | DOC-04 | Press each type button | The list follows | yes | |
 | DOC-05 | Open a folder, then a folder inside it, and go back by the path at the top | The right documents every time | yes | |
@@ -347,7 +347,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 21 Dec 2026: **219 pass, 1 known fail** out of 220, in about 5 minutes.
+Run on 21 Dec 2026: **all 220 pass**, in about 5 minutes.
 The writing engine has 133 more tests of its own, all pass, and both versions
 of it gave the same answers on 840 documents.
 
@@ -364,9 +364,7 @@ is fixed and its `todo` is taken out.
 
 ## Known fails
 
-| Problem | What happens | Where |
-|---|---|---|
-| Search promises more than it does | The box in My documents says "content", but only titles, types and tags are searched. | `src/pages/MyDocuments.jsx` |
+None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 
 ## The server
 
@@ -449,7 +447,7 @@ is fixed and its `todo` is taken out.
 | APP-21 | the dashboard counts documents, and can open and delete them | Pass |
 | APP-22 | marking a document as done is counted, and can be taken back | Pass |
 | APP-23 | My documents: searching by title, and choosing a type | Pass |
-| APP-24 | My documents: searching for words inside a document | Known fail |
+| APP-24 | My documents: the search box looks at titles, types and tags, as it says | Pass |
 | APP-25 | folders: one inside another, and deleting a folder keeps what is in it | Pass |
 | APP-26 | a copy gets a name of its own, and changing it leaves the original alone | Pass |
 | APP-27 | the Basic plan stops at ten documents, whichever way one is made | Pass |
