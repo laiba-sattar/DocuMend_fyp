@@ -347,7 +347,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 21 Dec 2026: **216 pass, 4 known fails** out of 220, in about 5 minutes.
+Run on 21 Dec 2026: **217 pass, 3 known fails** out of 220, in about 5 minutes.
 The writing engine has 133 more tests of its own, all pass, and both versions
 of it gave the same answers on 840 documents.
 
@@ -366,7 +366,6 @@ is fixed and its `todo` is taken out.
 
 | Problem | What happens | Where |
 |---|---|---|
-| **An encrypted copy is sometimes never sent** | When the copy reaches the server before the title does, the server answers 404 and the copy is dropped until the next change. | `src/sync/blobs.js`, `drainBlobs()` |
 | Titles reach another account | Documents made offline by one account go to the list of whoever signs in next in that browser. Titles only, never the text. | `src/sync/metadata.js`, `reconcile()` |
 | Server errors show technical words | The person sees the server's own error text in place of "Something went wrong on the server." | `api/src/server.js` |
 | Search promises more than it does | The box in My documents says "content", but only titles, types and tags are searched. | `src/pages/MyDocuments.jsx` |
@@ -500,7 +499,7 @@ is fixed and its `todo` is taken out.
 | SHR-02 | afterwards neither this browser nor the server holds readable text, the password or the code | Pass |
 | SHR-03 | a second device sees the list at once, and the text after the sync password | Pass |
 | SHR-04 | a document opened on the second device while its text is still coming is not shown as empty | Pass |
-| SHR-05 | the encrypted copy is sent even when the document reaches the list a little later | Known fail |
+| SHR-05 | the encrypted copy is sent even when the document reaches the list a little later | Pass |
 | SHR-06 | the backup code opens the documents when the password is forgotten | Pass |
 | SHR-07 | locking this device closes the text until the password is given again | Pass |
 | SHR-08 | a change made on one device reaches the other | Pass |

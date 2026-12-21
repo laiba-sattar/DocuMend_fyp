@@ -247,9 +247,6 @@ anything listed here is still live.
   text is gone unless the owner's DocuMend had already fetched it. The page
   says so before they choose. The owner's own text is always kept in Version
   history.
-- **Sync between two devices** (found 21 Dec 2026, `src/sync/blobs.js`): an
-  upload that arrives before the document's title gets a 404 and is dropped
-  until the next change.
 - **Two accounts in one browser:** documents the first account made offline, and
   that never reached the server, are added to the list of the next account that
   signs in: titles, dates and word counts. Those already on the server are
