@@ -240,8 +240,8 @@ text and wait a second. Empty the page before the next one. In the examples
 | SYN-05 | Unlock with the backup code instead | It opens | yes | |
 | SYN-06 | Lock this device, then open a document | It asks for the password | yes | |
 | SYN-07 | Leave the tab alone for 30 minutes | It asks for the password again | no | |
-| SYN-08 | Change a document in Browser 2, wait 10 seconds, open it in Browser 1 | Known fail: Browser 1 keeps showing its own older text | yes | |
-| SYN-09 | Write in that older text in Browser 1 | Known fail: Browser 2's words are replaced on the server | yes | |
+| SYN-08 | Change a document in Browser 2, wait 10 seconds, then click into Browser 1's tab and open it there | Browser 2's text is shown | yes | |
+| SYN-09 | Open a document in Browser 1, change it in Browser 2, then type in Browser 1 | A note says it was changed on another device; Browser 2's words stay on the server. "Load their version" shows them, and Browser 1's text is in Version history | yes | |
 | SYN-10 | In Browser 2 unlock and open a document at once, on a slow connection | The text appears as soon as it has arrived; the page is never empty with the text missing | yes | |
 | SYN-11 | F12 → Application → IndexedDB → documents, with sync on | `content` is empty and `sealed` is unreadable | yes | |
 
@@ -347,7 +347,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 21 Dec 2026: **212 pass, 6 known fails** out of 218, in about 5 minutes.
+Run on 21 Dec 2026: **216 pass, 4 known fails** out of 220, in about 5 minutes.
 The writing engine has 133 more tests of its own, all pass, and both versions
 of it gave the same answers on 840 documents.
 
@@ -366,8 +366,6 @@ is fixed and its `todo` is taken out.
 
 | Problem | What happens | Where |
 |---|---|---|
-| **Text can be lost: the older copy wins** | A device that still shows the older text writes over what the other device wrote. The newer words are then only on that other device. | `src/sync/blobs.js`, `resolveConflict()` |
-| **Changes do not reach the other device** | A device that already has a document never asks for a newer copy. | `src/sync/blobs.js`, `pullMissingBlobs()` |
 | **An encrypted copy is sometimes never sent** | When the copy reaches the server before the title does, the server answers 404 and the copy is dropped until the next change. | `src/sync/blobs.js`, `drainBlobs()` |
 | Titles reach another account | Documents made offline by one account go to the list of whoever signs in next in that browser. Titles only, never the text. | `src/sync/metadata.js`, `reconcile()` |
 | Server errors show technical words | The person sees the server's own error text in place of "Something went wrong on the server." | `api/src/server.js` |
@@ -398,6 +396,7 @@ is fixed and its `todo` is taken out.
 | API-17 | a verified address joins the account it already has; an unverified one cannot take it over | Pass |
 | API-18 | forged, expired and foreign sign-in tokens are refused | Pass |
 | API-19 | the list keeps title, type, size and date, newest first | Pass |
+| API-42 | the list says which version of its encrypted copy the server holds | Pass |
 | API-20 | a request that carries document text is refused, and nothing of it is stored | Pass |
 | API-21 | a field the list does not know is dropped, and wrong values are refused | Pass |
 | API-22 | one account cannot see, change or delete another account’s documents | Pass |
@@ -504,9 +503,10 @@ is fixed and its `todo` is taken out.
 | SHR-05 | the encrypted copy is sent even when the document reaches the list a little later | Known fail |
 | SHR-06 | the backup code opens the documents when the password is forgotten | Pass |
 | SHR-07 | locking this device closes the text until the password is given again | Pass |
-| SHR-08 | a change made on one device reaches the other | Known fail |
-| SHR-09 | writing on in an older copy does not wipe out what the other device wrote | Known fail |
+| SHR-08 | a change made on one device reaches the other | Pass |
+| SHR-09 | writing on in an older copy does not wipe out what the other device wrote | Pass |
 | SHR-10 | when both devices changed the same document, no text is lost | Pass |
+| SHR-26 | a document that is not open takes the newer copy when the tab is looked at again | Pass |
 | | **sharing between accounts** | |
 | SHR-11 | view only: the other person reads it, cannot type in it, and it is not kept in their browser | Pass |
 | SHR-12 | a change by the owner reaches the other person; stopping the share closes it | Pass |

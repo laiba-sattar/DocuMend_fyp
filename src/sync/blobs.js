@@ -13,18 +13,30 @@
  * few seconds after the last change. Each upload says which server version it
  * is based on, so two devices editing the same document cannot silently
  * overwrite each other — the loser keeps its text as a version snapshot.
+ *
+ * The account's list says which version the server holds of each copy
+ * (`blobVersion` in `remoteDocs`). A newer one replaces a document only while
+ * it is not on screen (storage/openLock.js). On screen, the editor shows a note,
+ * and nothing of that document is sent until the newer copy is loaded.
  */
 import { db, newId } from '../storage/db';
 import { api } from '../api/client';
 import { encryptContent, decryptContent } from '../storage/vault';
-import { getVaultKey } from '../storage/vaultSession';
+import { getVaultKey, peekVaultKey } from '../storage/vaultSession';
+import { whileClosed } from '../storage/openLock';
+import { pullRemote, remoteListAsked } from './metadata';
 import { wordsInHtml } from '../storage/html';
 import { copyFields, isForeign, openText, sealFields, textLength } from '../storage/textSeal.js';
 import { logEvent } from '../storage/auditLog';
 
 const DEBOUNCE_MS = 4000;
+const CHECK_EVERY_MS = 60 * 1000;
 let timer = null;
+let checkTimer = null;
 let draining = false;
+
+/** Every tab takes turns, so an upload never runs while a newer copy is being taken in. */
+const inTurn = (work) => (navigator.locks ? navigator.locks.request('documend-blobs', work) : work());
 
 /**
  * One line in the activity log for one round of uploads or downloads. Writing
@@ -74,14 +86,18 @@ export function queueBlobDelete(id) {
  * Keeps the text this device had as a version snapshot, then takes the
  * server's text. Nothing is lost silently. The two can also be the same, when
  * a shared document's change already came in through share/sharedDocs.js.
+ * Text that is just the copy the server had before is simply older, and is not
+ * kept again.
  */
 async function resolveConflict(id, key) {
   const local = await db.documents.get(id);
   const remote = await api.getBlob(id);
   const remoteHtml = await decryptContent(key, remote);
 
-  const same = textLength(local) && await openText(key, local).catch(() => null) === remoteHtml;
-  if (textLength(local) && !same) {
+  const localHtml = textLength(local) ? await openText(key, local).catch(() => null) : null;
+  const same = localHtml === remoteHtml;
+  const sentBefore = localHtml !== null && (await db.blobMeta.get(id))?.hash === await fingerprint(localHtml);
+  if (textLength(local) && !same && !sentBefore) {
     await db.versions.add({
       id: newId(),
       docId: id,
@@ -99,8 +115,37 @@ async function resolveConflict(id, key) {
   await db.blobMeta.put({ docId: id, version: remote.version, hash: await fingerprint(remoteHtml) });
 }
 
+/** Whether the account holds a newer copy of this document's text than this device has. */
+export async function newerElsewhere(id) {
+  if (!id) return false;
+  const [remote, meta] = await Promise.all([db.remoteDocs.get(id), db.blobMeta.get(id)]);
+  return (remote?.blobVersion ?? 0) > (meta?.version ?? 0);
+}
+
+/**
+ * Takes the account's newer copy of a document that is not on screen. Answers
+ * false, and changes nothing, while it is open: what is typed there is then
+ * kept here, and not sent, until the newer copy is loaded (loadNewerCopy).
+ */
+async function takeNewer(id, key) {
+  const taken = await whileClosed(id, async () => {
+    await resolveConflict(id, key);
+    await db.blobQueue.delete(id);
+    return true;
+  });
+  return taken === true;
+}
+
+/** Loads the newer copy into the document on screen. The text it replaces is kept as a version. */
+export const loadNewerCopy = (id) => inTurn(async () => {
+  const key = getVaultKey();
+  if (!key) throw new Error('Unlock your vault first.');
+  await resolveConflict(id, key);
+  await db.blobQueue.delete(id);
+});
+
 /** Uploads everything waiting. Oldest first, and stops at the first sign the network or session is gone. */
-export async function drainBlobs() {
+export const drainBlobs = () => inTurn(async () => {
   const key = getVaultKey();
   if (!key || draining) return;
   draining = true;
@@ -114,6 +159,11 @@ export async function drainBlobs() {
         continue;
       }
       try {
+        // Sent over a newer copy, this text would replace it.
+        if (await newerElsewhere(entry.id)) {
+          await takeNewer(entry.id, key);
+          continue;
+        }
         const text = await openText(key, doc);
         const sealed = await encryptContent(key, text);
         const meta = await db.blobMeta.get(entry.id);
@@ -126,8 +176,8 @@ export async function drainBlobs() {
         sent.push(entry.id);
       } catch (error) {
         if (error?.status === 409) {
-          await resolveConflict(entry.id, key);
-          await db.blobQueue.delete(entry.id);
+          await pullRemote(); // the list now says which version is newer
+          await takeNewer(entry.id, key);
           continue;
         }
         // This browser's copy cannot be opened, so there is nothing to send;
@@ -146,7 +196,7 @@ export async function drainBlobs() {
     draining = false;
     logTransfer('sync-up', sent);
   }
-}
+});
 
 /** Downloads one document's text from the server and opens it: { html, fields, meta } to store. */
 async function download(id) {
@@ -247,10 +297,33 @@ export async function pullRemoteDocument(id) {
   if (await materializeAndPull(row)) logTransfer('sync-down', [id]);
 }
 
+/** Takes in every newer copy the account holds, for the documents that are here and not on screen. */
+export const pullNewerBlobs = () => inTurn(async () => {
+  const key = peekVaultKey(); // also run on a timer, which is nobody using the tab
+  if (!key) return;
+  const received = [];
+  for (const row of await db.remoteDocs.toArray()) {
+    if (!await newerElsewhere(row.id) || !textLength(await db.documents.get(row.id))) continue;
+    try {
+      if (await takeNewer(row.id, key)) received.push(row.id);
+    } catch (error) {
+      if (!error?.status || error.status === 401) break;
+    }
+  }
+  logTransfer('sync-down', received);
+});
+
+/** Asks the account for newer copies now: on a timer, and when the tab or the connection comes back. */
+async function checkNow() {
+  if (document.visibilityState !== 'visible' || !peekVaultKey()) return;
+  await pullRemote();
+  await pullNewerBlobs().catch(() => {});
+}
+
 /**
  * Called once the vault is unlocked. Queues any local text the server does
  * not have the latest copy of, uploads it, then fetches what other devices
- * have added.
+ * have added or changed.
  */
 export async function startBlobSync() {
   const key = getVaultKey();
@@ -268,4 +341,10 @@ export async function startBlobSync() {
   }
   await drainBlobs();
   await pullMissingBlobs();
+  // After a reload the stored list is the old one; the new one is on its way.
+  remoteListAsked().then(pullNewerBlobs).catch(() => {});
+  if (checkTimer) return;
+  checkTimer = window.setInterval(checkNow, CHECK_EVERY_MS);
+  window.addEventListener('online', checkNow);
+  document.addEventListener('visibilitychange', checkNow);
 }

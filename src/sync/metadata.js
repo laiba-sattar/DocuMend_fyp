@@ -152,7 +152,8 @@ export async function drain() {
 /**
  * Fetches the account's list and keeps a copy, so the library can show
  * documents that live on another computer. Only metadata comes back — there
- * is no route that could return text.
+ * is no route that could return text. Each row also says which version of the
+ * encrypted copy the server holds (`blobVersion`, see sync/blobs.js).
  */
 export async function pullRemote() {
   if (!signedIn) return;

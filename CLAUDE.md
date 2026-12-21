@@ -185,8 +185,9 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 - `sanitizeHtml()` must leave clean HTML the same to the letter. The owner's
   devices compare texts, and one moved attribute looks like a change by
   somebody else.
-- An open editor holds its document (`holdOpen()`), so a change from somebody
-  else never replaces text on screen; the editor shows a note instead.
+- An open editor holds its document (`holdOpen()` in `src/storage/openLock.js`),
+  so a change from somebody else, or from another device of the same account,
+  never replaces text on screen; the editor shows a note instead.
 - Work done on a timer reads the key with `peekVaultKey()`. `getVaultKey()`
   counts as someone using the tab and would keep it unlocked for ever.
 - A document shared *with* this account is never written to IndexedDB.
@@ -246,10 +247,7 @@ anything listed here is still live.
   text is gone unless the owner's DocuMend had already fetched it. The page
   says so before they choose. The owner's own text is always kept in Version
   history.
-- **Sync between two devices, high: text can be lost** (found 21 Dec 2026, all in
-  `src/sync/blobs.js`). A device that already has a document never asks for a
-  newer copy; when someone writes on in that older copy, it replaces the newer
-  text on the server. An
+- **Sync between two devices** (found 21 Dec 2026, `src/sync/blobs.js`): an
   upload that arrives before the document's title gets a 404 and is dropped
   until the next change.
 - **Two accounts in one browser:** documents the first account made offline, and

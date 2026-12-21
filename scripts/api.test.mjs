@@ -263,6 +263,17 @@ test('the list keeps title, type, size and date, newest first', async () => {
   assert.deepEqual(data.documents.map(({ title }) => title), ['New', 'Old, renamed']);
 });
 
+test('the list says which version of its encrypted copy the server holds', async () => {
+  const me = await person();
+  await call('PUT', '/documents/list-plain', { token: me.token, body: meta() });
+  await call('PUT', '/documents/list-sealed', { token: me.token, body: meta() });
+  const seal = (expected) => call('PUT', '/documents/list-sealed/blob', { token: me.token, raw: randomBytes(40), headers: { 'content-type': 'application/octet-stream', 'x-iv': base64(12), 'x-expected-version': String(expected) } });
+  await seal(0);
+  await seal(1);
+  const { data } = await call('GET', '/documents', { token: me.token });
+  assert.deepEqual(Object.fromEntries(data.documents.map((doc) => [doc.id, doc.blobVersion])), { 'list-plain': null, 'list-sealed': 2 });
+});
+
 test('a request that carries document text is refused, and nothing of it is stored', async () => {
   const me = await person();
   for (const field of ['content', 'html', 'text', 'body', 'plainText']) {
