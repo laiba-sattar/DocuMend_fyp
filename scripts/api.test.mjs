@@ -60,8 +60,7 @@ test('a body that is not JSON is refused', async () => {
   assert.equal((await call('POST', '/auth/login', { raw: '{oops', headers: { 'content-type': 'application/json' } })).status, 400);
 });
 
-// Known bug: server.js sets its error handler after the routes, so they never use it.
-test('a server error never shows the server’s insides', { todo: 'server.js: the error handler is set after the routes' }, async () => {
+test('a server error never shows the server’s insides', async () => {
   const real = database.user.findUnique;
   database.user.findUnique = async () => { throw new Error('password column of table User'); };
   const failed = await call('POST', '/auth/login', { body: { email: 'a@example.test', password: 'x' } });
