@@ -16,8 +16,7 @@
  * additive: the deterministic engine has already answered before this ever
  * starts, and this only ever adds issues, never removes or replaces them.
  */
-import { splitSentences } from './fallback';
-import { selectCandidates } from './nli-candidates';
+import { claimSentences, selectCandidates } from './nli-candidates';
 
 /** More sentences than this and the O(n^2) pairing would cost too much latency. */
 const MAX_NLI_SENTENCES = 200;
@@ -132,17 +131,19 @@ async function classifyPair(tokenizer, model, a, b) {
  * Runs the NLI pass over a document, given the deterministic issues already
  * found (so it can skip pairs those checks already resolved).
  *
- *   const issues = await runNli(text, deterministicIssues, { onProgress, isStale });
+ *   const issues = await runNli(text, deterministicIssues, { outline, onProgress, isStale });
  *
- * `isStale()`, if given, is checked between the slow steps (embedding, each
- * classification) so a pass superseded by a newer keystroke can stop early
- * instead of finishing a scan for a document the writer already changed.
+ * `outline` is the one the engine got, so headings and the reference list are
+ * left out (see claimSentences). `isStale()`, if given, is checked between the
+ * slow steps (embedding, each classification) so a pass superseded by a newer
+ * keystroke can stop early instead of finishing a scan for a document the
+ * writer already changed.
  */
-export async function runNli(text, deterministicIssues, { onProgress, isStale } = {}) {
+export async function runNli(text, deterministicIssues, { outline = '', onProgress, isStale } = {}) {
   const { embedder, nliTokenizer, nliModel } = await ensurePipelines(onProgress);
   if (isStale?.()) return [];
 
-  const sentences = splitSentences(text).slice(0, MAX_NLI_SENTENCES);
+  const sentences = claimSentences(text, outline).slice(0, MAX_NLI_SENTENCES);
   if (sentences.length < 2) return [];
 
   const embeddings = await embedSentences(embedder, sentences);

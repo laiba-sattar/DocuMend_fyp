@@ -200,7 +200,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | CHK-27 | Press "Show me" on a card, then the fix button | It goes to the sentence; the fix is right and the card goes | part | |
 | CHK-28 | Press Ignore on a card, then reload | It goes at once and is back after the reload | yes | |
 | CHK-29 | Settings → Checks & storage: switch off Extra space | It is not reported any more, also after a reload | yes | |
-| CHK-30 | Settings: turn on "Find contradictions in different words", then use two sentences that disagree without the same words | A download the first time; then "Claims may disagree" can appear. It is a small model and misses some | part | |
+| CHK-30 | Settings: turn on "Find contradictions in different words", then use two sentences that disagree without the same words | A download the first time; then "Claims may disagree" can appear, never on a heading or the reference list. It is a small model and misses some | part | |
 | CHK-31 | Settings: turn on "Check references online", with one real DOI and one invented title | The real one is quiet; the invented one says "Reference not found online" | part | |
 | CHK-32 | AI Tools → Privacy scan, with an email, a phone number and a CNIC in the text | All three are listed; a click goes to each | yes | |
 | CHK-33 | Structure tab | The outline follows the headings; a click goes there | part | |
