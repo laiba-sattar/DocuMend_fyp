@@ -25,6 +25,7 @@ Indexed: `id` (key), `folderId`, `category`, `updatedAt`
 | `wordCount` | `0` | |
 | `status` | `"draft"` | `draft` / `done` |
 | `syncStatus` | `"local"` | `local` / `queued` / `synced` (S9) |
+| `ownerId` | `"cm4…"` | the account that made it (since 21 Dec 2026). `src/sync/metadata.js` tells no other account about it. Older records have none until the first account sends them. Not indexed |
 | `issueCount` | `0` | set by the engine (S6) |
 | `createdAt`, `updatedAt` | `1789000000000` | |
 
