@@ -105,12 +105,13 @@ import { clockTime, countWords, pageLabel, pagesFor } from '../storage/format';
 import { createVersion, maybeAutoVersion } from '../storage/versions';
 import { createFolder, deleteFolder, listFolderOptions } from '../storage/folders';
 import { listRemote, remoteListAsked } from '../sync/metadata';
-import { pullRemoteDocument } from '../sync/blobs';
+import { loadNewerCopy, newerElsewhere, pullRemoteDocument } from '../sync/blobs';
 import { vaultStatus } from '../sync/vaultSetup';
 import { peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
-import { checkShare, getShare, holdOpen, isBehind, loadChange, shareMessage } from '../share/sharedDocs';
+import { checkShare, getShare, isBehind, loadChange, shareMessage } from '../share/sharedDocs';
+import { holdOpen } from '../storage/openLock';
 import { buildExtensions } from '../editor/extensions';
 import { findRanges, replaceAll, replaceMatch } from '../editor/highlights';
 import {
@@ -287,6 +288,8 @@ function Editor() {
   const [remoteNotice, setRemoteNotice] = useState(null);
   // Set when this document is shared with another account (S9).
   const sharedRow = useLiveQuery(() => getShare(selectedId), [selectedId]);
+  // Set when another device of this account saved a newer copy of it.
+  const newerCopy = useLiveQuery(() => newerElsewhere(selectedId), [selectedId]);
   const [loadingChange, setLoadingChange] = useState(false);
   const [reloads, setReloads] = useState(0); // goes up to show the stored text again
 
@@ -654,14 +657,15 @@ function Editor() {
 
   const canEdit = () => Boolean(editor && !editor.isDestroyed && loadedIdRef.current);
 
-  /** Shows the change somebody made to this shared document. The text it replaces is kept as a version. */
+  /** Shows the change somebody made, or another device saved. The text it replaces is kept as a version. */
   const showSharedChange = async () => {
     if (!canEdit()) return;
     setLoadingChange(true);
     editor.setEditable(false, false); // nothing may be typed into text that is about to go
     try {
       if (!(await saveAll({ ask: true }))) return;
-      await loadChange(selectedId);
+      if (isBehind(sharedRow)) await loadChange(selectedId);
+      else await loadNewerCopy(selectedId);
       loadedIdRef.current = null;
       setReloads((count) => count + 1);
       announce('Their version is loaded. Yours is in Version history.');
@@ -1710,10 +1714,10 @@ function Editor() {
 
               <section className="editor-canvas-shell">
                 <div className="editor-paper-wrap">
-                  {isBehind(sharedRow) && !remoteNotice && (
+                  {(isBehind(sharedRow) || (newerCopy && vaultKey)) && !remoteNotice && (
                     <div className="editor-empty-note" role="status">
                       <p>
-                        {sharedRow.remoteBy ?? 'You, on another device,'} changed this document. Until you load that
+                        {(isBehind(sharedRow) && sharedRow.remoteBy) || 'You, on another device,'} changed this document. Until you load that
                         version, your own changes here are not sent. What you have now is kept in Version history.
                       </p>
                       <button type="button" onClick={showSharedChange} disabled={loadingChange}>

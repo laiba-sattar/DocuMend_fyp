@@ -31,12 +31,20 @@ export default async function documentRoutes(app) {
   app.addHook('preHandler', requireUser); // every route below needs an account
 
   app.get('/documents', async (request) => {
-    const documents = await prisma.documentMeta.findMany({
-      where: { userId: request.account.id, deletedAt: null },
-      orderBy: { deviceUpdatedAt: 'desc' },
-      take: 500,
-    });
-    return { documents };
+    const [documents, blobs] = await Promise.all([
+      prisma.documentMeta.findMany({
+        where: { userId: request.account.id, deletedAt: null },
+        orderBy: { deviceUpdatedAt: 'desc' },
+        take: 500,
+      }),
+      // Which version of each encrypted copy is here, so a device can tell its own is older.
+      prisma.documentBlob.findMany({
+        where: { userId: request.account.id },
+        select: { docId: true, version: true },
+      }),
+    ]);
+    const versions = new Map(blobs.map((blob) => [blob.docId, blob.version]));
+    return { documents: documents.map((doc) => ({ ...doc, blobVersion: versions.get(doc.id) ?? null })) };
   });
 
   app.put('/documents/:id', async (request, reply) => {

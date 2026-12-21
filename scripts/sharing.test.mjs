@@ -195,8 +195,29 @@ describe('encrypted sync', { concurrency: 4 }, () => {
     await uploaded(phone, id, 2);
     await page.reload();
     await page.go(`/editor?doc=${id}`);
+    // Taken in before the editor opened it, or announced on the page if it was already open.
+    await page.waitFor(() => /And more from the phone|changed this document/.test(document.body.innerText));
+    if (!(await textOf(page)).includes('And more from the phone')) await page.click('Load their version');
     await showsText(page, 'And more from the phone.');
-  }, { todo: 'blobs.js pullMissingBlobs(): a device that already has a copy never asks for a newer one' });
+  });
+
+  member('a document that is not open takes the newer copy when the tab is looked at again', async (page, open) => {
+    const id = await page.seed('Chapter one', '<p>First text.</p>');
+    await protect(page);
+    await uploaded(page, id);
+    const phone = await device(open, page.account);
+    await unlock(phone);
+    await arrived(phone, id);
+    await phone.run((doc) => window.parts('storage/documents').updateDocument(doc, { content: '<p>First text. From the phone.</p>' }), id);
+    await uploaded(phone, id, 2);
+    await look(page);
+    await uploaded(page, id, 2);
+    assert.match(await allText(page, id), /From the phone/);
+    // The laptop's text was the copy the server had before: it is not kept again as a version.
+    assert.equal(await page.run((doc) => window.parts('storage/versions').listVersions(doc).then((list) => list.length), id), 0);
+    await page.go(`/editor?doc=${id}`);
+    await showsText(page, 'From the phone.');
+  });
 
   member('writing on in an older copy does not wipe out what the other device wrote', async (page, open) => {
     const id = await page.seed('Chapter one', '<p>First text.</p>');
@@ -210,11 +231,23 @@ describe('encrypted sync', { concurrency: 4 }, () => {
     await page.edit(id);
     await page.click('.ProseMirror');
     await page.type('Laptop. ');
-    await uploaded(page, id, 2);
+    await page.sees('changed this document'); // the server refused the older copy
     await page.type('Again. ');
+    await page.waitFor(async (doc) => (await window.parts('storage/documents').getDocument(doc)).content.includes('Again.'), id);
+    await page.run(() => window.parts('sync/blobs').drainBlobs());
+    const onTheServer = () => app.api.database.rowsOf('DocumentBlob').find((row) => row.docId === id).version;
+    assert.equal(onTheServer(), 2, 'nothing of the older copy is sent');
+    await page.click('Load their version');
+    await showsText(page, 'More from the phone.');
+    const kept = await allText(page, id);
+    assert.match(kept, /More from the phone/);
+    assert.match(kept, /Laptop\. Again\./);
+    await page.click('.ProseMirror');
+    await page.press('End');
+    await page.type(' Then more.');
     await uploaded(page, id, 3);
-    assert.match(await allText(page, id), /More from the phone/);
-  }, { todo: 'blobs.js resolveConflict(): the open editor saves its older text over the newer one' });
+    assert.equal(onTheServer(), 3);
+  });
 
   member('when both devices changed the same document, no text is lost', async (page, open) => {
     const id = await page.seed('Chapter one', '<p>First text.</p>');

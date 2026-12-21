@@ -32,6 +32,7 @@ import { sanitizeHtml, wordsInHtml } from '../storage/html.js';
 import { logEvent } from '../storage/auditLog';
 import { queueUpsert } from '../sync/metadata';
 import { queueBlobUpload } from '../sync/blobs';
+import { whileClosed } from '../storage/openLock';
 import {
   createAccountKey, createDocumentKey, lockFor, openAccountKey, openOwnerKey, openPart, safetyCode, sealOwnerKey,
   sealPart, unlockDocumentKey,
@@ -117,27 +118,6 @@ export async function setReceiving(on) {
 
 /** Every tab of this browser takes turns, so two of them never send or replace the same text at once. */
 const inTurn = (work) => (navigator.locks ? navigator.locks.request('documend-shares', work) : work());
-
-const openLock = (docId) => `documend-open:${docId}`;
-
-/**
- * The editor says which document is on screen, in any tab. Its text is then
- * never replaced from underneath the writer. Wait for `ready` before reading
- * the text: a change may be going in at that very moment.
- */
-export function holdOpen(docId) {
-  let release;
-  const closed = new Promise((resolve) => { release = resolve; });
-  const ready = new Promise((resolve) => {
-    if (!navigator.locks) resolve();
-    else navigator.locks.request(openLock(docId), { mode: 'shared' }, () => { resolve(); return closed; }).catch(resolve);
-  });
-  return { ready, release };
-}
-
-const whileClosed = (docId, work) => (navigator.locks
-  ? navigator.locks.request(openLock(docId), { ifAvailable: true }, (lock) => (lock ? work() : undefined))
-  : undefined);
 
 export const isBehind = (row) => Boolean(row) && row.remoteRevision !== row.revision;
 

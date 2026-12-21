@@ -76,6 +76,12 @@ Versions 2 to 4 added `syncQueue`, `remoteDocs`, `shareKeys`, `blobQueue` and
 `blobMeta`; see the comments in `src/storage/db.js`. Version 5 repeats all of
 them and adds one store.
 
+Since 21 Dec 2026 each `remoteDocs` row also has `blobVersion`: which version of
+the encrypted copy the server holds, or `null` when it holds none. When it is
+higher than `version` in `blobMeta`, another device saved newer text
+(`newerElsewhere()` in `src/sync/blobs.js`). It is not indexed, so it needed no
+new Dexie version.
+
 ### `referenceCache`
 Indexed: `key` (key), `checkedAt`
 
