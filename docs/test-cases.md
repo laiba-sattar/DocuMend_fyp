@@ -330,7 +330,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | SEC-01 | F12 → Network, write a sentence with a rare word, search the requests for it | It is in none of them | yes | |
 | SEC-02 | The same with sync on | Only unreadable data is sent | yes | |
 | SEC-03 | Privacy mode on, in a room with others | Titles are blurred until you point at them, also after a reload | yes | |
-| SEC-04 | Sign out A, sign in B in the same browser | B cannot read A's text. If A wrote offline, A's title can reach B's list (known fail) | yes | |
+| SEC-04 | Sign out A, sign in B in the same browser | B cannot read A's text, and A's titles never reach B's list, not even those A made offline | yes | |
 | SEC-05 | Paste `<img src=x onerror=alert(1)>` as text, a title and a folder name | It stays plain letters; no window opens | part | |
 | SEC-06 | Copy a document's address as A and open it as B | B does not get the document | no | |
 
@@ -347,7 +347,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 21 Dec 2026: **217 pass, 3 known fails** out of 220, in about 5 minutes.
+Run on 21 Dec 2026: **218 pass, 2 known fails** out of 220, in about 5 minutes.
 The writing engine has 133 more tests of its own, all pass, and both versions
 of it gave the same answers on 840 documents.
 
@@ -366,7 +366,6 @@ is fixed and its `todo` is taken out.
 
 | Problem | What happens | Where |
 |---|---|---|
-| Titles reach another account | Documents made offline by one account go to the list of whoever signs in next in that browser. Titles only, never the text. | `src/sync/metadata.js`, `reconcile()` |
 | Server errors show technical words | The person sees the server's own error text in place of "Something went wrong on the server." | `api/src/server.js` |
 | Search promises more than it does | The box in My documents says "content", but only titles, types and tags are searched. | `src/pages/MyDocuments.jsx` |
 
@@ -523,7 +522,7 @@ is fixed and its `todo` is taken out.
 | | **text from outside** | |
 | SHR-22 | the clean-up removes anything that could run, and leaves honest text the same to the letter | Pass |
 | SHR-23 | a second account in the same browser does not get the first one’s documents in its list | Pass |
-| SHR-24 | nor those the first one made without a connection | Known fail |
+| SHR-24 | nor those the first one made without a connection, which reach the first one when it is back | Pass |
 
 ## Plans, citations, checks list
 

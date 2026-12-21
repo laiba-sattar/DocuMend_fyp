@@ -507,10 +507,19 @@ describe('text from outside', { concurrency: 4 }, () => {
     assert.deepEqual(await secondAccount(page, open), []);
   });
 
-  // Known bug: src/sync/metadata.js does not ask whose document it is.
-  member('nor those the first one made without a connection', async (page, open) => {
+  member('nor those the first one made without a connection, which reach the first one when it is back', async (page, open) => {
+    const first = page.account; // signIn() below changes it
     await page.cutOff(true);
     await page.seed('Made offline by the first account', '<p>Words.</p>');
     assert.deepEqual(await secondAccount(page, open), []);
-  }, { todo: 'metadata.js: what is waiting to be sent goes to whoever signs in next' });
+    await page.click('Log out');
+    await page.sees('Take a quiet exit?');
+    await page.click('.dash-modal-actions button', { nth: 1 });
+    await page.waitFor(() => !document.querySelector('.dash-shell'));
+    await app.signIn(page, first);
+    const { id } = app.api.database.rowsOf('User').find(({ email }) => email === first.email);
+    const titles = () => app.api.database.rowsOf('DocumentMeta').filter(({ userId }) => userId === id).map(({ title }) => title);
+    for (let tries = 0; tries < 60 && !titles().length; tries += 1) await new Promise((resolve) => { setTimeout(resolve, 250); });
+    assert.deepEqual(titles(), ['Made offline by the first account']);
+  });
 });

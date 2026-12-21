@@ -20,7 +20,7 @@
  * and nothing of that document is sent until the newer copy is loaded.
  */
 import { db, newId } from '../storage/db';
-import { api } from '../api/client';
+import { api, cachedUser } from '../api/client';
 import { encryptContent, decryptContent } from '../storage/vault';
 import { getVaultKey, peekVaultKey } from '../storage/vaultSession';
 import { whileClosed } from '../storage/openLock';
@@ -259,6 +259,7 @@ async function materializeAndPull(row) {
         source: 'created',
         status: 'draft',
         syncStatus: 'synced',
+        ownerId: cachedUser()?.id ?? null,
         createdAt: when,
         updatedAt: when,
         ...fields,

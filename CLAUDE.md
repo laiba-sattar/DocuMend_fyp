@@ -247,11 +247,10 @@ anything listed here is still live.
   text is gone unless the owner's DocuMend had already fetched it. The page
   says so before they choose. The owner's own text is always kept in Version
   history.
-- **Two accounts in one browser:** documents the first account made offline, and
-  that never reached the server, are added to the list of the next account that
-  signs in: titles, dates and word counts. Those already on the server are
-  refused, and sealed text stays locked. `src/sync/metadata.js` has no check
-  like `isForeign()` in `blobs.js`.
+- **Two accounts in one browser, low:** a document made before 21 Dec 2026 says
+  no account (`ownerId`). If it never reached the server, the first account that
+  signs in after that gets its title in its list. Newer documents go only to the
+  account that made them.
 - **Server errors, low:** `api/src/server.js` sets its error handler after the
   routes, so the routes answer with the raw error text.
 - **My documents, low:** the search box says "content", but only titles, types

@@ -23,7 +23,7 @@
  * editor carries on — which is the point of a local-first program.
  */
 import { db } from '../storage/db';
-import { api } from '../api/client';
+import { api, cachedUser } from '../api/client';
 import { pagesFor } from '../storage/format';
 import { textLength } from '../storage/textSeal.js';
 
@@ -63,6 +63,14 @@ function metadataOf(doc) {
     deviceUpdatedAt: new Date(doc.updatedAt ?? Date.now()).toISOString(),
   };
 }
+
+/**
+ * Whether this document may go to the list of the account signed in now.
+ * Several people can use one browser: a document says which account made it
+ * (`ownerId`), and no other account is told about it. Records from before 21
+ * Dec 2026 name nobody; the first account that sends one becomes its owner.
+ */
+const mine = (doc) => !doc.ownerId || doc.ownerId === cachedUser()?.id;
 
 /* ---------------------------------------------------------------------------
    The queue
@@ -122,9 +130,11 @@ export async function drain() {
           await db.remoteDocs.delete(entry.id).catch(() => {});
         } else {
           const doc = await db.documents.get(entry.id);
-          // Deleted between queueing and now: there is nothing to describe.
-          if (!doc) { await db.syncQueue.delete(entry.id); continue; }
+          // Deleted between queueing and now, or another account's: there is
+          // nothing to tell this one. Its own account queues it again at sign-in.
+          if (!doc || !mine(doc)) { await db.syncQueue.delete(entry.id); continue; }
           await api.saveDocumentMeta(entry.id, metadataOf(doc));
+          if (!doc.ownerId) await db.documents.update(entry.id, { ownerId: cachedUser()?.id ?? null });
           listed = true;
         }
         await db.syncQueue.delete(entry.id);
@@ -228,6 +238,7 @@ export async function reconcile() {
   const seen = new Map(remote.map((row) => [row.id, new Date(row.deviceUpdatedAt).getTime()]));
 
   const stale = local.filter((doc) => {
+    if (!mine(doc)) return false;
     const theirs = seen.get(doc.id);
     return theirs === undefined || (doc.updatedAt ?? 0) > theirs;
   });

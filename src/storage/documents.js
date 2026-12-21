@@ -14,6 +14,7 @@ import { queueSharedCopy } from '../share/sharedDocs';
 import { assertCanCreateDocument } from '../plans/limits';
 import { ensureUnlocked, fieldsFor, openRecord } from './atRest';
 import { getVaultKey } from './vaultSession';
+import { cachedUser } from '../api/client';
 
 /** The Create document screen asks for a type; My documents filters by category. */
 const CATEGORY_BY_TYPE = {
@@ -71,6 +72,7 @@ export async function createDocument({
     wordCount: 0,
     status: 'draft',
     syncStatus: 'local',
+    ownerId: cachedUser()?.id ?? null, // only this account's list is told about it (sync/metadata.js)
     createdAt: now,
     updatedAt: now,
   };
