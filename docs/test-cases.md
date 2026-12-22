@@ -223,11 +223,11 @@ text and wait a second. Empty the page before the next one. In the examples
 | VER-01 | Create a snapshot with a name and a note | It is in the list | yes | |
 | VER-02 | Change the text, then Compare changes | Added and removed words are marked correctly | yes | |
 | VER-03 | Preview an old version | It can be read and cannot be changed | no | |
-| VER-04 | Restore it | The old text is back and the newer one is kept as a version | yes | |
+| VER-04 | Restore it | It asks first; the old text is back and the newer one is kept as a version | yes | |
 | VER-05 | Download a version | A text file with that version's words | no | |
 | VER-06 | Delete a version | Only that one goes; the document stays | yes | |
 | VER-07 | Write for more than 20 minutes | Automatic versions appear, about one every 10 minutes | no | |
-| VER-08 | Search, and each filter button | The list follows; Clear filters brings everything back | no | |
+| VER-08 | Search, and each filter button | The list follows, the Filter menu ticks its choice, a time can be searched; Clear filters brings everything back | yes | |
 
 ## 12. Sync between two devices
 
