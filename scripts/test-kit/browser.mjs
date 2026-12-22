@@ -306,6 +306,8 @@ async function openPage(browser, home, api, { installed = false, context = null 
     },
     /** A second tab of this same browser: the same stored documents and sign-in. */
     tab: () => openPage(browser, home, api, { installed, context: browserContextId }),
+    /** Lets the page read and write the clipboard, as a person does by allowing it once. */
+    allowClipboard: () => browser.send('Browser.grantPermissions', { origin: new URL(home).origin, browserContextId, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] }),
     async close() {
       await send('Page.navigate', { url: 'about:blank' }); // answers “Leave site?” first; left open, it would hold up every other page
       if (context) await browser.send('Target.closeTarget', { targetId });

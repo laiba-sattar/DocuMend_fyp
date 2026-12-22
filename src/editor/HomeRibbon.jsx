@@ -446,11 +446,15 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
     }
     try {
       if (!plainOnly && navigator.clipboard?.read) {
-        const items = await navigator.clipboard.read();
+        // The HTML as it was copied, as Ctrl+V gets it: the browser's own tidied copy drops
+        // what marks a list from Word. The editor reads it through its own rules either way.
+        const items = await navigator.clipboard.read({ unsanitized: ['text/html'] });
         for (const item of items) {
           if (item.types.includes('text/html')) {
             const html = await (await item.getType('text/html')).text();
-            editor.chain().focus().insertContent(html).run();
+            // The same way in as Ctrl+V, so the same clean-up runs (a list from Word, for one).
+            editor.commands.focus();
+            editor.view.pasteHTML(html);
             return;
           }
           const picture = item.types.find((type) => type.startsWith('image/'));
