@@ -41,6 +41,7 @@ import { createVersion, deleteVersion, getVersionText, listVersions, restoreVers
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { textLength } from '../storage/textSeal';
+import { onVaultLocked } from '../storage/vaultSession';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
 import { formatBytes } from '../storage/quota';
 import { downloadText, paragraphsOf, sanitizeHtml } from '../storage/html';
@@ -288,6 +289,8 @@ export default function VersionHistory() {
   const [previewVersion, setPreviewVersion] = useState(null);
   useEscapeKey(snapshotOpen, () => setSnapshotOpen(false));
   useEscapeKey(Boolean(previewVersion), () => setPreviewVersion(null));
+  // Both windows show a version's text, which locking puts away.
+  useEffect(() => onVaultLocked(() => { setPreviewVersion(null); setCompared(null); }), []);
   const [toast, setToast] = useState("");
 
   // Document and Profile Dropdown states

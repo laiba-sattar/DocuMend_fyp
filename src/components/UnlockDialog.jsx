@@ -60,8 +60,7 @@ function Dialog() {
           </div>
           <form onSubmit={submit}>
             <p className="dash-modal-text">
-              The text of your documents is locked in this browser. Enter your sync password once, and
-              it stays open until you close this tab.
+              The text of your documents is locked in this browser. Enter your sync password to open it.
             </p>
             <label className="dash-modal-label" htmlFor="unlock-secret">{useRecovery ? 'Backup code' : 'Sync password'}</label>
             <input

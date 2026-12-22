@@ -7,11 +7,15 @@
  * written to localStorage, IndexedDB or the server. A mirrored copy that has
  * sat untouched past IDLE_LIMIT_MS is treated as stale and discarded at
  * restore time, so walking away and coming back much later still asks again.
+ * An open tab locks itself the same way: no key, click, scroll or touch for
+ * IDLE_LIMIT_MS and the key is dropped (see "Locking a tab left alone").
  */
 import { toBase64, fromBase64 } from './base64';
+import { logEvent } from './auditLog';
 
 const STORAGE_KEY = 'documend.vaultSession';
-const IDLE_LIMIT_MS = 30 * 60 * 1000;
+const IDLE_LIMIT_MS = 15 * 60 * 1000;
+const IDLE_CHECK_MS = 10 * 1000;
 
 let vaultKey = null;
 const listeners = new Set();
@@ -38,6 +42,7 @@ function writeEntry(entry) {
 
 export const setVaultKey = (key) => {
   vaultKey = key;
+  watchIdle(Boolean(key));
   notify();
   if (!key) return;
   answerUnlock(true); // unlocked from Settings while the question was open counts too
@@ -60,6 +65,7 @@ export const peekVaultKey = () => vaultKey;
 
 export const clearVaultKey = () => {
   vaultKey = null;
+  watchIdle(false);
   try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* already gone */ }
   notify();
   answerUnlock(false);
@@ -95,12 +101,67 @@ async function readMirroredKey() {
     );
     if (!readEntry()) return false; // locked or signed out in the meantime
     vaultKey = key;
+    watchIdle(true);
     writeEntry({ ...entry, expiresAt: Date.now() + IDLE_LIMIT_MS });
     notify();
     return true;
   } catch {
     try { sessionStorage.removeItem(STORAGE_KEY); } catch { /* already gone */ }
     return false;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Locking a tab left alone
+   ------------------------------------------------------------------------- */
+
+const ACTIVITY = ['keydown', 'pointerdown', 'pointermove', 'wheel', 'touchstart'];
+let lastActivity = 0;
+let idleTimer = null;
+const unsavedChecks = new Set();
+
+/**
+ * Keeps the vault open while `check()` says words on screen are not stored
+ * yet: they would be lost with the key. Gives the function that stops it.
+ */
+export function keepOpenWhile(check) {
+  unsavedChecks.add(check);
+  return () => unsavedChecks.delete(check);
+}
+
+function lockIfIdle() {
+  if (!vaultKey || Date.now() - lastActivity < IDLE_LIMIT_MS) return;
+  if ([...unsavedChecks].some((check) => check())) return;
+  clearVaultKey();
+  logEvent('lock', { detail: 'idle' });
+}
+
+function onActivity() {
+  lockIfIdle(); // the first touch after a long absence must not count as use
+  if (!vaultKey) return;
+  const now = Date.now();
+  if (now - lastActivity > 60 * 1000) {
+    const entry = readEntry();
+    if (entry) writeEntry({ ...entry, expiresAt: now + IDLE_LIMIT_MS });
+  }
+  lastActivity = now;
+}
+
+/** Timers in a hidden tab run late, and not at all while the computer sleeps: coming back checks too. */
+const onVisible = () => { if (document.visibilityState === 'visible') lockIfIdle(); };
+
+function watchIdle(on) {
+  if (typeof window === 'undefined') return;
+  if (on) lastActivity = Date.now();
+  if (on === (idleTimer !== null)) return;
+  const method = on ? 'addEventListener' : 'removeEventListener';
+  for (const name of ACTIVITY) window[method](name, onActivity, { capture: true, passive: true });
+  document[method]('visibilitychange', onVisible);
+  if (on) {
+    idleTimer = window.setInterval(lockIfIdle, IDLE_CHECK_MS);
+  } else {
+    window.clearInterval(idleTimer);
+    idleTimer = null;
   }
 }
 
@@ -140,4 +201,13 @@ export const unlockWanted = () => unlockRequest !== null;
 export function subscribeVaultKey(callback) {
   listeners.add(callback);
   return () => listeners.delete(callback);
+}
+
+/** Calls `callback` each time an open vault locks: from Settings, when left alone, or on sign-out. */
+export function onVaultLocked(callback) {
+  let open = Boolean(vaultKey);
+  return subscribeVaultKey(() => {
+    if (open && !vaultKey) callback();
+    open = Boolean(vaultKey);
+  });
 }

@@ -107,7 +107,7 @@ import { createFolder, deleteFolder, listFolderOptions } from '../storage/folder
 import { listRemote, remoteListAsked } from '../sync/metadata';
 import { loadNewerCopy, newerElsewhere, pullRemoteDocument } from '../sync/blobs';
 import { vaultStatus } from '../sync/vaultSetup';
-import { peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
+import { keepOpenWhile, onVaultLocked, peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { checkShare, getShare, isBehind, loadChange, shareMessage } from '../share/sharedDocs';
@@ -572,6 +572,26 @@ function Editor() {
     });
     return () => { cancelled = true; };
   }, [selectedId, editor, refreshFind, remoteDocuments, vaultKey, reloads]);
+
+  // Locked (by hand elsewhere, or after the tab was left alone): the text goes
+  // from the screen and from the undo history, until the password is given.
+  // Words not stored yet hold the lock back, so nothing typed is lost.
+  const { reanalyze } = engine;
+  useEffect(() => keepOpenWhile(() => Boolean(dirtyIdRef.current) || writingRef.current > 0), []);
+  useEffect(() => {
+    if (!editor) return undefined;
+    return onVaultLocked(() => {
+      const id = loadedIdRef.current;
+      if (!id || editor.isDestroyed) return;
+      loadedIdRef.current = null;
+      declinedRef.current = id; // the notice has the Unlock button: don't ask straight away
+      editor.setEditable(false, false);
+      editor.commands.setContent('', { emitUpdate: false });
+      editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
+      reanalyze(); // its findings and outline quote the text
+      setRemoteNotice('sealed');
+    });
+  }, [editor, reanalyze]);
 
   // With no documents at all, the page stays read-only until one is created.
   useEffect(() => {
