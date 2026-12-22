@@ -1,0 +1,41 @@
+# Sends the DocuMend API (api/) to Azure App Service after every merge into
+# main that changes it. The website is on Vercel (vercel.json); this file is
+# only the API.
+#
+# Only the source is sent. Azure installs the packages and runs `npm run build`
+# (prisma generate) itself, because a zip made here loses the execute bit on
+# the Prisma engine that `prisma migrate deploy` runs.
+#
+# No secret is written here. The API's four values (DATABASE_URL, JWT_SECRET,
+# CORS_ORIGIN, FIREBASE_PROJECT_ID) are in the app's Environment variables in
+# the Azure portal. The one secret this file reads, AZURE_API_PUBLISH_PROFILE,
+# is in GitHub → Settings → Secrets and variables → Actions. See README →
+# Deploying.
+name: API on Azure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'api/**'
+      - '.github/workflows/api-azure.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time; a newer merge waits for the one before it.
+concurrency:
+  group: api-azure
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: documend-api
+          publish-profile: ${{ secrets.AZURE_API_PUBLISH_PROFILE }}
+          package: api
