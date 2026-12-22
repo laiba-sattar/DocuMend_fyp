@@ -239,7 +239,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | SYN-04 | Open one → Unlock sync → wrong password, then the right one | Refused; then the text opens | yes | |
 | SYN-05 | Unlock with the backup code instead | It opens | yes | |
 | SYN-06 | Lock this device, then open a document | It asks for the password | yes | |
-| SYN-07 | Leave the tab alone for 30 minutes | It asks for the password again | no | |
+| SYN-07 | Leave the tab alone for 15 minutes | The text goes from the screen, and it asks for the password again | yes | |
 | SYN-08 | Change a document in Browser 2, wait 10 seconds, then click into Browser 1's tab and open it there | Browser 2's text is shown | yes | |
 | SYN-09 | Open a document in Browser 1, change it in Browser 2, then type in Browser 1 | A note says it was changed on another device; Browser 2's words stay on the server. "Load their version" shows them, and Browser 1's text is in Version history | yes | |
 | SYN-10 | In Browser 2 unlock and open a document at once, on a slow connection | The text appears as soon as it has arrived; the page is never empty with the text missing | yes | |

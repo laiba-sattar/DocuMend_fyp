@@ -215,7 +215,7 @@ const helpSections = [
         title: 'When DocuMend asks for your sync password',
         tag: 'Privacy',
         content:
-          'When you open, create, import or share a document, or look at a saved version, in a tab that has not been unlocked yet. Type it once and that tab stays open until you close it, sign out, or choose Lock this device in Settings → Account; a new tab asks again. It works without the internet. If you forget the password, use the backup code that was shown once when you set it up. If you lose both, the documents cannot be opened any more, not in this browser and not on the server, and nobody at DocuMend can open them for you. So keep the code somewhere safe, and keep an exported copy of anything you cannot afford to lose. If someone else signs in to DocuMend in this same browser, they see your titles but cannot open the text.',
+          'When you open, create, import or share a document, or look at a saved version, in a tab that has not been unlocked yet. Type it once and that tab stays open until you close it, leave it untouched for 15 minutes, sign out, or choose Lock this device in Settings → Account; a new tab asks again. Locking hides the text on screen, and nothing typed is lost. It works without the internet. If you forget the password, use the backup code that was shown once when you set it up. If you lose both, the documents cannot be opened any more, not in this browser and not on the server, and nobody at DocuMend can open them for you. So keep the code somewhere safe, and keep an exported copy of anything you cannot afford to lose. If someone else signs in to DocuMend in this same browser, they see your titles but cannot open the text.',
       },
       {
         id: 'activity-log',

@@ -180,6 +180,38 @@ describe('encrypted sync', { concurrency: 4 }, () => {
     await showsText(page, 'Behind the lock.');
   });
 
+  member('a tab left alone for 15 minutes locks itself and hides the text', async (page) => {
+    const id = await page.seed('Chapter one', '<p>Left on the desk.</p>');
+    await protect(page);
+    await page.edit(id);
+    await showsText(page, 'Left on the desk.');
+    // The page's clock is moved on, rather than waiting a quarter of an hour.
+    const later = (minutes) => page.run((ms) => {
+      window.realNow ??= Date.now;
+      Date.now = () => window.realNow() + ms;
+    }, minutes * 60 * 1000);
+    await later(14);
+    await page.press('End'); // used after 14 minutes: the count starts again
+    await new Promise((resolve) => { setTimeout(resolve, 11000); }); // one more check has run
+    assert.match(await textOf(page), /Left on the desk\./);
+    await later(30); // then 16 minutes untouched
+    await page.sees('This document is locked');
+    assert.equal(await textOf(page), '');
+    const events = await page.run(async () => (await window.parts('storage/auditLog').listEvents(5)).map((entry) => `${entry.event} ${entry.detail}`));
+    assert.ok(events.includes('lock idle'), events.join(', '));
+    await page.click('.editor-empty-note button');
+    await page.fill('#unlock-secret', SECRET);
+    await page.press('Enter');
+    await showsText(page, 'Left on the desk.');
+    // An old version open in Version history is put away too.
+    await page.run((doc) => window.parts('storage/versions').createVersion(doc, { label: 'First' }), id);
+    await page.go(`/version?doc=${id}`);
+    await page.click('[title="Preview v1"]');
+    await page.waitFor(() => document.querySelector('.history-preview-body')?.innerText.includes('Left on the desk.'));
+    await later(60);
+    await page.waitFor(() => !document.querySelector('.history-preview-body'));
+  });
+
   member('a change made on one device reaches the other', async (page, open) => {
     const id = await page.seed('Chapter one', '<p>First text.</p>');
     await protect(page);
