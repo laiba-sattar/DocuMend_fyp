@@ -16,6 +16,8 @@ const visitor = app.test('person'); // nobody
 const stored = (page, id) => page.run(async (doc) => window.parts('storage/documents').getDocument(doc), id);
 const howMany = (page) => page.run(async () => window.parts('storage/db').db.documents.count());
 const openId = (page) => page.run(() => new URLSearchParams(location.search).get('doc'));
+// What Word puts on the clipboard for a two-level bullet list and a numbered list.
+const WORD_LIST = "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w=\"urn:schemas-microsoft-com:office:word\"><head><meta name=Generator content=\"Microsoft Word 15\"><style>p.MsoListParagraph{margin-left:.5in}</style></head><body lang=EN-US><!--StartFragment--><p class=MsoNormal><b>Shopping</b><o:p></o:p></p><p class=MsoListParagraphCxSpFirst style='text-indent:-.25in;mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span style='font-family:Symbol'><span style='mso-list:Ignore'>·<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Apples<o:p></o:p></p><p class=MsoListParagraphCxSpMiddle style='margin-left:1.0in;mso-add-space:auto;text-indent:-.25in;mso-list:l0 level2 lfo1'><!--[if !supportLists]--><span style='font-family:\"Courier New\"'><span style='mso-list:Ignore'>o<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp; </span></span></span><!--[endif]-->Green ones<o:p></o:p></p><p class=MsoListParagraphCxSpLast style='text-indent:-.25in;mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span style='font-family:Symbol'><span style='mso-list:Ignore'>·<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Pears<o:p></o:p></p><p class=MsoNormal>Then:<o:p></o:p></p><p class=MsoListParagraphCxSpFirst style='text-indent:-.25in;mso-list:l1 level1 lfo2'><!--[if !supportLists]--><span><span style='mso-list:Ignore'>1.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Wash <i>them</i><o:p></o:p></p><p class=MsoListParagraphCxSpLast style='text-indent:-.25in;mso-list:l1 level1 lfo2'><!--[if !supportLists]--><span><span style='mso-list:Ignore'>2.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Eat<o:p></o:p></p><!--EndFragment--></body></html>";
 
 const PUBLIC = {
   '/': 'DocuMend', '/signup': 'Create an account', '/login': 'Sign in', '/forgot-password': 'Reset your password',
@@ -842,6 +844,30 @@ describe('the editor', { concurrency: 4 }, () => {
     }
   });
 
+  member('Paste on the ribbon keeps the formatting and tidies a Word list; Paste text only brings the words alone', async (page) => {
+    await page.edit(await page.seed('A', '<p>start</p>'));
+    await page.allowClipboard();
+    const copy = (html, text) => page.run(async (markup, words) => {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([markup], { type: 'text/html' }), 'text/plain': new Blob([words], { type: 'text/plain' }) })]);
+    }, html, text);
+    await page.select('start');
+    await copy('<p>Some <strong>bold</strong> words</p>', 'Some bold words');
+    await page.click('Paste');
+    await page.waitFor(() => document.querySelector('.ProseMirror strong')?.textContent === 'bold');
+    await copy('<p>Plain <em>please</em></p>', 'Plain please');
+    await page.click('Paste options');
+    await page.click('Paste text only');
+    await page.waitFor(() => document.querySelector('.ProseMirror').innerText.includes('Plain please'));
+    assert.equal(await page.run(() => document.querySelector('.ProseMirror em')), null, 'no formatting with Paste text only');
+    await page.select('Plain please');
+    await copy(WORD_LIST, 'Shopping');
+    await page.click('Paste');
+    await page.waitFor(() => document.querySelector('.ProseMirror').innerText.includes('Eat'));
+    const html = await inside(page);
+    assert.match(html, /<ul><li><p>Apples<\/p><ul><li><p>Green ones<\/p><\/li><\/ul><\/li><li><p>Pears<\/p><\/li><\/ul>/);
+    assert.doesNotMatch(html, /·|Symbol|mso-/);
+  });
+
   member('a list pasted from Word is a real list, with its levels', async (page) => {
     await page.edit(await page.seed('A', '<p>start</p>'));
     await page.select('start');
@@ -850,7 +876,7 @@ describe('the editor', { concurrency: 4 }, () => {
       data.setData('text/html', html);
       data.setData('text/plain', 'Shopping');
       document.querySelector('.ProseMirror').dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-    }, "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\" xmlns:w=\"urn:schemas-microsoft-com:office:word\"><head><meta name=Generator content=\"Microsoft Word 15\"><style>p.MsoListParagraph{margin-left:.5in}</style></head><body lang=EN-US><!--StartFragment--><p class=MsoNormal><b>Shopping</b><o:p></o:p></p><p class=MsoListParagraphCxSpFirst style='text-indent:-.25in;mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span style='font-family:Symbol'><span style='mso-list:Ignore'>·<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Apples<o:p></o:p></p><p class=MsoListParagraphCxSpMiddle style='margin-left:1.0in;mso-add-space:auto;text-indent:-.25in;mso-list:l0 level2 lfo1'><!--[if !supportLists]--><span style='font-family:\"Courier New\"'><span style='mso-list:Ignore'>o<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp; </span></span></span><!--[endif]-->Green ones<o:p></o:p></p><p class=MsoListParagraphCxSpLast style='text-indent:-.25in;mso-list:l0 level1 lfo1'><!--[if !supportLists]--><span style='font-family:Symbol'><span style='mso-list:Ignore'>·<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Pears<o:p></o:p></p><p class=MsoNormal>Then:<o:p></o:p></p><p class=MsoListParagraphCxSpFirst style='text-indent:-.25in;mso-list:l1 level1 lfo2'><!--[if !supportLists]--><span><span style='mso-list:Ignore'>1.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Wash <i>them</i><o:p></o:p></p><p class=MsoListParagraphCxSpLast style='text-indent:-.25in;mso-list:l1 level1 lfo2'><!--[if !supportLists]--><span><span style='mso-list:Ignore'>2.<span style='font:7.0pt \"Times New Roman\"'>&nbsp;&nbsp;&nbsp; </span></span></span><!--[endif]-->Eat<o:p></o:p></p><!--EndFragment--></body></html>");
+    }, WORD_LIST);
     await page.waitFor(() => document.querySelector('.ProseMirror').innerText.includes('Eat'));
     const html = await inside(page);
     assert.match(html, /<ul><li><p>Apples<\/p><ul><li><p>Green ones<\/p><\/li><\/ul><\/li><li><p>Pears<\/p><\/li><\/ul><p>Then:<\/p><ol><li><p>Wash <em>them<\/em><\/p><\/li><li><p>Eat<\/p><\/li><\/ol>/);

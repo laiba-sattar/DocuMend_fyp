@@ -135,7 +135,7 @@ time is short.
 | ED-11 | Open document 2 from the list at the top and press Ctrl+Z | Nothing from document 1 appears | yes | |
 | ED-12 | Copy a page from Word and paste it | Text, basic formatting and lists come in, without rubbish | part | |
 | ED-13 | Copy part of a website and paste it | Text comes in; pictures from the web do not | yes | |
-| ED-14 | Paste, and Paste text only, from the ribbon | The second one brings plain text | no | |
+| ED-14 | Paste, and Paste text only, from the ribbon | The first keeps the formatting and tidies a Word list, the second brings plain text | yes | |
 | ED-15 | Type a paragraph in Urdu | The letters join correctly and it is saved. Note whether right-to-left is comfortable | no | |
 | ED-16 | Ctrl+F: find a word, Enter, Shift+Enter, Replace all | The count is right and it moves between matches | yes | |
 | ED-17 | Zoom in, zoom out, Focus mode, layout guides, standard and wide page | The page follows; the text itself does not change | no | |
