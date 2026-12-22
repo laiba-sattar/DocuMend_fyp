@@ -258,6 +258,10 @@ export default function Share() {
     window.setTimeout(() => setKeyRotated(false), 600);
   };
 
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(p2pLink).then(() => notify('Link copied.'), () => notify('The link could not be copied. Share the code instead.'));
+  };
+
   const handleCopyMyKey = () => {
     navigator.clipboard.writeText(myPublicKey);
     setCopiedKey(true);
@@ -565,6 +569,7 @@ export default function Share() {
                       </div>
                       {p2pLinkQr && <img src={p2pLinkQr} width={140} height={140} alt="QR code of the share link" />}
                       <p className="share-qr-hint">Share the code or the link, or let them scan the QR code.</p>
+                      <button type="button" className="share-copy-key-btn" onClick={handleCopyLink}><Copy size={14} /><span>Copy link</span></button>
                     </div>
                   )}
 

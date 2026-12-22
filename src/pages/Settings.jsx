@@ -50,7 +50,7 @@ import { useAuth } from '../components/AuthContext';
 import { navigate } from '../router';
 import { TEMPLATES } from '../engine/fallback';
 import { CHECKS, KIND_LABELS } from '../engine/checks';
-import { deleteNliModels, nliModelBytes } from '../engine/nliModelCache';
+import { deleteNliModels, nliModelBytes, nliModelComplete } from '../engine/nliModelCache';
 import EncryptedSyncCard from '../components/EncryptedSyncCard';
 import ReceiveSharesCard from '../components/ReceiveSharesCard';
 import ActivityCard from '../components/ActivityCard';
@@ -136,7 +136,11 @@ export default function Settings() {
   // --- S7: the on-device model that reads meaning, not just words -----------
   const [nliEnabled, setNliEnabled] = usePreference('nliEnabled');
   const [nliBytes, setNliBytes] = useState(null);
-  const refreshNliBytes = () => { nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0)); };
+  const [nliReady, setNliReady] = useState(false);
+  const refreshNliBytes = () => {
+    nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0));
+    nliModelComplete().then(setNliReady).catch(() => setNliReady(false));
+  };
   useEffect(() => { refreshNliBytes(); }, []);
 
   const removeNliModel = async () => {
@@ -657,9 +661,11 @@ export default function Settings() {
                   {nliEnabled && (
                     <>
                       <p className="set-v2-field-note">
-                        {nliBytes
+                        {nliReady
                           ? `Downloaded. Uses ${formatBytes(nliBytes)}.`
-                          : 'Downloads the first time you open a document.'}
+                          : nliBytes
+                            ? `Download not finished (${formatBytes(nliBytes)} so far).`
+                            : 'Downloads the first time you open a document.'}
                       </p>
                       {CHECKS.filter((check) => check.id === 'nli-contradiction').map((check) => {
                         const on = !mutedChecks.includes(check.id);

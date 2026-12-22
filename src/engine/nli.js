@@ -32,8 +32,7 @@ const CONTRADICTION_FLOOR = 0.70;
  */
 const CONTRADICTION_MARGIN = 0.30;
 
-const EMBED_MODEL = 'Xenova/all-MiniLM-L6-v2';
-const NLI_MODEL = 'Xenova/nli-deberta-v3-xsmall';
+import { EMBED_MODEL, NLI_MODEL } from './nliModelCache';
 
 let pipelinesPromise = null;
 

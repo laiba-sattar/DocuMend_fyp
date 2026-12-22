@@ -673,6 +673,32 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.loses('Numbers do not match');
   });
 
+  member('the language model counts as downloaded only once both models are complete', async (page) => {
+    await page.run(async () => {
+      await window.parts('settings/preferences').setPreference('nliEnabled', true);
+      const cache = await caches.open('transformers-cache');
+      await cache.put('https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/config.json', new Response('x'.repeat(3000)));
+    });
+    await page.go('/settings');
+    await page.click('Checks & storage');
+    await page.sees('Download not finished');
+    await page.go('/storage');
+    await page.sees('Download not finished.');
+    await page.run(async () => {
+      const cache = await caches.open('transformers-cache');
+      for (const model of ['Xenova/all-MiniLM-L6-v2', 'Xenova/nli-deberta-v3-xsmall']) await cache.put(`https://huggingface.co/${model}/resolve/main/onnx/model_quantized.onnx`, new Response('x'.repeat(3000)));
+    });
+    await page.go('/settings');
+    await page.click('Checks & storage');
+    await page.sees('Downloaded. Uses');
+  });
+
+  member('the shared page with no document chosen says so', async (page) => {
+    await page.go('/shared');
+    await page.sees('No document was chosen');
+    assert.ok(!await page.run(() => document.body.innerText.includes('Opening the document')));
+  });
+
   member('a finding can be ignored, and a check can be switched off for good', async (page) => {
     const id = await page.seed('A', '', { type: 'Other' });
     await page.edit(id);

@@ -33,7 +33,7 @@ import {
 import { eraseDocuments } from '../storage/atRest';
 import { deleteOldAutoVersions } from '../storage/versions';
 import { clockTime } from '../storage/format';
-import { deleteNliModels, nliModelBytes } from '../engine/nliModelCache';
+import { deleteNliModels, nliModelBytes, nliModelComplete } from '../engine/nliModelCache';
 import './storage.css';
 
 export default function Storage() {
@@ -57,7 +57,11 @@ export default function Storage() {
   // S7 — bytes the on-device NLI model is using, read from Cache Storage
   // rather than the Dexie-based report above (see engine/nliModelCache.js).
   const [nliBytes, setNliBytes] = useState(0);
-  const refreshNliBytes = () => { nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0)); };
+  const [nliReady, setNliReady] = useState(false);
+  const refreshNliBytes = () => {
+    nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0));
+    nliModelComplete().then(setNliReady).catch(() => setNliReady(false));
+  };
   useEffect(() => { refreshNliBytes(); }, []);
 
   const notify = (msg) => {
@@ -363,7 +367,7 @@ export default function Storage() {
                 <div className="stor-bd-fill stor-bg-purple" style={{ width: `${report?.usage ? Math.min(100, (nliBytes / report.usage) * 100) : 0}%` }} />
               </div>
               <span className="stor-bd-meta">
-                {nliBytes ? 'Downloaded. Turn it off in Settings.' : 'Not downloaded. Turn it on in Settings.'}
+                {nliReady ? 'Downloaded.' : nliBytes ? 'Download not finished.' : 'Not downloaded.'}
               </span>
             </div>
           </section>

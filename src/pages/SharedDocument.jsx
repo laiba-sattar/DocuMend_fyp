@@ -64,7 +64,8 @@ export default function SharedDocument() {
   const [id] = useState(() => new URLSearchParams(window.location.search).get('id') ?? '');
   const vaultKey = useSyncExternalStore(subscribeVaultKey, getVaultKey);
   const [shared, setShared] = useState(null); // what the page shows about it: title, owner, role
-  const [notice, setNotice] = useState('Opening the document…'); // shown instead of the page
+  // shown instead of the page; an address without ?id= has nothing to open
+  const [notice, setNotice] = useState(() => (id ? 'Opening the document…' : 'No document was chosen. Open one from My documents → Shared with me.'));
   const [remedy, setRemedy] = useState(null); // the button under the notice: 'unlock', 'retry' or none
   const [saveState, setSaveState] = useState('saved');
   const [conflict, setConflict] = useState(null); // { revision, changedBy } when somebody else saved first
@@ -105,6 +106,7 @@ export default function SharedDocument() {
   }, [editor, noteConflict]);
 
   const load = useCallback(async (isCurrent = () => true) => {
+    if (!id) return;
     try {
       const next = await openShared(id);
       if (!isCurrent() || editor.isDestroyed) return;
