@@ -112,6 +112,7 @@ import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { checkShare, getShare, isBehind, loadChange, shareMessage } from '../share/sharedDocs';
 import { holdOpen } from '../storage/openLock';
+import { onSavedInOtherTab } from '../storage/tabs';
 import { buildExtensions } from '../editor/extensions';
 import { findRanges, replaceAll, replaceMatch } from '../editor/highlights';
 import {
@@ -296,6 +297,7 @@ function Editor() {
   const loadedIdRef = useRef(null); // the document currently shown in the editor
   const dirtyIdRef = useRef(null); // set when that document has changes not yet written
   const writingRef = useRef(0); // saves that have started and not finished
+  const otherTabRef = useRef(false); // another tab stored this document's text since it was loaded here
   const typingTimerRef = useRef(null); // saves once the typing pauses
   const heldRef = useRef(null); // tells the sharing code this document is on screen
   const declinedRef = useRef(null); // the document whose "Unlock" question was answered with "Not now"
@@ -407,6 +409,12 @@ function Editor() {
     writingRef.current += 1;
     try {
       const ask = options?.ask === true || declinedRef.current !== id;
+      if (otherTabRef.current) {
+        // Both tabs changed it: the other tab's text goes to Version history first.
+        await createVersion(id, { kind: 'auto', label: 'Before a change in another tab' });
+        otherTabRef.current = false;
+        setToast('This document was also changed in another tab. That text is in Version history.');
+      }
       await updateDocument(id, { content: html, wordCount: words }, { ask });
       declinedRef.current = null;
       maybeAutoVersion(id).catch((error) => console.error(error)); // history checkpoint, at most every 10 min
@@ -445,6 +453,25 @@ function Editor() {
   }, [selectedId, saveAll]);
 
   useEffect(() => { if (selectedId && vaultKey) checkShare(selectedId); }, [selectedId, vaultKey]);
+
+  // The same document saved in another tab: with nothing unsaved here, this tab
+  // shows the newer text once it is looked at. Otherwise the next save keeps
+  // the other text as a version before it writes (saveNow).
+  useEffect(() => {
+    const reloadIfClean = () => {
+      if (!otherTabRef.current || document.visibilityState !== 'visible') return;
+      if (dirtyIdRef.current || writingRef.current > 0 || !loadedIdRef.current) return;
+      loadedIdRef.current = null;
+      setReloads((count) => count + 1);
+    };
+    const stop = onSavedInOtherTab((id) => {
+      if (id !== loadedIdRef.current) return;
+      otherTabRef.current = true;
+      reloadIfClean();
+    });
+    document.addEventListener('visibilitychange', reloadIfClean);
+    return () => { stop(); document.removeEventListener('visibilitychange', reloadIfClean); };
+  }, []);
 
   /** Paints find-bar matches on the page, the current one stronger. Returns the current one. */
   const refreshFind = useCallback((query = findQueryRef.current) => {
@@ -503,6 +530,7 @@ function Editor() {
       editor.setEditable(true, false);
       loadedIdRef.current = doc.id;
       dirtyIdRef.current = null;
+      otherTabRef.current = false;
       setIsSaved(true);
       setLastSavedAt(doc.updatedAt);
       setWordCount(doc.wordCount ?? wordsIn(editor));

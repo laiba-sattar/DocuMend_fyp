@@ -157,8 +157,8 @@ function locate(target, nth) {
   return { x, y };
 }
 
-async function openPage(browser, home, api, { installed = false } = {}) {
-  const { browserContextId } = await browser.send('Target.createBrowserContext');
+async function openPage(browser, home, api, { installed = false, context = null } = {}) {
+  const browserContextId = context ?? (await browser.send('Target.createBrowserContext')).browserContextId;
   const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
   const send = (method, params) => browser.send(method, params, sessionId);
@@ -304,9 +304,12 @@ async function openPage(browser, home, api, { installed = false } = {}) {
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
       await writeFile(file, Buffer.from(data, 'base64'));
     },
+    /** A second tab of this same browser: the same stored documents and sign-in. */
+    tab: () => openPage(browser, home, api, { installed, context: browserContextId }),
     async close() {
       await send('Page.navigate', { url: 'about:blank' }); // answers “Leave site?” first; left open, it would hold up every other page
-      await browser.send('Target.disposeBrowserContext', { browserContextId });
+      if (context) await browser.send('Target.closeTarget', { targetId });
+      else await browser.send('Target.disposeBrowserContext', { browserContextId });
     },
   };
 

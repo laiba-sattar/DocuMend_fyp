@@ -188,6 +188,9 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 - An open editor holds its document (`holdOpen()` in `src/storage/openLock.js`),
   so a change from somebody else, or from another device of the same account,
   never replaces text on screen; the editor shows a note instead.
+- Two tabs of one browser: `src/storage/tabs.js` tells the other tabs which
+  document was just stored (its id only). A tab with nothing unsaved then shows
+  the newer text; otherwise its next save keeps the other text as a version.
 - Work done on a timer reads the key with `peekVaultKey()`. `getVaultKey()`
   counts as someone using the tab and would keep it unlocked for ever.
 - A document shared *with* this account is never written to IndexedDB.
@@ -247,6 +250,10 @@ anything listed here is still live.
   text is gone unless the owner's DocuMend had already fetched it. The page
   says so before they choose. The owner's own text is always kept in Version
   history.
+- **Two tabs saving at the same instant, low:** when two tabs of one browser
+  store the same document within a few milliseconds of each other, the later one
+  wins and the other text is not kept as a version. A person typing in one tab
+  at a time never meets this.
 - **Two accounts in one browser, low:** a document made before 21 Dec 2026 says
   no account (`ownerId`). If it never reached the server, the first account that
   signs in after that gets its title in its list. Newer documents go only to the
