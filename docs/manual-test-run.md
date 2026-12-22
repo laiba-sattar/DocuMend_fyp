@@ -13,9 +13,9 @@ Result: **Pass**, **Fail** (with a note), **Part** (works in part, with a
 note), or empty when not run yet. "My part" is Claude's half of a **Both** row.
 
 Run on 21 Dec 2026 against main at a06de46: 59 Pass, 6 Fail, 6 Part, and 16
-not run yet. On 22 Dec what it found was fixed (PR #22 to #36) and those rows
-run again, most of them now also as automated tests ("Automated" in the
-result): 71 Pass, 1 Fail (PUB-07, which waits for Laiba), and 15 not run yet
+not run yet. On 22 Dec what it found was fixed (PR #22 to #36). Each of those
+rows now says which PR fixed it; most are checked by an automated test
+("Automated" in the result), and the rest against the change itself: 71 Pass, 1 Fail (PUB-07, which waits for Laiba), and 15 not run yet
 (the 14 **You** rows and ED-03). The **Both** rows still need your half.
 
 | ID | Test | Who | What you do | Result |
