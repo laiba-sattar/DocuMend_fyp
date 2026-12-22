@@ -133,7 +133,7 @@ time is short.
 | ED-09 | Format Painter: copy the look of one word to another | The second word takes the same look | no | |
 | ED-10 | Ctrl+Z and Ctrl+Y several times | Changes go back and come again in order | no | |
 | ED-11 | Open document 2 from the list at the top and press Ctrl+Z | Nothing from document 1 appears | yes | |
-| ED-12 | Copy a page from Word and paste it | Text and basic formatting come in, without rubbish | no | |
+| ED-12 | Copy a page from Word and paste it | Text, basic formatting and lists come in, without rubbish | part | |
 | ED-13 | Copy part of a website and paste it | Text comes in; pictures from the web do not | yes | |
 | ED-14 | Paste, and Paste text only, from the ribbon | The second one brings plain text | no | |
 | ED-15 | Type a paragraph in Urdu | The letters join correctly and it is saved. Note whether right-to-left is comfortable | no | |

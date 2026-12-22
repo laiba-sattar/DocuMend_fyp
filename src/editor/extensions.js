@@ -19,6 +19,7 @@ import { DocumentHighlights } from './highlights';
 import { Picture } from './images';
 import { ParagraphFormat } from './paragraphFormat';
 import { Deletion, Insertion, TrackChanges } from './trackChanges';
+import { WordPaste } from './wordPaste';
 
 export function buildExtensions({ onHighlightClick, onHighlightHover, onPictureProblem } = {}) {
   return [
@@ -44,5 +45,6 @@ export function buildExtensions({ onHighlightClick, onHighlightHover, onPictureP
     Deletion,
     TrackChanges,
     DocumentHighlights.configure({ onHighlightClick, onHighlightHover }),
+    WordPaste, // lists copied from Microsoft Word come in as real lists
   ];
 }
