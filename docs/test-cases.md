@@ -299,7 +299,7 @@ text and wait a second. Empty the page before the next one. In the examples
 |---|---|---|---|---|
 | OFF-01 | Visit once, turn the Wi-Fi off, reload | The app opens and says you are offline | yes | |
 | OFF-02 | Write, check, export and look at versions while offline | All work | part | |
-| OFF-03 | Sign in, sync and share while offline | A clear message, no endless spinner | part | |
+| OFF-03 | Sign in, sync and share while offline | A clear message, no endless spinner | yes | |
 | OFF-04 | Turn the Wi-Fi on | Titles changed meanwhile reach the account | yes | |
 | OFF-05 | Install the app from the address bar (Chrome) and open it | Its own window, with the right name and icon | no | |
 | OFF-06 | Open the site after a new version went live | "A new version of DocuMend is ready."; nothing typed is lost | no | |
@@ -347,9 +347,9 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 21 Dec 2026: **all 220 pass**, in about 5 minutes.
-The writing engine has 133 more tests of its own, all pass, and both versions
-of it gave the same answers on 840 documents.
+Run on 22 Dec 2026: **all 241 pass**, in about 9 minutes.
+The writing engine has 135 more tests of its own, all pass, and both versions
+of it gave the same answers on 841 documents.
 
 ```bash
 npm test              # everything below except the engine
@@ -414,6 +414,7 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | API-39 | stopping a share, or deleting the document, takes it away from everyone | Pass |
 | API-40 | a document can be shared with 20 people, and an account can share 50 documents | Pass |
 | API-41 | a room passes messages between two browsers, turns a third away, and closes when one leaves | Pass |
+| API-43 | a code nobody is sharing is refused, and a room nobody joins ends by telling its host | Pass |
 
 ## The app in a real browser
 
@@ -483,6 +484,19 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | APP-53 | erasing this browser asks first, then leaves the account and no documents | Pass |
 | APP-54 | the plans page says which plan this account has | Pass |
 | APP-55 | Help finds an article by a word in its title | Pass |
+| | **from the hand test run, 22 Dec** | |
+| APP-56 | every button and link on the front page opens a page or a part of it | Pass |
+| APP-57 | Esc closes every dialog, and the focus goes back to where it was | Pass |
+| APP-58 | with the keyboard alone: the name box has the cursor, Enter makes the document, and the page gets the cursor | Pass |
+| APP-59 | the same document in two tabs: the other tab shows the newer text, and nothing typed is lost | Pass |
+| APP-60 | a list pasted from Word is a real list, with its levels | Pass |
+| APP-61 | Paste on the ribbon keeps the formatting and tidies a Word list; Paste text only brings the words alone | Pass |
+| APP-62 | a mention leaves room for the next word; a page break starts a page, and at the start of a quote goes before it | Pass |
+| APP-63 | an Urdu paragraph sits on the right and its words are not marked as misspelled | Pass |
+| APP-64 | Show me brings the finding to the middle of the page area | Pass |
+| APP-65 | the language model counts as downloaded only once both models are complete | Pass |
+| APP-66 | the filter shows its choice, and search finds a time | Pass |
+| APP-67 | the shared page with no document chosen says so | Pass |
 
 ## Sync, sharing, offline
 
@@ -520,6 +534,10 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | SHR-22 | the clean-up removes anything that could run, and leaves honest text the same to the letter | Pass |
 | SHR-23 | a second account in the same browser does not get the first one’s documents in its list | Pass |
 | SHR-24 | nor those the first one made without a connection, which reach the first one when it is back | Pass |
+| SHR-27 | with a code nobody is sharing, says so and gives the code back to correct | Pass |
+| SHR-28 | offline, Create a code says it cannot reach the server and shows no code | Pass |
+| SHR-29 | the link to a code can be copied | Pass |
+| SHR-30 | a tab left alone for 15 minutes locks itself and hides the text | Pass |
 
 ## Plans, citations, checks list
 
@@ -543,6 +561,7 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | LOG-14 | every finding the engine can make belongs to a check in Settings, so it can be switched off | Pass |
 | LOG-15 | an empty document, and a very long one, are checked without trouble | Pass |
 | LOG-16 | every import is spelled with the right capital letters, or the live site does not build | Pass |
+| LOG-17 | a shared link shows a name and a description, and a picture once the site address is known | Pass |
 
 ## Word, text and Markdown files, track changes
 
@@ -567,6 +586,7 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | EDT-15 | words put into a sentence get the spaces they need, and no more | Pass |
 | EDT-16 | the privacy scan finds details with a known shape and leaves ordinary numbers alone | Pass |
 | EDT-17 | only a picture that is inside the document is allowed | Pass |
+| EDT-18 | an Urdu paragraph runs right to left in the Word file, an English one does not | Pass |
 
 ## Encryption in the browser
 
