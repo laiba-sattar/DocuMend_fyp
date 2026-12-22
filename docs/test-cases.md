@@ -136,7 +136,7 @@ time is short.
 | ED-12 | Copy a page from Word and paste it | Text, basic formatting and lists come in, without rubbish | part | |
 | ED-13 | Copy part of a website and paste it | Text comes in; pictures from the web do not | yes | |
 | ED-14 | Paste, and Paste text only, from the ribbon | The second one brings plain text | no | |
-| ED-15 | Type a paragraph in Urdu | The letters join correctly and it is saved. Note whether right-to-left is comfortable | no | |
+| ED-15 | Type a paragraph in Urdu | The letters join correctly and it is saved; the paragraph sits on the right, also in the Word file, and its words are not marked as misspelled | part | |
 | ED-16 | Ctrl+F: find a word, Enter, Shift+Enter, Replace all | The count is right and it moves between matches | yes | |
 | ED-17 | Zoom in, zoom out, Focus mode, layout guides, standard and wide page | The page follows; the text itself does not change | no | |
 | ED-18 | File → Rename, Move to folder, Details, Delete | Each works, and the name changes everywhere | yes | |

@@ -396,12 +396,21 @@ fn suggestions(word: &str, dictionary: &HashMap<String, usize>) -> Vec<String> {
     scored.into_iter().take(MAX_SUGGESTIONS).map(|(_, _, w)| w.to_string()).collect()
 }
 
+/// A letter outside the Latin alphabet (Urdu, Arabic, Hindi…): the word list
+/// is English. Same ranges as fallback.js.
+fn has_other_script(word: &str) -> bool {
+    word.chars().any(|c| {
+        c.is_alphabetic()
+            && !(c.is_ascii_alphabetic() || ('\u{00C0}'..='\u{024F}').contains(&c) || ('\u{1E00}'..='\u{1EFF}').contains(&c))
+    })
+}
+
 fn misspelling_issues(chars: &[char], at: &[usize], words: &[(String, usize, usize)], dictionary: &HashMap<String, usize>, issues: &mut Vec<Issue>) {
     for (word, start, end) in words {
         if issues.len() >= MAX_ISSUES {
             return;
         }
-        if word.chars().count() < MIN_WORD_LEN || chars[*start].is_uppercase() || dictionary.contains_key(word) {
+        if word.chars().count() < MIN_WORD_LEN || chars[*start].is_uppercase() || dictionary.contains_key(word) || has_other_script(word) {
             continue;
         }
         let fixes = suggestions(word, dictionary);
@@ -539,6 +548,13 @@ mod tests {
     fn a_capitalized_unknown_word_is_left_alone() {
         // Almost certainly a name — flagging it would bury real typos in noise.
         assert!(issues_of("Zephyrine walked to the market.").is_empty());
+    }
+
+    #[test]
+    fn words_in_another_script_are_not_checked_against_the_english_list() {
+        assert!(issues_of("یہ ایک مختصر پیراگراف ہے۔ ہم اردو میں لکھ رہے ہیں۔").is_empty());
+        // A Latin word with an accent is still checked.
+        assert_eq!(issues_of("The résultz were clear.").len(), 1);
     }
 
     #[test]
