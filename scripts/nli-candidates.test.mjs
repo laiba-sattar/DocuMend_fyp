@@ -9,7 +9,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { alreadyResolvedPairs, selectCandidates } from '../src/engine/nli-candidates.js';
+import { alreadyResolvedPairs, claimSentences, selectCandidates } from '../src/engine/nli-candidates.js';
 
 /** A 2D unit vector whose cosine similarity to [1, 0] is exactly `sim`. */
 function unit(sim) {
@@ -75,4 +75,52 @@ test('alreadyResolvedPairs maps issue offsets back to sentence indices', () => {
   const issues = [{ kind: 'redundancy', start: 2, related: [{ start: 15 }] }];
   const resolved = alreadyResolvedPairs(sentences, issues);
   assert.ok(resolved.has('0-1'));
+});
+
+/**
+ * A document the way textmap.js hands it to the engine: one line per block,
+ * and an outline line `level<TAB>start<TAB>end<TAB>title` per heading.
+ */
+function documentOf(blocks) {
+  let text = '';
+  const outline = [];
+  for (const block of blocks) {
+    if (text) text += '\n';
+    if (typeof block === 'string') {
+      text += block;
+    } else {
+      outline.push([block.level ?? 1, text.length, text.length + block.heading.length, block.heading].join('\t'));
+      text += block.heading;
+    }
+  }
+  return { text, outline: outline.join('\n') };
+}
+
+test('claimSentences leaves out headings and the reference list, and keeps each sentence its number', () => {
+  const { text, outline } = documentOf([
+    { heading: 'Introduction' },
+    'Longer opening hours increased the number of students visiting the library.',
+    { heading: '2. Results', level: 2 },
+    'Fewer students came to the library after the change.',
+    { heading: 'References' },
+    'LeCun, Y., Bengio, Y., & Hinton, G. (2015). Deep learning. Nature, 521(7553), 436–444.',
+    '[2] A. Khan, "Boiling water," Journal of Heat, 2021.',
+    { heading: 'Appendix' },
+    'The survey ran for two weeks.',
+  ]);
+  const kept = claimSentences(text, outline);
+  assert.deepEqual(kept.map((s) => s.text), [
+    'Longer opening hours increased the number of students visiting the library.',
+    'Fewer students came to the library after the change.',
+    'The survey ran for two weeks.',
+  ]);
+  // The same numbers as every other card: "Introduction" is sentence 1.
+  assert.deepEqual(kept.slice(0, 2).map((s) => s.index), [1, 4]);
+  assert.ok(kept[2].index > 5, "the reference list and the headings still count");
+  assert.equal(text.slice(kept[2].start, kept[2].end), 'The survey ran for two weeks.');
+});
+
+test('claimSentences without an outline keeps every sentence', () => {
+  const text = 'Introduction\nThe library opened later. Fewer students came.';
+  assert.deepEqual(claimSentences(text).map((s) => s.text), ['Introduction', 'The library opened later.', 'Fewer students came.']);
 });

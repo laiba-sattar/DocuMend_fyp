@@ -11,6 +11,23 @@
  * tested with hand-built embedding vectors and no network at all (see
  * scripts/nli-candidates.test.mjs).
  */
+import { documentLines, findReferenceList, parseOutline, splitSentences } from './fallback.js';
+
+/**
+ * The sentences the meaning check may compare: the writer's claims. Headings
+ * and the reference list are left out. "Introduction" or "Nature, 521(7553),
+ * 436–444." are not claims, and the model, asked about them anyway, calls
+ * them contradictions. `outline` is the one the engine gets (textmap.js), and
+ * the reference list is found the same way as by the reference checks. Each
+ * sentence keeps its number, so "Sentence 4" still means the same sentence
+ * as in the other cards.
+ */
+export function claimSentences(text, outline = '') {
+  const headings = parseOutline(outline);
+  const references = findReferenceList(text.length, headings, documentLines(text));
+  const inHeading = (sentence) => headings.some((heading) => sentence.start < heading.end && sentence.end > heading.start);
+  return splitSentences(text).filter((sentence) => !inHeading(sentence) && !references?.contains(sentence));
+}
 
 /**
  * Similarity below this is not the same topic at all. Started at 0.55 on a

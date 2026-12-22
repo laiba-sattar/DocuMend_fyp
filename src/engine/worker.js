@@ -102,7 +102,7 @@ async function runNliFor(message, deterministicIssues) {
   const started = performance.now();
   try {
     const { runNli } = await import('./nli');
-    const issues = await runNli(message.text || '', deterministicIssues, { isStale });
+    const issues = await runNli(message.text || '', deterministicIssues, { outline: message.outline || '', isStale });
     if (isStale()) return;
     self.postMessage({ type: 'nli-result', id: requestId, issues, ms: Math.round(performance.now() - started) });
   } catch (error) {
