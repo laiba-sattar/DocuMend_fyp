@@ -85,11 +85,13 @@ function push(text, begin, end, out) {
   if (/[\p{L}\p{N}]/u.test(body)) out.push({ index: out.length, text: body, start: first, end: last });
 }
 
-const wordsOf = (text) => (text.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).map((w) => w.replace(/'/g, ''));
+// Alphabetic, as Rust's char::is_alphanumeric has it: it keeps the vowel signs of
+// Urdu and Hindi inside a word, where \p{L} would cut the word at each one.
+const wordsOf = (text) => (text.toLowerCase().match(/[\p{Alphabetic}\p{N}']+/gu) || []).map((w) => w.replace(/'/g, ''));
 
 /** The words worth comparing: four letters or more, no numbers, no stopwords. */
 export function contentWords(text) {
-  return [...new Set(wordsOf(text).filter((w) => w.length >= 4 && /^[\p{L}]+$/u.test(w) && !STOPWORDS.has(w)))].sort();
+  return [...new Set(wordsOf(text).filter((w) => w.length >= 4 && /^\p{Alphabetic}+$/u.test(w) && !STOPWORDS.has(w)))].sort();
 }
 
 const negationOf = (text) => wordsOf(text).find((w) => NEGATIONS.has(w)) || null;
@@ -1984,10 +1986,15 @@ function suggestions(word, dictionary) {
   return scored.slice(0, MAX_SUGGESTIONS).map(([, , w]) => w);
 }
 
+/** A letter outside the Latin alphabet (Urdu, Arabic, Hindi…): the word list is English. Same ranges as spelling.rs. */
+function hasOtherScript(word) {
+  return [...word].some((c) => /\p{Alphabetic}/u.test(c) && !/[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]/.test(c));
+}
+
 function misspellingIssues(chars, at, words, dictionary, issues) {
   for (const [word, start, end] of words) {
     if (issues.length >= MAX_SEQUENCE_ISSUES) return;
-    if (word.length < MIN_WORD_LEN || /\p{Lu}/u.test(chars[start]) || dictionary.has(word)) continue;
+    if (word.length < MIN_WORD_LEN || /\p{Lu}/u.test(chars[start]) || dictionary.has(word) || hasOtherScript(word)) continue;
     const fixes = suggestions(word, dictionary);
     const message = fixes.length
       ? `“${word}” is not a word this checker recognises — did you mean ${fixes.map((f) => `“${f}”`).join(' or ')}?`

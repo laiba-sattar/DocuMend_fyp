@@ -838,6 +838,22 @@ describe('the editor', { concurrency: 4 }, () => {
     assert.doesNotMatch(html, /·|Symbol|Courier|mso-|text-indent/);
   });
 
+  member('an Urdu paragraph sits on the right and its words are not marked as misspelled', async (page) => {
+    await page.edit(await page.seed('A', '<p>یہ ایک مختصر پیراگراف ہے۔ ہم اردو میں لکھ رہے ہیں۔</p><p>An English line, with a mistaek.</p>'));
+    await page.waitFor(() => document.querySelector('.ProseMirror .editor-heatmap-mark')); // the checks have run
+    const sides = await page.run(() => [...document.querySelectorAll('.ProseMirror p')].map((paragraph) => {
+      const range = document.createRange();
+      range.selectNodeContents(paragraph);
+      const text = range.getBoundingClientRect();
+      const box = paragraph.getBoundingClientRect();
+      return { left: Math.round(text.left - box.left), right: Math.round(box.right - text.right) };
+    }));
+    assert.ok(sides[0].right < 4 && sides[0].left > 40, JSON.stringify(sides));
+    assert.ok(sides[1].left < 4 && sides[1].right > 40, JSON.stringify(sides));
+    const marked = await page.run(() => [...document.querySelectorAll('.ProseMirror .editor-heatmap-mark')].map((mark) => mark.textContent));
+    assert.deepEqual(marked, ['mistaek']);
+  });
+
   member('nothing that is pasted can bring code with it', async (page) => {
     await page.edit(await page.seed('A', '<p>start</p>'));
     await page.select('start');

@@ -2036,6 +2036,8 @@
   padding-left: 1.5em;
 }
 .editor-paper li > p { margin: 0 0 4px; }
+/* A paragraph takes its direction from its first letter, so Urdu sits on the right. */
+.editor-paper .editor-prose :is(p, h1, h2, h3) { unicode-bidi: plaintext; }
 .editor-paper ul[data-type="taskList"] {
   padding-left: 0;
   list-style: none;

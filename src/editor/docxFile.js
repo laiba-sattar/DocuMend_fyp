@@ -105,6 +105,10 @@ export async function buildDocx(title, json) {
     return [run];
   });
 
+  /** Urdu, Arabic or Hebrew first: the paragraph runs right to left, as it does on screen. */
+  const textOf = (node) => node.text ?? (node.content ?? []).map(textOf).join('');
+  const rightToLeft = (node) => /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(textOf(node).match(/\p{L}/u)?.[0] ?? '');
+
   /** One paragraph. `extra` wins over what the paragraph itself asks for. */
   const paragraph = (node, ctx, extra = {}) => {
     const { textAlign, indent, lineHeight, spacing, styleName, border, anchor } = node.attrs ?? {};
@@ -126,6 +130,7 @@ export async function buildDocx(title, json) {
       border: BORDERS[border],
       spacing: Object.keys(space).length ? space : undefined,
       indent: left ? { left } : undefined,
+      bidirectional: rightToLeft(node) || undefined,
       ...extra,
     });
   };
