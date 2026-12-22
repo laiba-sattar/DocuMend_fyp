@@ -116,7 +116,12 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
       if (message.type === 'nli-status') {
         setNliStatus(message.state);
         setNliProgress(message.state === 'loading' ? (message.progress ?? null) : null);
-        if (message.state === 'error') setNliErrorMessage(message.message ?? 'The on-device model failed to load.');
+        // The library's own words ("network error", "Failed to fetch") mean nothing to a writer.
+        if (message.state === 'error') {
+          setNliErrorMessage(/network|fetch|load failed|offline|timed? ?out/i.test(message.message ?? '')
+            ? 'The language model could not be downloaded. Check your connection and try again.'
+            : 'The language model could not be loaded.');
+        }
         return;
       }
       if (message.type === 'nli-result') {

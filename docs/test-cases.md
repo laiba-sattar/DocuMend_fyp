@@ -261,7 +261,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | SHA-10 | Share with an address that has no account, and with your own | Refused; it does not reveal who has an account | yes | |
 | SHA-11 | Create a code in Browser 1, enter it in Browser 2 on the **same** Wi-Fi, send | "Received", and it can be saved as a new document | yes | |
 | SHA-12 | The same with the phone on mobile data | Note whether it connects. Some networks block direct connections | no | |
-| SHA-13 | Open the shared link, and scan the QR code with a phone | The Share page opens with the code ready | no | |
+| SHA-13 | Open the shared link, and scan the QR code with a phone | The Share page opens with the code ready; Copy link copies it | part | |
 | SHA-14 | Enter a wrong code, and a code whose owner has ended the session | A clear message both times | yes | |
 | SHA-15 | Export an encrypted file for B's key; open it as B and as someone else | B can open it; the other cannot | yes | |
 

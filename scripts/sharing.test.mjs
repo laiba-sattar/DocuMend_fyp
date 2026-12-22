@@ -437,6 +437,18 @@ describe('sending a document directly', { concurrency: 4 }, () => {
     assert.ok(!onServer().includes('Straight to you'));
   });
 
+  member('the link to a code can be copied', async (page) => {
+    await page.seed('Something of mine');
+    await page.go('/share');
+    await page.click('Create a code');
+    await page.waitFor(() => /^[A-Z0-9]{6}$/.test([...document.querySelectorAll('.share-key-code')].at(-1)?.innerText ?? ''));
+    const code = await page.run(() => [...document.querySelectorAll('.share-key-code')].at(-1).innerText);
+    await page.run(() => { window.copied = []; navigator.clipboard.writeText = async (text) => { window.copied.push(text); }; });
+    await page.click('Copy link');
+    await page.sees('Link copied');
+    assert.match(await page.run(() => window.copied[0]), new RegExp(`/share\\?room=${code}$`));
+  });
+
   member('with a code nobody is sharing, says so and gives the code back to correct', async (page) => {
     await page.seed('Something of mine');
     await page.go('/share');
