@@ -158,11 +158,32 @@ describe('pages', { concurrency: 4 }, () => {
     assert.ok(await inText(), 'back in the text after the link box');
   });
 
-  visitor('Esc closes the front page’s early-access box, and the focus goes back to its button', async (page) => {
+  visitor('every button and link on the front page opens a page or a part of it', async (page) => {
     await page.open('/');
-    await page.click('Fix My Citation');
-    await escCloses(page, 'the early-access box');
-    assert.match(await page.run(() => document.activeElement?.innerText ?? ''), /Fix My Citation/);
+    const nowhere = await page.run(() => [...document.querySelectorAll('a[href^="#"]')]
+      .map((link) => link.getAttribute('href').slice(1))
+      .filter((id) => !id || !document.getElementById(id)));
+    assert.deepEqual(nowhere, [], 'every link on the page has a part of the page to go to');
+    const pages = {
+      'Fix My Citation': '/signup', 'Start Editing Securely': '/signup', 'Catch Contradictions': '/signup', 'Check my Document': '/signup',
+      'Fix my Flow': '/signup', 'Cut the Clutter': '/signup', 'Share Securely': '/signup', 'Fill the Gaps': '/signup',
+      'Start writing': '/signup', 'Get started': '/signup', 'Sign in': '/login', Dashboard: '/login', Plans: '/pricing',
+    };
+    for (const [name, address] of Object.entries(pages)) {
+      await page.open('/');
+      await page.click(name);
+      await page.at(address);
+    }
+    await page.open('/');
+    await page.click('Contact');
+    await page.waitFor(() => location.hash === '#contact');
+    assert.equal(await page.run(() => document.querySelectorAll('[role="dialog"], form').length), 0, 'no box that asks for an address and keeps it nowhere');
+
+    await page.resize(375, 800);
+    await page.open('/');
+    await page.click('Open menu');
+    await page.click('Sign in');
+    await page.at('/login');
   });
 });
 

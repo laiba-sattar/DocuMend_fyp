@@ -20,7 +20,6 @@ import { useEffect, useState } from 'react';
 import './landing-page.css';
 import { BrandMark as SharedBrandMark } from '../components/BrandMark';
 import { navigate } from '../router';
-import useEscapeKey from '../components/useEscapeKey';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -42,7 +41,6 @@ import {
   Star,
   PencilLine,
   Wand2,
-  X,
   Zap,
 } from 'lucide-react';
 
@@ -673,52 +671,6 @@ function ContactVisual() {
   );
 }
 
-/**
- * The "request an invite" dialog — an email capture with a success state.
- *
- * Opened by most of the page's call-to-action buttons. (The "Get started"
- * buttons in the nav are the exception: those route to /signup instead.)
- *
- * Front-end only — the address is never sent anywhere. Swap the `onSubmit`
- * body for a real request when there is somewhere to send it.
- *
- * Returning null while closed means the state above resets on every open, so
- * a reopened dialog always starts on a blank form rather than the thank-you.
- */
-function AppModal({ open, onClose }) {
-  const [submitted, setSubmitted] = useState(false);
-  const [email, setEmail] = useState('');
-  useEscapeKey(open, onClose);
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#10251f]/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="invite-title">
-      <div className="relative w-full max-w-[470px] border border-[#d8a53c]/50 bg-[#f3eee3] p-7 shadow-2xl sm:p-10">
-        <button type="button" onClick={onClose} aria-label="Close dialog" className="absolute right-4 top-4 p-2 text-[#53675c] hover:text-[#172d26]"><X size={18} /></button>
-        {!submitted ? (
-          <>
-            <span className="eyebrow">early access</span>
-            <h2 id="invite-title" className="mt-5 font-display text-5xl leading-[.92] text-[#172d26]">A clearer draft is closer than you think.</h2>
-            <p className="mt-5 text-sm leading-relaxed text-[#53675c]">DocuMend is opening its first private studio to a small group of writers. Leave your email and we will send the first invitation when the editor is ready.</p>
-            <form onSubmit={(event) => { event.preventDefault(); if (email.trim()) setSubmitted(true); }} className="mt-7 flex flex-col gap-2 sm:flex-row">
-              <label htmlFor="invite-email" className="sr-only">Email address</label>
-              <input id="invite-email" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@somewhere.com" className="min-h-11 flex-1 border border-[#b4c0b3] bg-[#e9e4d9] px-3 text-sm text-[#172d26] outline-none placeholder:text-[#7e8d81] focus:border-[#b67d18]" />
-              <button type="submit" className="btn-primary min-h-11 bg-[#d8a53c] px-5 text-sm font-semibold text-[#172d26]">Request an invite</button>
-            </form>
-            <p className="mt-4 font-mono text-[10px] text-[#7e8d81]">No newsletter. No tracking pixel. Just the door code.</p>
-          </>
-        ) : (
-          <div className="py-8 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#d8a53c] text-[#b67d18]"><Check size={25} /></div>
-            <h2 className="mt-6 font-display text-5xl text-[#172d26]">You are on the list.</h2>
-            <p className="mx-auto mt-4 max-w-[300px] text-sm leading-relaxed text-[#53675c]">We will keep the signal useful and the inbox quiet. See you inside.</p>
-            <button type="button" onClick={onClose} className="btn-ghost mt-7 border border-[#172d26] px-5 py-2.5 text-sm font-semibold text-[#172d26]">Close</button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 /* ==========================================================================
    The page
 
@@ -728,7 +680,6 @@ function AppModal({ open, onClose }) {
    ========================================================================== */
 function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);   // mobile nav open?
-  const [modalOpen, setModalOpen] = useState(false); // invite dialog open?
   // Indices of the expanded FAQ entries. A Set allows several open at once;
   // seeding it with every index means they all start expanded.
   const [openFaqs, setOpenFaqs] = useState(() => new Set(faqs.map((_, index) => index)));
@@ -747,7 +698,7 @@ function LandingPage() {
         <div className="container-wide flex h-[82px] items-center justify-between">
           <a href="#top" onClick={closeMenu} className="text-[#172d26]"><BrandMark /></a>
           <nav className="desktop-nav flex items-center gap-8" aria-label="Main navigation">
-            <a href="#top" className="nav-link text-xs text-[#53675c] transition-colors hover:text-[#b67d18]">Dashboard</a>
+            <button type="button" onClick={() => navigate('/dashboard')} className="nav-link text-xs text-[#53675c] transition-colors hover:text-[#b67d18]">Dashboard</button>
             <a href="#instrument" className="nav-link text-xs text-[#53675c] transition-colors hover:text-[#b67d18]">Editor</a>
             <a href="#principles" className="nav-link text-xs text-[#53675c] transition-colors hover:text-[#b67d18]">Features</a>
             <button type="button" onClick={() => navigate('/login')} className="nav-link ml-1 text-xs text-[#53675c] transition-colors hover:text-[#b67d18]">Sign in</button>
@@ -762,10 +713,10 @@ function LandingPage() {
             already handles the switch, at a single consistent breakpoint. */}
         {menuOpen && (
           <nav className="mx-4 flex flex-col gap-4 border border-[#718478]/30 bg-[#172d26] p-5" aria-label="Mobile navigation">
-            <a href="#top" onClick={closeMenu} className="text-sm text-[#e7ebdf]">Dashboard</a>
+            <button type="button" onClick={() => { closeMenu(); navigate('/dashboard'); }} className="text-left text-sm text-[#e7ebdf]">Dashboard</button>
             <a href="#instrument" onClick={closeMenu} className="text-sm text-[#e7ebdf]">Editor</a>
             <a href="#principles" onClick={closeMenu} className="text-sm text-[#e7ebdf]">Features</a>
-            <button type="button" onClick={() => { closeMenu(); setModalOpen(true); }} className="text-left text-sm text-[#e7ebdf]">Sign in</button>
+            <button type="button" onClick={() => { closeMenu(); navigate('/login'); }} className="text-left text-sm text-[#e7ebdf]">Sign in</button>
             <button type="button" onClick={() => { closeMenu(); navigate('/signup'); }} className="mt-2 self-start bg-[#d8a53c] px-4 py-2 text-xs font-semibold text-[#172d26]">Get started</button>
           </nav>
         )}
@@ -869,7 +820,7 @@ function LandingPage() {
                 <span className="eyebrow text-[#53675c]">02 / consistent clarity</span>
                 <h2 className="mt-5 max-w-[450px] font-display text-[clamp(2.8rem,5.5vw,5.4rem)] leading-[.86] tracking-[-.04em] text-[#172d26]">Every citation. Always accurate.</h2>
                 <p className="mt-6 max-w-[410px] text-sm leading-[1.75] text-[#53675c]">DocuMend scans your references, flags broken links, missing sources, and incorrect formats then fixes them in one click. It even suggests relevant citations based on your content, so you never miss a source.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 bg-[#d8a53c] px-4 py-2.5 text-sm font-semibold text-[#172d26]">Fix My Citation <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 bg-[#d8a53c] px-4 py-2.5 text-sm font-semibold text-[#172d26]">Fix My Citation <ArrowRight size={15} /></button>
               </div>
             </article>
 
@@ -878,7 +829,7 @@ function LandingPage() {
                 <span className="eyebrow text-[#53675c]">01 / intelligent editing</span>
                 <h2 className="mt-5 max-w-[450px] font-display text-[clamp(2.8rem,5.5vw,5.4rem)] leading-[.86] tracking-[-.04em] text-[#172d26]">Edit documents intelligently, offline</h2>
                 <p className="mt-6 max-w-[410px] text-sm leading-[1.75] text-[#53675c]">Your thesis. Your legal brief. Your confidential report. DocuMend detects contradictions, fixes structural gaps, and repairs broken citations without sending a single byte to the cloud. It is offline-first and blazing fast, with under 50ms of blocking time.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 bg-[#d8a53c] px-4 py-2.5 text-sm font-semibold text-[#172d26]">Start Editing Securely <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 bg-[#d8a53c] px-4 py-2.5 text-sm font-semibold text-[#172d26]">Start Editing Securely <ArrowRight size={15} /></button>
               </div>
               <div className="story-art reveal reveal-delay-1 order-2 flex justify-end">
                 <EditorWindow compact />
@@ -899,7 +850,7 @@ function LandingPage() {
               <div className="reveal reveal-delay-1 order-1 lg:order-2">
                 <h2 className="max-w-[500px] font-sans text-[clamp(2rem,3.4vw,3.4rem)] font-semibold leading-[1.02] tracking-[-.045em] text-[#172d26]">No more conflicting claims</h2>
                 <p className="mt-6 max-w-[500px] text-[15px] leading-[1.7] text-[#53675c]">DocuMend reads your entire document and instantly flags statements that contradict each other across sections, paragraphs, even pages apart. Fix inconsistencies before your supervisor does.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Catch Contradictions <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Catch Contradictions <ArrowRight size={15} /></button>
               </div>
             </article>
 
@@ -907,7 +858,7 @@ function LandingPage() {
               <div className="reveal order-1">
                 <h2 className="max-w-[500px] font-sans text-[clamp(2rem,3.4vw,3.4rem)] font-semibold leading-[1.02] tracking-[-.045em] text-[#172d26]">Words that actually make sense.</h2>
                 <p className="mt-6 max-w-[500px] text-[15px] leading-[1.7] text-[#53675c]">DocuMend goes beyond basic grammar, it understands the meaning behind your sentences, catching semantic errors, misused terms, and contextually incorrect phrasing that spell-checkers miss.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Check my Document <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Check my Document <ArrowRight size={15} /></button>
               </div>
               <div className="reveal reveal-delay-1 order-2">
                 <SemanticVisual />
@@ -921,7 +872,7 @@ function LandingPage() {
               <div className="reveal reveal-delay-1 order-1 lg:order-2">
                 <h2 className="max-w-[500px] font-sans text-[clamp(2rem,3.4vw,3.4rem)] font-semibold leading-[1.02] tracking-[-.045em] text-[#172d26]">Ideas that flow, arguments that land.</h2>
                 <p className="mt-6 max-w-[500px] text-[15px] leading-[1.7] text-[#53675c]">DocuMend analyzes the logical sequence of your document and flags where your reasoning breaks down, jumps ahead, or loses thread so your reader always follows your argument from start to finish.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Fix my Flow <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Fix my Flow <ArrowRight size={15} /></button>
               </div>
             </article>
 
@@ -929,7 +880,7 @@ function LandingPage() {
               <div className="reveal order-1">
                 <h2 className="max-w-[500px] font-sans text-[clamp(2rem,3.4vw,3.4rem)] font-semibold leading-[1.02] tracking-[-.045em] text-[#172d26]">Say it once. Say it well.</h2>
                 <p className="mt-6 max-w-[500px] text-[15px] leading-[1.7] text-[#53675c]">DocuMend identifies repeated ideas, duplicate sentences, and redundant phrases scattered across your document then suggests cleaner, tighter alternatives so every word earns its place.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Cut the Clutter <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Cut the Clutter <ArrowRight size={15} /></button>
               </div>
               <div className="reveal reveal-delay-1 order-2">
                 <ClutterVisual />
@@ -943,7 +894,7 @@ function LandingPage() {
               <div className="reveal reveal-delay-1 order-1 lg:order-2">
                 <h2 className="max-w-[500px] font-sans text-[clamp(2rem,3.4vw,3.4rem)] font-semibold leading-[1.02] tracking-[-.045em] text-[#172d26]">Share confidently, always.</h2>
                 <p className="mt-6 max-w-[500px] text-[15px] leading-[1.7] text-[#53675c]">DocuMend encrypts your document with AES-256 before sharing so only your intended recipient can read it. No third-party servers, no exposed drafts, no compromised confidentiality.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Share Securely <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Share Securely <ArrowRight size={15} /></button>
               </div>
             </article>
 
@@ -951,7 +902,7 @@ function LandingPage() {
               <div className="reveal order-1">
                 <h2 className="max-w-[500px] font-sans text-[clamp(2rem,3.4vw,3.4rem)] font-semibold leading-[1.02] tracking-[-.045em] text-[#172d26]">No missing pieces. No loose ends.</h2>
                 <p className="mt-6 max-w-[500px] text-[15px] leading-[1.7] text-[#53675c]">DocuMend analyzes your document's structure and flags missing transitions, incomplete sections, and arguments left without conclusions — so your work reads as a complete, coherent whole.</p>
-                <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Fill the Gaps <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => navigate('/signup')} className="btn-primary mt-7 flex items-center gap-3 rounded-full bg-[#d8a53c] px-4 py-2.5 text-sm font-medium text-[#172d26] shadow-[0_3px_0_#b67d18]">Fill the Gaps <ArrowRight size={15} /></button>
               </div>
               <div className="reveal reveal-delay-1 order-2">
                 <GapsVisual />
@@ -1043,7 +994,7 @@ function LandingPage() {
             <div className="reveal mt-14">
               <h3 className="font-sans text-3xl font-semibold tracking-[-.04em] text-[#f3eee3] sm:text-4xl">Need more help?</h3>
               <p className="mt-2 text-sm text-[#bdc8bc] sm:text-base">Reach out to our support team with questions or features requests</p>
-              <button type="button" onClick={() => setModalOpen(true)} className="btn-primary mt-6 flex items-center gap-3 rounded-[3px] bg-[#d8a53c] px-6 py-3 text-sm font-semibold text-[#172d26] shadow-[0_3px_0_#b67d18]">Contact <ArrowRight size={16} /></button>
+              <a href="#contact" style={{ width: "fit-content" }} className="btn-primary mt-6 flex items-center gap-3 rounded-[3px] bg-[#d8a53c] px-6 py-3 text-sm font-semibold text-[#172d26] shadow-[0_3px_0_#b67d18]">Contact <ArrowRight size={16} /></a>
             </div>
           </div>
         </section>
@@ -1070,22 +1021,14 @@ function LandingPage() {
 
       </main>
 
-      {/* Footer. The subscribe form doesn't collect anything itself — it just
-          opens the invite dialog, which asks for the address properly. */}
       <footer className="border-t border-[#718478]/30 bg-[#10251f] py-9 text-[#d8e0d6]">
         <div className="container-wide flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
           <div><a href="#top" className="text-[#f3eee3]"><BrandMark /></a><p className="mt-4 max-w-[270px] text-xs leading-relaxed text-[#91a89a]">An intelligent self-healing document editor for people who still believe the sentence matters.</p></div>
           <div className="flex flex-col items-start gap-5 sm:items-end">
-            <div className="flex flex-wrap gap-5 text-xs text-[#91a89a]"><a href="#instrument" className="hover:text-[#d8a53c]">About us</a><a href="#contact" className="hover:text-[#d8a53c]">Contact us</a><a href="#faq" className="hover:text-[#d8a53c]">Support</a><a href="#metrics" className="hover:text-[#d8a53c]">Plans</a></div>
-            <form onSubmit={(event) => { event.preventDefault(); setModalOpen(true); }} className="flex items-center gap-3">
-              <label htmlFor="subscribe-email" className="text-sm font-semibold text-[#f3eee3]">Subscribe</label>
-              <input id="subscribe-email" type="email" required placeholder="Enter Email" className="h-10 w-[180px] border border-[#d8e0d6]/20 bg-[#f3eee3] px-3 text-sm text-[#172d26] outline-none placeholder:text-[#718478] focus:border-[#d8a53c]" />
-              <button type="submit" className="text-sm font-semibold text-[#f3eee3] hover:text-[#d8a53c]">Join</button>
-            </form>
+            <div className="flex flex-wrap gap-5 text-xs text-[#91a89a]"><a href="#instrument" className="hover:text-[#d8a53c]">About us</a><a href="#contact" className="hover:text-[#d8a53c]">Contact us</a><a href="#faq" className="hover:text-[#d8a53c]">Support</a><a href="/pricing" onClick={(event) => { event.preventDefault(); navigate('/pricing'); }} className="hover:text-[#d8a53c]">Plans</a></div>
           </div>
         </div>
       </footer>
-      <AppModal open={modalOpen} onClose={() => setModalOpen(false)} />
     </div>
   );
 }
