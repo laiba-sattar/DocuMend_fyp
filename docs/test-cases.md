@@ -140,7 +140,7 @@ time is short.
 | ED-16 | Ctrl+F: find a word, Enter, Shift+Enter, Replace all | The count is right and it moves between matches | yes | |
 | ED-17 | Zoom in, zoom out, Focus mode, layout guides, standard and wide page | The page follows; the text itself does not change | no | |
 | ED-18 | File → Rename, Move to folder, Details, Delete | Each works, and the name changes everywhere | yes | |
-| ED-19 | Open the same document in two tabs and type in both | Note which text wins; no tab may go blank | no | |
+| ED-19 | Open the same document in two tabs and type in both | No tab goes blank; a tab with nothing unsaved shows the newer text; a text that is replaced is in Version history | yes | |
 | ED-20 | Press every button of every tab once | None is dead or gives an error | no | |
 
 ## 8. Editor: pictures, tables, links, references, track changes

@@ -716,6 +716,39 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelector('.editor-review-panel')?.getClientRects().length);
   });
 
+  member('the same document in two tabs: the other tab shows the newer text, and nothing typed is lost', async (page) => {
+    const id = await page.seed('Two tabs', '<p>First line.</p>');
+    await page.edit(id);
+    const second = await page.tab();
+    const shows = (tab, words) => tab.waitFor((wanted) => document.querySelector('.ProseMirror')?.innerText.includes(wanted), words);
+    try {
+      await second.open('/dashboard');
+      await second.edit(id);
+      // Typed in one tab: the other shows it, as nothing of its own waits to be saved.
+      await second.click('.ProseMirror');
+      await second.press('End');
+      await second.type(' From tab two.');
+      await shows(page, 'From tab two.');
+      // Typed in both, and saved in one while the other still waits: the text that is replaced goes to Version history.
+      await second.press('End');
+      await second.type(' Two.');
+      await page.click('.ProseMirror');
+      await page.press('End');
+      await page.type(' One.');
+      await page.press('Control+s');
+      await second.sees('also changed in another tab');
+      await shows(page, 'Two.');
+      const kept = await page.run(async (doc) => {
+        const { getVersionText, listVersions } = window.parts('storage/versions');
+        const versions = (await listVersions(doc)).filter((version) => version.label === 'Before a change in another tab');
+        return Promise.all(versions.map(getVersionText));
+      }, id);
+      assert.ok(kept.some((html) => html.includes('One.')), kept.join(' | '));
+    } finally {
+      await second.close();
+    }
+  });
+
   member('nothing that is pasted can bring code with it', async (page) => {
     await page.edit(await page.seed('A', '<p>start</p>'));
     await page.select('start');

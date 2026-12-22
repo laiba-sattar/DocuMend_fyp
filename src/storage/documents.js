@@ -15,6 +15,7 @@ import { assertCanCreateDocument } from '../plans/limits';
 import { ensureUnlocked, fieldsFor, openRecord } from './atRest';
 import { getVaultKey } from './vaultSession';
 import { cachedUser } from '../api/client';
+import { announceSaved } from './tabs';
 
 /** The Create document screen asks for a type; My documents filters by category. */
 const CATEGORY_BY_TYPE = {
@@ -134,7 +135,10 @@ export async function updateDocument(id, changes, { ask = true } = {}) {
   // document, and the queue is drained on a debounce, so a long writing
   // session is still one small request every couple of seconds at most.
   queueUpsert(id);
-  if ('content' in changes) queueBlobUpload(id);
+  if ('content' in changes) {
+    queueBlobUpload(id);
+    announceSaved(id);
+  }
   if ('content' in changes || 'title' in changes) queueSharedCopy(id);
   return result;
 }
