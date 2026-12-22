@@ -825,10 +825,11 @@ describe('the editor', { concurrency: 4 }, () => {
       await second.type(' From tab two.');
       await shows(page, 'From tab two.');
       // Typed in both, and saved in one while the other still waits: the text that is replaced goes to Version history.
-      await second.press('End');
-      await second.type(' Two.');
       await page.click('.ProseMirror');
       await page.press('End');
+      await second.press('End');
+      await second.type(' Two.');
+      // Tab two saves by itself a second after typing: tab one types and saves inside that second.
       await page.type(' One.');
       await page.press('Control+s');
       await second.sees('also changed in another tab');

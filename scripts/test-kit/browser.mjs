@@ -150,6 +150,7 @@ function locate(target, nth) {
   const moving = ({ playState, effect }) => playState === 'running' && effect.getComputedTiming().iterations !== Infinity && effect.target?.contains(node);
   if (document.getAnimations().some(moving)) return null; // still sliding in: a click would miss it
   node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  if (node.closest('.reveal:not(.is-visible)')) return null; // scrolled to, but the front page has not slid it in yet
   const box = node.getBoundingClientRect();
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   const top = document.elementFromPoint(x, y);

@@ -219,7 +219,7 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 
 ## Tests
 
-`npm test` runs everything except the engine, in about 5 minutes.
+`npm test` runs everything except the engine, in about 9 minutes.
 `scripts/test-kit/` drives the installed Chrome or Edge against a real build and
 the real API code over a database in memory, so no test touches Neon or the live
 site. A test marked `todo` is a known bug: it fails without stopping the run.

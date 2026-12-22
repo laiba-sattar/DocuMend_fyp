@@ -449,6 +449,16 @@ describe('sending a document directly', { concurrency: 4 }, () => {
     assert.match(await page.run(() => window.copied[0]), new RegExp(`/share\\?room=${code}$`));
   });
 
+  member('offline, Create a code says it cannot reach the server and shows no code', async (page) => {
+    await page.seed('Something of mine');
+    await page.go('/share');
+    await page.offline(true);
+    await page.click('Create a code');
+    await page.sees('Could not reach');
+    assert.ok(!await page.run(() => /^[A-Z0-9]{6}$/.test([...document.querySelectorAll('.share-key-code')].at(-1)?.innerText ?? '')));
+    assert.ok(!await page.run(() => document.body.innerText.includes('Share the code or the link')));
+  });
+
   member('with a code nobody is sharing, says so and gives the code back to correct', async (page) => {
     await page.seed('Something of mine');
     await page.go('/share');
