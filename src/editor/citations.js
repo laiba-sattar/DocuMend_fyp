@@ -197,6 +197,42 @@ export function findReferenceRegion(doc) {
   return region;
 }
 
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** What an entry's in-text citations look like, as Insert citation writes them. */
+function citationPattern(style, { surname, year, number }) {
+  if (style === 'IEEE') return number ? new RegExp(`\\[${number}\\]`, 'g') : null;
+  if (!surname) return null;
+  if (style === 'MLA') return new RegExp(`\\(${escapeRegExp(surname)}( and [^()]+?)?( [\\d–-]+)?\\)`, 'g');
+  return year ? new RegExp(`\\(${escapeRegExp(surname)}( & [^,()]+)?, ${year}\\)`, 'g') : null;
+}
+
+/**
+ * The in-text citations of one reference-list entry, outside the list itself:
+ * "(Malik, 2019)", "(Malik & Khan, 2019)", "(Malik 23)" or "[3]". Each comes
+ * with its `{ from, to, match }`, in document order.
+ */
+export function citationsOf(doc, entry, style) {
+  const pattern = citationPattern(style, entry);
+  if (!pattern) return [];
+  const region = findReferenceRegion(doc);
+  const found = [];
+  doc.descendants((node, pos) => {
+    if (!node.isText || (region && pos >= region.headingEnd && pos < region.sectionEnd)) return;
+    for (const match of node.text.matchAll(pattern)) found.push({ from: pos + match.index, to: pos + match.index + match[0].length, match });
+  });
+  return found;
+}
+
+/** What one of those citations says once its entry reads `text`. */
+export function citationAfterEdit(style, match, text) {
+  const next = describeEntry(text);
+  if (style === 'IEEE') return next.number ? `[${next.number}]` : match[0];
+  if (!next.surname) return match[0];
+  if (style === 'MLA') return `(${next.surname}${match[1] ?? ''}${match[2] ?? ''})`;
+  return next.year ? `(${next.surname}${match[1] ?? ''}, ${next.year})` : match[0];
+}
+
 /** The next free IEEE number: one past the highest bracket already in the list. */
 export function nextIeeeNumber(entries) {
   const used = entries.map((entry) => entry.number).filter((n) => typeof n === 'number');

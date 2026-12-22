@@ -647,6 +647,25 @@ describe('the editor', { concurrency: 4 }, () => {
     }
     await page.click('Add source and insert citation');
     await page.waitFor(() => /\(Khan, 2021\)[\s\S]*References[\s\S]*Khan, A\. \(2021\)\. Boiling water/.test(document.querySelector('.ProseMirror').innerText));
+    await page.waitFor(() => document.querySelector('#editor-citation-style')?.value === 'APA');
+    // The document has a style now: the box goes straight to the source.
+    await page.click('Insert citation');
+    await page.waitFor(() => document.querySelector('#cite-surname') && !document.querySelector('.editor-citation-standards'));
+    await page.press('Escape');
+    // An edit to the source reaches its citation in the text, and removing it takes the citation too.
+    await page.click('Manage sources');
+    await page.click('Edit this source');
+    await page.run(() => {
+      const box = document.querySelector('.editor-citation-edit-text');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, box.value.replace('2021', '2018'));
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.click('.editor-citation-entry.is-editing .dash-btn-primary');
+    await page.waitFor(() => /here \(Khan, 2018\)\.[\s\S]*Khan, A\. \(2018\)/.test(document.querySelector('.ProseMirror').innerText));
+    await page.click('Manage sources');
+    await page.click('Remove this source');
+    await page.asked(/^Remove this source and its citations/);
+    await page.waitFor(() => document.querySelector('.ProseMirror p').innerText === 'Water boils at a lower temperature here.' && !document.querySelector('.ProseMirror').innerText.includes('Khan'));
   });
 
   member('tracked changes are marked, and can be accepted or rejected', async (page) => {

@@ -158,7 +158,7 @@ time is short.
 | INS-09 | References → Table of contents with 4 headings | All are listed; a click goes to the heading | yes | |
 | INS-10 | Rename a heading and press Table of contents again | The list and the cross-references follow | yes | |
 | INS-11 | Insert citation, once in each style: APA, MLA, IEEE | The citation is in the sentence and its source in the list, in that style | yes | |
-| INS-12 | Manage sources: edit one and remove one | The list in the document follows | no | |
+| INS-12 | Manage sources: edit one and remove one | The list and the citations in the text follow | yes | |
 | INS-13 | Review → Track changes: type and delete words | Typed words green, deleted words red | yes | |
 | INS-14 | Accept one, reject one, then Accept all and Reject all | The text is what you chose | yes | |
 | INS-15 | Page break, quote, mention a person | Each does what it says | no | |

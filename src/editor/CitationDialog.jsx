@@ -163,11 +163,10 @@ function EntryRow({ entry, showPage, onInsert, onEdit, onDelete }) {
 
 function CitationDialog({ mode, style, region, onClose, onAction }) {
   useEscapeKey(true, onClose);
-  // "Insert citation" always starts by asking which standard to use — the
-  // document's current one (if any) is pre-marked, so keeping it is one
-  // click too. "Manage sources" is about the entries already there, so it
-  // skips straight to them.
-  const [step, setStep] = useState(mode === 'insert' ? 'standard' : 'content');
+  // "Insert citation" asks which standard to use until the document has one;
+  // after that "Change standard" brings the choice back. "Manage sources" is
+  // about the entries already there, so it skips straight to them.
+  const [step, setStep] = useState(mode === 'insert' && !style ? 'standard' : 'content');
   const [pickedStyle, setPickedStyle] = useState(style || '');
   // "Insert citation" is here to write a citation, so the fields for one (title,
   // page, and the rest) are on screen from the start, alongside anything already
@@ -230,7 +229,7 @@ function CitationDialog({ mode, style, region, onClose, onAction }) {
                     showPage={showPage}
                     onInsert={(page) => act({ type: 'insertExisting', entry, page })}
                     onEdit={(text) => act({ type: 'editEntry', entry, text })}
-                    onDelete={() => { if (window.confirm('Remove this source from the reference list?')) act({ type: 'deleteEntry', entry }); }}
+                    onDelete={() => { if (window.confirm('Remove this source and its citations in the text?')) act({ type: 'deleteEntry', entry }); }}
                   />
                 ))}
               </div>
