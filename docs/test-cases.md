@@ -33,7 +33,7 @@ time is short.
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
 | PUB-01 | Open the site without signing in | The landing page opens, no red errors, pictures and fonts load | yes | |
-| PUB-02 | Press every button and menu item on the landing page | Each one opens a page or a section; nothing is dead | no | |
+| PUB-02 | Press every button and menu item on the landing page | Each one opens a page or a section; nothing is dead | yes | |
 | PUB-03 | Open Features, Plans and Help from the landing page | All three open without signing in | yes | |
 | PUB-04 | Type `/dashboard` in the address bar while signed out | The sign-in page opens | yes | |
 | PUB-05 | Type `/nothing-here` | A page that says it was not found, with a way back | yes | |
