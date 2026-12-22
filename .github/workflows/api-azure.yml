@@ -6,11 +6,12 @@
 # (prisma generate) itself, because a zip made here loses the execute bit on
 # the Prisma engine that `prisma migrate deploy` runs.
 #
-# No secret is written here. The API's four values (DATABASE_URL, JWT_SECRET,
-# CORS_ORIGIN, FIREBASE_PROJECT_ID) are in the app's Environment variables in
-# the Azure portal. The one secret this file reads, AZURE_API_PUBLISH_PROFILE,
-# is in GitHub → Settings → Secrets and variables → Actions. See README →
-# Deploying.
+# No password or key is used. GitHub signs in to Azure as the identity
+# `documend-github-deploy`, which trusts only this repository's main branch and
+# may change only the `documend-api` app. Its three ids are Actions variables
+# (Settings → Secrets and variables → Actions → Variables). The API's own
+# values (DATABASE_URL, JWT_SECRET, CORS_ORIGIN, FIREBASE_PROJECT_ID) are in
+# the app's Environment variables in the Azure portal. See README → Deploying.
 name: API on Azure
 
 on:
@@ -23,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 # One deploy at a time; a newer merge waits for the one before it.
 concurrency:
@@ -34,8 +36,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - uses: azure/webapps-deploy@v3
         with:
           app-name: documend-api
-          publish-profile: ${{ secrets.AZURE_API_PUBLISH_PROFILE }}
           package: api
