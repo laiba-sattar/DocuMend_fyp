@@ -326,6 +326,7 @@ describe('documents', { concurrency: 4 }, () => {
     await page.click('.folder-primary');
     await page.sees('Folder created');
     await page.go('/create-document');
+    await page.waitFor(() => document.activeElement?.id === 'newdoc-name');
     await page.fill('#newdoc-name', 'Chapter one');
     await page.click('Report');
     await page.click('Thesis files');
@@ -480,12 +481,24 @@ describe('documents', { concurrency: 4 }, () => {
     assert.equal(await howMany(page), 10);
   });
 
+  member('with the keyboard alone: the name box has the cursor, Enter makes the document, and the page gets the cursor', async (page) => {
+    await page.go('/create-document');
+    await page.waitFor(() => document.activeElement?.id === 'newdoc-name');
+    await page.type('Typed with keys');
+    await page.press('Enter');
+    await page.at('/editor');
+    await page.waitFor(() => document.activeElement?.matches('.ProseMirror[contenteditable="true"]'));
+    await page.type('No mouse.');
+    await page.sees('Saved on this device');
+  });
+
   member('File menu: rename, move to a folder, details and delete', async (page) => {
     const folder = await page.run(async () => (await window.parts('storage/folders').createFolder({ name: 'Archive' })).id);
     const id = await page.seed('Old name', '<p>Words.</p>');
     await page.edit(id);
     const file = async (item) => { await page.click('.editor-file-tab'); await page.click(item); };
     await file('Rename…');
+    await page.waitFor(() => { const box = document.activeElement; return box?.id === 'file-dialog-name' && box.selectionStart === 0 && box.selectionEnd === box.value.length; });
     await page.fill('#file-dialog-name', 'New name');
     await page.press('Enter');
     await page.waitFor(() => document.querySelector('.editor-document-select select').selectedOptions[0].text === 'New name');
@@ -636,6 +649,22 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelector('.ProseMirror a')?.getAttribute('href') === 'https://example.com');
   });
 
+  member('a mention leaves room for the next word; a page break starts a page, and at the start of a quote goes before it', async (page) => {
+    await page.edit(await page.seed('A', '<p>Ask</p><blockquote><p>Quoted words.</p></blockquote>'));
+    await page.run(() => { document.querySelector('.ProseMirror').focus(); getSelection().collapse(document.querySelector('.ProseMirror p').firstChild, 3); return new Promise((done) => { setTimeout(done, 60); }); });
+    await page.click('.editor-mode-tab', { nth: 2 });
+    await page.click('Mention a person');
+    await page.fill('#insert-dialog-value', 'Dr Khan');
+    await page.press('Enter');
+    await page.type('today.');
+    await page.waitFor(() => document.querySelector('.ProseMirror p').textContent === 'Ask @Dr Khan today.');
+    await page.run(() => { document.querySelector('.ProseMirror').focus(); getSelection().collapse(document.querySelector('.ProseMirror blockquote p').firstChild, 0); return new Promise((done) => { setTimeout(done, 60); }); });
+    await page.click('Insert page break');
+    await page.waitFor(() => document.querySelector('.ProseMirror blockquote')?.previousElementSibling?.tagName === 'HR');
+    assert.equal(await page.run(() => document.querySelectorAll('.ProseMirror blockquote hr').length), 0);
+    await page.waitFor(() => document.querySelector('.editor-statusbar').innerText.includes('2 pages'));
+  });
+
   member('a citation goes into the text, and its source into the reference list', async (page) => {
     await page.edit(await page.seed('A', '<p>Water boils at a lower temperature here.</p>'));
     await page.select('here');
@@ -697,6 +726,21 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.go('/shared');
     await page.sees('No document was chosen');
     assert.ok(!await page.run(() => document.body.innerText.includes('Opening the document')));
+  });
+
+  member('Show me brings the finding to the middle of the page area', async (page) => {
+    const filler = Array.from({ length: 60 }, (_, n) => `<p>Paragraph ${n + 1} says something plain about the work.</p>`).join('');
+    await page.edit(await page.seed('A', `${filler}<p>This is the the end.</p>${filler}`));
+    await page.sees('Repeated word');
+    await page.run(() => [...document.querySelectorAll('.editor-issues > *')].find((node) => node.innerText.includes('Repeated word')).querySelector('.action-source').click());
+    await page.waitFor(() => {
+      const range = getSelection().rangeCount ? getSelection().getRangeAt(0) : null;
+      if (!range || !range.toString().includes('the')) return false;
+      let box = document.querySelector('.ProseMirror').parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      const area = box ? box.getBoundingClientRect() : { top: 0, height: innerHeight };
+      return Math.abs(range.getBoundingClientRect().top - (area.top + area.height / 2)) < area.height * 0.2;
+    });
   });
 
   member('a finding can be ignored, and a check can be switched off for good', async (page) => {

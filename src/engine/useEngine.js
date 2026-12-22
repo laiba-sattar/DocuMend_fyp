@@ -282,13 +282,23 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
   }, [editor, enabled, openIssues]);
 
   // ---- actions -------------------------------------------------------------
+  /** Selects a range and brings it to the middle of the page area (ProseMirror's own scroll stops at the edge). */
+  const showRange = useCallback((range) => {
+    editor.chain().focus().setTextSelection(range).scrollIntoView().run();
+    const { top } = editor.view.coordsAtPos(range.from);
+    let box = editor.view.dom.parentElement; // the nearest part of the page that scrolls
+    while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    const area = box ? box.getBoundingClientRect() : { top: 0, height: window.innerHeight };
+    (box ?? window).scrollBy({ top: top - (area.top + area.height / 2) });
+  }, [editor]);
+
   /** Scrolls to an issue and selects the text it is about. */
   const goToIssue = useCallback((issue) => {
     const range = rangeOf(issue.start, issue.end);
     if (!range || !editor) return false;
-    editor.chain().focus().setTextSelection(range).scrollIntoView().run();
+    showRange(range);
     return true;
-  }, [editor, rangeOf]);
+  }, [editor, rangeOf, showRange]);
 
   /** Applies a one-click fix. Returns false if the text moved and it needs a fresh analysis. */
   const applyRepair = useCallback((issue, repair) => {
@@ -311,9 +321,9 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
   const goToOffset = useCallback((start, end) => {
     const range = rangeOf(start, end);
     if (!range || !editor) return false;
-    editor.chain().focus().setTextSelection(range).scrollIntoView().run();
+    showRange(range);
     return true;
-  }, [editor, rangeOf]);
+  }, [editor, rangeOf, showRange]);
 
   /** Adds a missing section's heading at the end of the document. */
   const addHeading = useCallback((issue) => {
