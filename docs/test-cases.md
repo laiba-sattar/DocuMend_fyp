@@ -99,7 +99,7 @@ time is short.
 | IMP-02 | Import a `.txt` and a `.md` file | The words are right; Markdown headings and lists are real headings and lists | yes | |
 | IMP-03 | Choose a `.pdf` | Refused, and it says to save it as .docx first | yes | |
 | IMP-04 | Choose a photo, or a file over 20 MB | Refused, with the reason | yes | |
-| IMP-05 | Choose an empty `.docx` or a broken one | A clear message; nothing half-made is left behind | no | |
+| IMP-05 | Choose an empty `.docx` or a broken one | A clear message; nothing half-made is left behind | yes | |
 | IMP-06 | Import a file whose name is in Urdu | The document has that name and the text reads correctly | no | |
 | IMP-07 | Import the same file twice | Two separate documents | no | |
 | IMP-08 | Import a real thesis of 80 pages or more | It opens; typing in it is not slow | no | |

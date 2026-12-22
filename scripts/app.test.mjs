@@ -534,10 +534,14 @@ describe('files in and out', { concurrency: 4 }, () => {
     await page.sees('That file type is not supported');
     await page.attach('input[type=file]', await app.makeFile('huge.txt', Buffer.alloc(20 * 1024 * 1024 + 1, 'a')));
     await page.sees('over the 20 MB limit');
+    await page.attach('input[type=file]', await app.makeFile('empty.docx', ''));
+    await page.sees('That file is empty');
     await page.attach('input[type=file]', await app.makeFile('broken.docx', 'this is not a Word file'));
     await page.sees('ready to import');
+    await page.sees('23 B');
     await page.click('Import document');
-    await page.waitFor(() => /could not|cannot|not a/i.test(document.querySelector('.upload-page').innerText));
+    await page.sees('could not be opened. It may be damaged');
+    assert.doesNotMatch(await page.run(() => document.querySelector('.upload-page').innerText), /zip|central directory|end of data/i);
     assert.equal(await howMany(page), 0);
   });
 

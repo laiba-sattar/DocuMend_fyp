@@ -66,7 +66,8 @@ const ACCEPTED_EXTENSIONS = IMPORT_EXTENSIONS;
    ========================================================================== */
 
 function formatBytes(bytes) {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
@@ -209,6 +210,10 @@ export default function UploadDocument() {
     }
     if (candidate.size > MAX_FILE_BYTES) {
       showNotice('That file is over the 20 MB limit. Choose a smaller document.', 'error');
+      return;
+    }
+    if (!candidate.size) {
+      showNotice('That file is empty. Choose another document.', 'error');
       return;
     }
     if (processTimer.current) clearInterval(processTimer.current);

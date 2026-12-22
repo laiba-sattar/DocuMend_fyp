@@ -88,6 +88,7 @@ export async function importFile(file) {
   if (file.size > MAX_IMPORT_BYTES) {
     throw new Error('That file is over the 20 MB limit.');
   }
+  if (!file.size) throw new Error(`“${file.name}” is empty.`);
 
   const extension = file.name.split('.').pop().toLowerCase();
   let html;
@@ -102,7 +103,8 @@ export async function importFile(file) {
     if (error?.name === 'PasswordException') {
       throw new Error(`“${file.name}” is password-protected. Remove the password and try again.`);
     }
-    throw new Error(`“${file.name}” could not be read: ${error?.message ?? 'unknown error'}`);
+    // The library's own words ("Corrupted zip …") mean nothing to a writer.
+    throw new Error(`“${file.name}” could not be opened. It may be damaged: open it in Word and save it again.`);
   }
 
   const wordCount = wordsInHtml(html);
