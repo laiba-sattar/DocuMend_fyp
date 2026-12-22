@@ -370,7 +370,7 @@ export default function VersionHistory() {
         || (activeFilter === "auto" && version.type === "Auto-saved")
         || (activeFilter === "manual" && version.type === "Manual snapshot");
       const matchesSearch = !normalizedSearch
-        || `${version.version} ${version.title} ${version.detail} ${version.author}`.toLowerCase().includes(normalizedSearch);
+        || `${version.version} ${version.title} ${version.detail} ${version.author} ${version.date}`.toLowerCase().includes(normalizedSearch);
       return matchesFilter && matchesSearch;
     });
   }, [activeFilter, searchTerm, versions]);
@@ -409,6 +409,7 @@ export default function VersionHistory() {
       notify("This is already the current version.");
       return;
     }
+    if (!window.confirm(`Restore ${version.version}? The current text is kept as a version.`)) return;
     try {
       await restoreVersion(version.raw);
       setCompareIds([]);
@@ -678,7 +679,7 @@ export default function VersionHistory() {
                     <span className="history-document-chip-state">
                       <CheckCircle2 size={13} />
                       {storedVersions.length
-                        ? `Last saved ${formatModified(storedVersions[0].createdAt)}`
+                        ? `Latest version ${formatModified(storedVersions[0].createdAt)}`
                         : 'No versions saved yet'}
                     </span>
                   </div>
@@ -740,9 +741,11 @@ export default function VersionHistory() {
                     {filterOpen && (
                       <div className="history-filter-menu">
                         <span>Show revisions</span>
-                        <button type="button" onClick={() => { setActiveFilter("all"); setFilterOpen(false); }}>All versions <Check size={12} /></button>
-                        <button type="button" onClick={() => { setActiveFilter("auto"); setFilterOpen(false); }}>Auto-saved</button>
-                        <button type="button" onClick={() => { setActiveFilter("manual"); setFilterOpen(false); }}>Manual snapshots</button>
+                        {[["all", "All versions"], ["auto", "Auto-saved"], ["manual", "Manual snapshots"]].map(([id, label]) => (
+                          <button key={id} type="button" aria-pressed={activeFilter === id} onClick={() => { setActiveFilter(id); setFilterOpen(false); }}>
+                            {label} {activeFilter === id && <Check size={12} />}
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -871,10 +874,10 @@ export default function VersionHistory() {
               {previewVersion.content
                 ? <div className="history-preview-body" dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewVersion.content) }} />
                 : <p>This version is empty.</p>}
-              <div className="history-preview-paper-footer"><span>Private workspace copy</span><span>{previewVersion.wordCount.toLocaleString()} words</span></div>
+              <div className="history-preview-paper-footer"><span /><span>{previewVersion.wordCount.toLocaleString()} words</span></div>
             </div>
             <div className="history-modal-footer">
-              <span><LockKeyhole size={13} /> Preview cannot change your current draft</span>
+              <span />
               <div>
                 <button className="history-secondary-button" type="button" onClick={() => setPreviewVersion(null)}>Close preview</button>
                 {!previewVersion.current && <button className="history-primary-button" type="button" onClick={() => handleRestore(previewVersion)}><RotateCcw size={13} /> Restore this version</button>}

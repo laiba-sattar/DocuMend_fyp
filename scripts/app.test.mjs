@@ -785,9 +785,32 @@ describe('versions', { concurrency: 4 }, () => {
     await page.click('Compare changes');
     await page.waitFor(() => ['first', 'second'].every((word) => document.querySelector('[role=dialog]')?.innerText.includes(word)));
     await page.click('Close comparison');
+    page.answer = false; // "Restore v1?" — No changes nothing
+    await card(page, 'Before review', '[title^="Restore"]');
+    await page.asked(/^Restore v1\?/);
+    assert.equal((await stored(page, id)).content, '<p>The second text.</p>');
+    page.answer = true;
     await card(page, 'Before review', '[title^="Restore"]');
     await page.sees('The text it replaced was kept as a version');
     assert.equal((await stored(page, id)).content, '<p>The first text.</p>');
+  });
+
+  member('the filter shows its choice, and search finds a time', async (page) => {
+    const id = await page.seed('A', '<p>Words.</p>');
+    await page.run(async (doc) => { await window.parts('storage/versions').createVersion(doc, { label: 'Named' }); }, id);
+    await page.go(`/version?doc=${id}`);
+    await page.sees('Named');
+    const ticked = () => page.run(() => [...document.querySelectorAll('.history-filter-menu button')].filter((button) => button.querySelector('svg')).map((button) => button.innerText.trim()));
+    await page.click('.history-filter-wrap > button');
+    assert.deepEqual(await ticked(), ['All versions']);
+    await page.click('.history-filter-menu button:nth-of-type(3)');
+    await page.click('.history-filter-wrap > button');
+    assert.deepEqual(await ticked(), ['Manual snapshots']);
+    await page.click('.history-filter-menu button:nth-of-type(1)');
+    const time = await page.run(() => document.querySelector('.history-version-card')?.innerText.match(/\d{1,2}:\d{2}/)?.[0]);
+    assert.ok(time);
+    await page.fill('[placeholder*="Search"]', time);
+    await page.sees('Named');
   });
 
   member('a version can be deleted, and the document stays', async (page) => {
