@@ -342,7 +342,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | LIVE-02 | Reload on every page, for example on `/documents` | The same page opens, not an error | no | |
 | LIVE-03 | Open a page and wait 5 minutes with F12 open | No red errors, no endless requests | no | |
 | LIVE-04 | Two or three people use the site at once | Nobody sees another person's documents | no | |
-| LIVE-05 | Send the link in WhatsApp | The preview shows the right name and picture | no | |
+| LIVE-05 | Send the link in WhatsApp | The preview shows the right name and picture | part | |
 
 
 # Part 2: automated

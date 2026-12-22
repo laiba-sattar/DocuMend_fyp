@@ -2,10 +2,32 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/**
+ * A link preview needs the picture as a full address. The site's own address
+ * comes from SITE_URL, or from the host at build time (Vercel names it in
+ * VERCEL_PROJECT_PRODUCTION_URL), so it is never written in the repo. Without
+ * either, the preview simply has no picture.
+ */
+function linkPreview() {
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const site = (process.env.SITE_URL || (vercel ? `https://${vercel}` : '')).replace(/\/$/, '');
+  return {
+    name: 'documend-link-preview',
+    transformIndexHtml: () => (site ? [
+      { tag: 'meta', attrs: { property: 'og:url', content: `${site}/` }, injectTo: 'head' },
+      { tag: 'meta', attrs: { property: 'og:image', content: `${site}/icons/icon-512.png` }, injectTo: 'head' },
+      { tag: 'meta', attrs: { property: 'og:image:width', content: '512' }, injectTo: 'head' },
+      { tag: 'meta', attrs: { property: 'og:image:height', content: '512' }, injectTo: 'head' },
+      { tag: 'meta', attrs: { property: 'og:image:alt', content: 'The DocuMend logo' }, injectTo: 'head' },
+    ] : []),
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    linkPreview(),
     // Makes DocuMend installable and lets it open with no connection.
     // The service worker is only built for `npm run build`; the dev server
     // stays as it was. Test it with `npm run build` then `npm run preview`.

@@ -194,3 +194,21 @@ test('every import is spelled with the right capital letters, or the live site d
   }
   assert.deepEqual(wrong, []);
 });
+
+test('a shared link shows a name and a description, and a picture once the site address is known', async () => {
+  const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const tag of ['og:title', 'og:description', 'og:site_name']) assert.match(page, new RegExp(`property="${tag}" content="[^"]+"`), tag);
+  assert.match(page, /name="twitter:card" content="summary"/);
+  const tagsWith = async (site) => {
+    if (site) process.env.SITE_URL = site; else delete process.env.SITE_URL;
+    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const { default: config } = await import(`../vite.config.js?site=${encodeURIComponent(site)}`);
+    return config.plugins.flat(Infinity).find((plugin) => plugin?.name === 'documend-link-preview').transformIndexHtml();
+  };
+  const tags = await tagsWith('https://example.test/');
+  const by = Object.fromEntries(tags.map(({ attrs }) => [attrs.property, attrs.content]));
+  assert.equal(by['og:url'], 'https://example.test/');
+  assert.equal(by['og:image'], 'https://example.test/icons/icon-512.png');
+  assert.deepEqual(await tagsWith(''), []);
+  delete process.env.SITE_URL;
+});
