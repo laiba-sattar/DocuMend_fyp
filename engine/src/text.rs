@@ -278,6 +278,13 @@ mod tests {
     }
 
     #[test]
+    fn a_word_keeps_its_vowel_signs() {
+        // A zer in Urdu and a vowel sign in Hindi are part of the word, not a gap.
+        assert_eq!(words("کِتاب لکھی"), vec!["کِتاب", "لکھی"]);
+        assert_eq!(words("दुनिया"), vec!["दुनिया"]);
+    }
+
+    #[test]
     fn distinguish_keeps_a_word_neither_side_singles_out() {
         let a = words("the budget for this project is high");
         let b = words("the budget for this project is low");

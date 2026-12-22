@@ -199,6 +199,11 @@ const cases = [
     kind: 'Other',
   },
   {
+    name: 'spelling: Urdu words are not checked against the English list, the English ones still are',
+    ...plain('یہ ایک مختصر پیراگراف ہے۔ ہم اردو میں لکھ رہے ہیں۔ The resultz were clear, and the café was quiet. नमस्ते दुनिया।'),
+    kind: 'Other',
+  },
+  {
     name: 'spelling: one consistent spelling throughout is quiet',
     ...plain('The colour scheme is nice. We kept the same colour for the logo and organised everything the same way, again and again organised.'),
     kind: 'Other',

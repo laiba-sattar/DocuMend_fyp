@@ -50,6 +50,13 @@ test('a Word file holds every piece of text, wherever it sits', async () => {
   assert.match(around(body, 'Head'), /<w:b\/>/);
 });
 
+test('an Urdu paragraph runs right to left in the Word file, an English one does not', async () => {
+  const { body } = await xmlOf(doc(p('یہ اردو ہے'), p('English first یہ'), { type: 'heading', attrs: { level: 1 }, content: [text('عنوان')] }));
+  assert.match(around(body, 'یہ اردو ہے'), /<w:bidi\/>/);
+  assert.match(around(body, 'عنوان'), /<w:bidi\/>/);
+  assert.doesNotMatch(around(body, 'English first یہ'), /<w:bidi/);
+});
+
 test('a Word file keeps size, colour, shading, indent, spacing, borders and styles', async () => {
   const { body } = await xmlOf(doc(
     p([text('Styled', { type: 'textStyle', attrs: { color: 'rgb(192, 0, 0)', fontSize: '18pt', fontFamily: '"Arial", sans-serif', backgroundColor: '#92d050' } })]),

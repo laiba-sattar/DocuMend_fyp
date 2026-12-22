@@ -116,7 +116,7 @@ const CHECK_FAMILIES = [
     id: 'spelling',
     title: 'Checks spelling',
     checkIds: ['spelling-inconsistent', 'misspelled-word'],
-    description: 'A word spelled two different ways in the same document, and words not in the checker’s ten-thousand-word list, with suggested corrections.',
+    description: 'A word spelled two different ways in the same document, and English words not in the checker’s ten-thousand-word list, with suggested corrections.',
     icon: FileCheck2,
     tone: 'coral',
   },
