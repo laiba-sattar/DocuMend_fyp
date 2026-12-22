@@ -132,7 +132,7 @@ import IssueHoverCard, { useIssueHover } from '../editor/IssueHoverCard';
 import HomeRibbon from '../editor/HomeRibbon';
 import { useEngine } from '../engine/useEngine';
 import { buildTextMap } from '../engine/textmap';
-import { findReferenceRegion, formatEntryText, formatInText, listNameFor, nextIeeeNumber } from '../editor/citations';
+import { citationAfterEdit, citationsOf, findReferenceRegion, formatEntryText, formatInText, listNameFor, nextIeeeNumber } from '../editor/citations';
 
 /* ==========================================================================
    Content data
@@ -937,10 +937,22 @@ function Editor() {
       appendEntry(formatEntryText(style, source, number));
       announce('Source added and cited');
     } else if (action.type === 'editEntry') {
-      editor.chain().focus().insertContentAt({ from: action.entry.from, to: action.entry.to }, paragraphNode(action.text)).run();
+      // Its citations in the text follow the new name, year or number.
+      editor.chain().focus().command(({ tr }) => {
+        for (const cite of citationsOf(tr.doc, action.entry, style).reverse()) tr.insertText(citationAfterEdit(style, cite.match, action.text), cite.from, cite.to);
+        tr.replaceWith(tr.mapping.map(action.entry.from), tr.mapping.map(action.entry.to), editor.schema.nodeFromJSON(paragraphNode(action.text)));
+        return true;
+      }).run();
       announce('Source updated');
     } else if (action.type === 'deleteEntry') {
-      editor.chain().focus().deleteRange({ from: action.entry.from, to: action.entry.to }).run();
+      // Its citations in the text go with it, each with the space before it.
+      editor.chain().focus().command(({ tr }) => {
+        for (const cite of citationsOf(tr.doc, action.entry, style).reverse()) {
+          tr.delete(tr.doc.textBetween(Math.max(0, cite.from - 1), cite.from) === ' ' ? cite.from - 1 : cite.from, cite.to);
+        }
+        tr.delete(tr.mapping.map(action.entry.from), tr.mapping.map(action.entry.to));
+        return true;
+      }).run();
       announce('Source removed');
     }
     setCitationDialog(null);
