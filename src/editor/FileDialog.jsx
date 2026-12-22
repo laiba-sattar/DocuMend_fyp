@@ -105,6 +105,7 @@ function FileDialog({ kind, doc, folders, onClose, onSubmit }) {
                 <input
                   id="file-dialog-name"
                   autoFocus
+                  onFocus={(event) => event.target.select()} // typing replaces the old name
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   className="dash-modal-input"

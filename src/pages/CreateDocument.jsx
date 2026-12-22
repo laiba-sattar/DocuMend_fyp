@@ -212,10 +212,12 @@ export default function CreateDocument() {
                     <FileText size={16} />
                     <input
                       id="newdoc-name"
+                      autoFocus
                       value={name}
                       maxLength={MAX_NAME}
                       placeholder="e.g. Thesis Chapter A"
                       onChange={(event) => setName(event.target.value)}
+                      onKeyDown={(event) => { if (event.key === 'Enter') createDocument(); }}
                     />
                     <span className="newdoc-count">{name.length}/{MAX_NAME}</span>
                   </div>

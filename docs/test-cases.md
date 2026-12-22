@@ -161,7 +161,7 @@ time is short.
 | INS-12 | Manage sources: edit one and remove one | The list in the document follows | no | |
 | INS-13 | Review → Track changes: type and delete words | Typed words green, deleted words red | yes | |
 | INS-14 | Accept one, reject one, then Accept all and Reject all | The text is what you chose | yes | |
-| INS-15 | Page break, quote, mention a person | Each does what it says | no | |
+| INS-15 | Page break, quote, mention a person | Each does what it says; a mention leaves room for the next word, and the page count counts the breaks | yes | |
 
 ## 9. The writing checks
 
@@ -197,7 +197,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | CHK-24 | The colour of the cover was red. The color of the page was white. | Spelling is inconsistent | yes | |
 | CHK-25 | The parcel was recieved by them. | Misspelled word, with “received” to choose | yes | |
 | CHK-26 | A correct paragraph from a published paper | Few or no findings. Write down every wrong one | no | |
-| CHK-27 | Press "Show me" on a card, then the fix button | It goes to the sentence; the fix is right and the card goes | part | |
+| CHK-27 | Press "Show me" on a card, then the fix button | It goes to the sentence, in the middle of the page area; the fix is right and the card goes | yes | |
 | CHK-28 | Press Ignore on a card, then reload | It goes at once and is back after the reload | yes | |
 | CHK-29 | Settings → Checks & storage: switch off Extra space | It is not reported any more, also after a reload | yes | |
 | CHK-30 | Settings: turn on "Find contradictions in different words", then use two sentences that disagree without the same words | A download the first time; then "Claims may disagree" can appear, never on a heading or the reference list. It is a small model and misses some | part | |
@@ -214,7 +214,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | EXP-03 | Export a document with tracked changes to Word | Word shows them as its own, to accept or reject | part | |
 | EXP-04 | Export → PDF | The print window shows only the document, without menus; pages break well | no | |
 | EXP-05 | Export → Plain text | All the words, in order | yes | |
-| EXP-06 | Export a document called `A/B: draft?` | The file downloads with a safe name | no | |
+| EXP-06 | Export a document called `A/B: draft?` | The file downloads with a safe name; Rename selects the old name | part | |
 
 ## 11. Version history
 
@@ -319,7 +319,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| KEY-01 | Sign in and make a document with Tab, Enter and the arrows only | Possible, and you always see where you are | no | |
+| KEY-01 | Sign in and make a document with Tab, Enter and the arrows only | Possible, and you always see where you are; the name box and then the page get the cursor, and Enter makes the document | part | |
 | KEY-02 | Open each dialog and press Esc | It closes, and you are back where you were | yes | |
 | KEY-03 | Turn on the screen reader (Windows: Ctrl+Win+Enter) on the sign-in page | Every field and button says its name | yes | |
 

@@ -157,6 +157,8 @@ const modeTabs = ['Home', 'Insert', 'Layout', 'References', 'Review', 'View', 'A
 
 /** The words the writer has written: no list of contents, no text marked as deleted. */
 const wordsIn = (editor) => countWords(buildTextMap(editor.state.doc).text);
+/** Each page break starts a new page. */
+const breaksIn = (editor) => { let count = 0; editor.state.doc.descendants((node) => { if (node.type.name === 'horizontalRule') count += 1; }); return count; };
 
 /** How the engine's issues are shown in the review panel. */
 const ISSUE_TONE = { high: 'coral', medium: 'amber', low: 'plum' };
@@ -252,6 +254,7 @@ function Editor() {
   const [selectedId, setSelectedId] = useState(docIdFromUrl);
   const [lastSavedAt, setLastSavedAt] = useState(null);
   const [wordCount, setWordCount] = useState(0);
+  const [pageBreaks, setPageBreaks] = useState(0);
   const [reviewTab, setReviewTab] = useState('Issues');
   const [isSaved, setIsSaved] = useState(true);
   const [zoom, setZoom] = useState(100);
@@ -420,6 +423,7 @@ function Editor() {
       maybeAutoVersion(id).catch((error) => console.error(error)); // history checkpoint, at most every 10 min
       setLastSavedAt(Date.now());
       setWordCount(words);
+      setPageBreaks(breaksIn(instance));
       if (!dirtyIdRef.current) setIsSaved(true);
       return true;
     } catch (error) {
@@ -534,8 +538,12 @@ function Editor() {
       setIsSaved(true);
       setLastSavedAt(doc.updatedAt);
       setWordCount(doc.wordCount ?? wordsIn(editor));
+      setPageBreaks(breaksIn(editor));
       refreshFind();
       window.history.replaceState({}, '', `/editor?doc=${doc.id}`);
+      // Not on a phone, where it would bring up the keyboard.
+      const free = !document.activeElement || document.activeElement === document.body;
+      if (free && window.matchMedia('(pointer: fine)').matches) editor.commands.focus('start', { scrollIntoView: false });
     };
 
     heldRef.current.ready.then(() => getDocument(selectedId)).then(async (doc) => {
@@ -758,7 +766,15 @@ function Editor() {
       case 'indent': chain.sinkListItem(listItem); break;
       case 'outdent': chain.liftListItem(listItem); break;
       // What is selected stays: the new part goes after it.
-      case 'pageBreak': chain.setTextSelection(editor.state.selection.to).setHorizontalRule(); break;
+      case 'pageBreak': {
+        // At the start of a quote the break goes before it, not into it.
+        const { $from, empty } = editor.state.selection;
+        let quote = $from.depth;
+        while (quote > 0 && $from.node(quote).type.name !== 'blockquote') quote -= 1;
+        if (empty && quote > 0 && editor.state.doc.textBetween($from.start(quote), $from.pos) === '') chain.insertContentAt($from.before(quote), { type: 'horizontalRule' });
+        else chain.setTextSelection(editor.state.selection.to).setHorizontalRule();
+        break;
+      }
       case 'insertTable': chain.setTextSelection(editor.state.selection.to).insertTable({ rows: 2, cols: 2, withHeaderRow: true }); break;
       case 'fontName': chain.setFontFamily(value); break;
       case 'fontSize': chain.setFontSize(FONT_SIZES[value] ?? value); break;
@@ -798,7 +814,7 @@ function Editor() {
     try {
       const src = await readPicture(file);
       if (loadedIdRef.current !== id) return; // another document was opened meanwhile
-      if (insertPicture(editor, { src, alt: '' })) announce('Picture added. Click it to change its size or describe it.');
+      if (insertPicture(editor, { src, alt: '' })) announce('Picture added');
     } catch (error) {
       announce(error.message);
     }
@@ -810,16 +826,14 @@ function Editor() {
   };
 
   /** More room between lines or paragraphs: for what is selected, or for the whole document. */
-  const changeRhythm = (name, value, what) => {
-    if (!ready()) return;
-    const { on, all } = toggleRhythm(editor, name, value);
-    announce(`${what} ${on ? 'set' : 'back to normal'} for ${all ? 'the whole document' : 'the selected text'}`);
+  const changeRhythm = (name, value) => {
+    if (ready()) toggleRhythm(editor, name, value);
   };
 
   const refreshContents = () => {
     if (!ready()) return;
     const { headings, added } = updateContents(editor);
-    if (!headings) announce('Give your sections headings first (Home → Styles). The list is made from them.');
+    if (!headings) announce('Add headings first (Home → Styles).');
     else announce(added ? `Contents added, with ${headings} ${headings === 1 ? 'heading' : 'headings'}` : 'Contents and cross-references updated');
   };
 
@@ -863,7 +877,7 @@ function Editor() {
     } else if (kind === 'reference') {
       announce(insertCrossReference(editor, values.place) ? 'Cross-reference added' : 'Put the cursor in a line of text first.');
     } else if (kind === 'mention') {
-      insertWords(editor, after, `@${values.value.replace(/^@/, '')}`);
+      insertWords(editor, after, `@${values.value.replace(/^@/, '')}`, [], { spaceAfter: true });
     } else if (kind === 'picture') {
       changePicture({ alt: values.value });
       announce('Description saved');
@@ -1005,8 +1019,7 @@ function Editor() {
       else printDocument(currentTitle(), editor.getHTML());
       logEvent('export', { docId: loadedIdRef.current, detail: format });
       if (format === 'pdf') announce('Choose "Save as PDF" in the print window');
-      else if (format === 'print') announce('Print window opened');
-      else announce(`Saved "${currentTitle()}.${format}" to your Downloads`);
+      else if (format !== 'print') announce(`Saved "${currentTitle()}.${format}" to your Downloads`);
     } catch (error) {
       console.error(error);
       announce('The export did not work. Try again, or export as .txt.');
@@ -1209,7 +1222,7 @@ function Editor() {
     }
     const count = issue.outline?.length ?? 0;
     if (engine.addOutline(issue)) {
-      announce(`${count} headings added. Write under each one, and the structure checks take it from there.`);
+      announce(`${count} headings added`);
     }
   };
 
@@ -1521,7 +1534,7 @@ function Editor() {
                     key={item}
                     type="button"
                     onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => { setActiveTool(item); announce(`${item} tools selected`); }}
+                    onClick={() => setActiveTool(item)}
                     className={`editor-mode-tab ${shownTool === item ? 'is-active' : ''} ${extraTabs.includes(item) ? 'is-extra' : ''}`}
                   >
                     {item === 'AI Tools' ? <Sparkles size={13} /> : item === 'Review' ? <CheckCircle2 size={13} /> : null}{item}
@@ -1637,8 +1650,8 @@ function Editor() {
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Document rhythm</span>
                     <div className="editor-tool-group">
-                      <ToolbarButton icon={Type} label="More space between paragraphs" onClick={() => changeRhythm('spacing', 'wide', 'More space between paragraphs')} active={at.roomy} />
-                      <ToolbarButton icon={AlignJustify} label="Readable line spacing (1.5)" onClick={() => changeRhythm('lineHeight', '1.5', '1.5 line spacing')} active={at.readable} />
+                      <ToolbarButton icon={Type} label="More space between paragraphs" onClick={() => changeRhythm('spacing', 'wide')} active={at.roomy} />
+                      <ToolbarButton icon={AlignJustify} label="Readable line spacing (1.5)" onClick={() => changeRhythm('lineHeight', '1.5')} active={at.readable} />
                       <ToolbarButton icon={ListFilter} label="Show layout guides" onClick={() => setShowGuides((value) => !value)} active={showGuides} />
                     </div>
                   </div>
@@ -1690,9 +1703,7 @@ function Editor() {
                         active={trackedChanges}
                         onClick={() => {
                           setTrackedChanges((value) => !value);
-                          announce(trackedChanges
-                            ? 'Track changes off. The changes marked so far stay.'
-                            : 'Track changes on. What you type and delete is marked; formatting is not.');
+                          announce(trackedChanges ? 'Track changes off' : 'Track changes on');
                         }}
                       />
                     </div>
@@ -1820,7 +1831,7 @@ function Editor() {
                 </div>
 
                 <div className="editor-statusbar">
-                  <span>{pageLabel(currentDocument?.pages)}</span>
+                  <span>{pageLabel(pagesFor(wordCount) + pageBreaks)}</span>
                   <span>{wordCount.toLocaleString()} {wordCount === 1 ? 'word' : 'words'}</span>
                   <span>{lastSavedAt ? `Last Saved: ${clockTime(lastSavedAt)}` : 'Not saved yet'}</span>
                   <button
