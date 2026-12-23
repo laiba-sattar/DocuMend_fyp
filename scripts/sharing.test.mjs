@@ -415,6 +415,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     await openShared(reader);
     await reader.sees('No comments yet');
     await comment(reader, 'your eyes', 'Whose eyes are meant?', '.shared-comment');
+    await reader.waitFor(() => document.querySelector('.comment-mark'));
     assert.deepEqual(await marked(reader), ['your eyes']);
 
     await page.edit(id);
@@ -510,6 +511,145 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     await page.asked(/Delete all comments on “Shared chapter”/);
     await page.loses('comments are kept');
     assert.equal(app.api.database.rowsOf('SharedDocument').filter(({ docId }) => docId === id).length, 0, 'nothing is left on the server');
+  });
+
+  /* ---- With a link, for someone who has no account ---- */
+
+  /** Makes a link on the Share page, as its owner does. Gives its address, as Copy link does. */
+  async function makeLink(page, name) {
+    await page.fill('#link-name', name);
+    await page.click('Create link');
+    await page.sees(`The link for ${name} is ready.`);
+    await page.run(() => { window.copied = []; navigator.clipboard.writeText = async (text) => { window.copied.push(text); }; });
+    const rows = () => page.run(() => [...document.querySelectorAll('[aria-label="Links to this document"] li')].map((row) => row.innerText));
+    await page.waitFor((who) => document.querySelector('[aria-label="Links to this document"]')?.innerText.includes(who), name);
+    await page.click('[aria-label="Links to this document"] .share-copy-key-btn', { nth: (await rows()).findIndex((row) => row.includes(name)) });
+    await page.waitFor(() => window.copied.length);
+    return page.run(() => window.copied[0]);
+  }
+  const linking = async (page, name = 'Dr. Ahmed') => {
+    await protect(page);
+    const id = await page.seed('Linked chapter', '<p>For your eyes.</p>');
+    await page.go(`/share?doc=${id}`);
+    return { id, address: await makeLink(page, name) };
+  };
+  /** Opens a link in a browser that has never seen this site. */
+  async function follow(open, address) {
+    const guest = await open('person');
+    await guest.open(address.slice(address.indexOf('/read')));
+    await guest.waitFor(() => document.querySelector('.ProseMirror')?.innerText.trim() && !document.querySelector('.shared-body').hidden);
+    return guest;
+  }
+  const setLink = (id, data) => {
+    const { rowsOf, shareLink } = app.api.database;
+    return shareLink.updateMany({ where: { shareId: rowsOf('SharedDocument').find(({ docId }) => docId === id).id }, data });
+  };
+
+  member('a link opens the document without an account; the reader comments by name, and the server reads none of it', async (page, open) => {
+    const { id, address } = await linking(page);
+    assert.match(address, /\/read#[0-9a-f]{32}$/);
+    const guest = await follow(open, address);
+    assert.equal(await textOf(guest), 'For your eyes.');
+    await guest.sees('Linked chapter');
+    await guest.sees('with Dr. Ahmed');
+    await guest.sees('Available until');
+    await guest.click('.ProseMirror');
+    await guest.type('I should not be able to.');
+    assert.equal(await textOf(guest), 'For your eyes.');
+    await comment(guest, 'your eyes', 'Whose eyes are meant?', '.shared-comment');
+
+    await page.edit(id);
+    await news(page, id);
+    await page.click('.comment-mark');
+    await page.waitFor(() => /Dr\. Ahmed\s+Link/.test(document.querySelector('.comment-card.is-current')?.innerText));
+    await page.click('Reply');
+    await page.type('The reader’s.');
+    await page.click('.comment-send');
+    await page.waitFor(() => document.querySelector('.comment-replies')?.innerText.includes('The reader’s.'));
+    await look(guest);
+    await guest.waitFor(() => document.querySelector('.comment-replies')?.innerText.includes('Owner'));
+    await guest.click('Resolve');
+    await guest.sees('No open comments');
+
+    const secret = address.split('#')[1];
+    const private_ = ['For your eyes', 'your eyes', 'Linked chapter', 'Whose eyes', 'The reader’s', 'Dr. Ahmed', secret];
+    for (const [where, everything] of Object.entries({
+      'the server': JSON.stringify(['SharedDocument', 'SharedComment', 'ShareLink'].map(app.api.database.rowsOf)),
+      'what the reader sent': JSON.stringify(guest.requests),
+      'the reader’s browser': await inBrowser(guest),
+    })) {
+      for (const words of private_) assert.ok(!everything.includes(words), `${where} holds “${words}”`);
+    }
+    for (const [where, everything] of Object.entries({ 'the server': onServer(), 'what the owner sent': JSON.stringify(page.requests), 'the owner’s browser': await inBrowser(page) })) {
+      assert.ok(!everything.includes(secret), `${where} holds the secret`);
+    }
+    assert.deepEqual([page.errors, guest.errors], [[], []]);
+  });
+
+  member('a deleted link closes at once; another one goes on with the new key, the comments and the changes', async (page, open) => {
+    const { id, address } = await linking(page, 'First Reader');
+    const second = await makeLink(page, 'Second Reader');
+    const [ends, stays] = await Promise.all([follow(open, address), follow(open, second)]);
+    await comment(ends, 'eyes', 'Or ears?', '.shared-comment');
+
+    await page.click('[aria-label="Delete the link for First Reader"]');
+    await page.asked(/Delete the link for First Reader\?/);
+    await page.waitFor(async (doc) => { const row = await window.parts('storage/db').db.shares.get(doc); return row.keyVersion === 2 && !row.rekeyNeeded; }, id);
+    await look(ends);
+    await ends.sees('This link does not work any more.');
+    assert.equal(await textOf(ends), '');
+    assert.ok(!(await ends.run(() => document.body.innerText)).includes('Or ears?'));
+
+    await comment(stays, 'your', 'Written before this page heard of the new key.', '.shared-comment'); // no look() first
+    await stays.waitFor(() => /First Reader\s+Link/.test(document.querySelector('.comment-list')?.innerText));
+    await page.run((doc) => window.parts('storage/documents').updateDocument(doc, { content: '<p>A newer text for your eyes.</p>' }), id);
+    await page.waitFor(async (doc) => (await window.parts('storage/db').db.shares.get(doc)).revision >= 2, id);
+    await look(stays);
+    await showsText(stays, 'A newer text');
+    await stays.waitFor(() => document.querySelectorAll('.comment-mark').length === 2);
+    await stays.open(second.slice(second.indexOf('/read')));
+    await showsText(stays, 'A newer text');
+  });
+
+  member('a link that is over, cut off or without a connection says so', async (page, open) => {
+    const { id, address } = await linking(page);
+    const guest = await follow(open, address);
+    await guest.run(() => { location.hash = location.hash.slice(0, 20); });
+    await guest.sees('This link is not complete.');
+    await guest.run((hash) => { location.hash = hash; }, address.split('#')[1]);
+    await guest.waitFor(() => !document.querySelector('.shared-body').hidden);
+    assert.equal(await textOf(guest), 'For your eyes.');
+
+    await guest.offline(true);
+    await look(guest);
+    assert.equal(await textOf(guest), 'For your eyes.', 'a lost connection takes nothing away');
+    await guest.offline(false);
+    await setLink(id, { expiresAt: new Date(Date.now() - 1000) });
+    await look(guest);
+    await guest.sees('This link does not work any more.');
+    assert.equal(await textOf(guest), '');
+
+    await news(page, id);
+    await page.sees('Expired on');
+    await page.loses('Copy link');
+  });
+
+  member('a document with only a link: the Privacy tab counts it, and deleting it leaves nothing on the server', async (page) => {
+    const { id } = await linking(page);
+    // As a browser has it that was last here before there were links.
+    await page.run((doc) => window.parts('storage/db').db.shares.update(doc, { links: undefined }), id);
+    await page.edit(id);
+    await page.click('Privacy');
+    await page.sees('Personal details in the text');
+    await news(page, id);
+    await page.sees('Shared with 1 link');
+    assert.deepEqual(page.errors, []);
+    await page.go(`/share?doc=${id}`);
+    await page.click('[aria-label="Delete the link for Dr. Ahmed"]');
+    await page.asked(/Delete the link/);
+    await page.loses('Works until');
+    await page.waitFor(async (doc) => !(await window.parts('storage/db').db.shares.get(doc)), id);
+    assert.equal(app.api.database.rowsOf('SharedDocument').filter(({ docId }) => docId === id).length, 0);
   });
 
   member('the comments tab of a document that is not shared leads to the Share page', async (page) => {

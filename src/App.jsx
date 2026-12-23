@@ -39,6 +39,7 @@ import Help from './pages/Help';
 import Storage from './pages/Storage';
 import Share from './pages/Share';
 import SharedDocument from './pages/SharedDocument'; // <-- One document another account shared (S9)
+import LinkedDocument from './pages/LinkedDocument'; // <-- The same, opened with a link and no account (S9)
 import CreateDocument from './pages/CreateDocument'; // <-- Import karein
 import CreateFolder from './pages/CreateFolder';
 import Edit from './pages/Edit';
@@ -78,6 +79,7 @@ const PAGE_TITLES = {
   '/share': 'Share document',
   '/share-document': 'Share document',
   '/shared': 'Shared document',
+  '/read': 'Shared document',
   '/edit': 'Choose a document',
   '/select-document': 'Choose a document',
 };
@@ -107,6 +109,7 @@ function Router() {
   if (pathname === '/features') return <Features />;
   if (pathname === '/pricing' || pathname === '/subscription') return <Pricing />;
   if (pathname === '/help' || pathname === '/help-and-guide') return <Help />;
+  if (pathname === '/read') return <LinkedDocument />; // the link itself says who may read
 
   // Everything below is the workspace: it needs an account.
   return <RequireAccount>{workspaceRoute(pathname)}</RequireAccount>;

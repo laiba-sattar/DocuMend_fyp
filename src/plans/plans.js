@@ -53,6 +53,7 @@ export const PLANS = [
       { label: 'Documents encrypted in this browser, once you set a sync password', available: true },
       { label: 'Encrypted sharing, by room code or encrypted file', available: true },
       { label: 'Sharing with other DocuMend accounts, to view or to edit', available: true },
+      { label: 'A link for someone without an account, to read and comment', available: true },
       { label: 'Comments on shared documents', available: true },
       { label: 'Reference checking against CrossRef and Semantic Scholar, when you turn it on', available: true },
     ],

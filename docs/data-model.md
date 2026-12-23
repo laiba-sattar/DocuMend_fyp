@@ -171,6 +171,7 @@ One row per document this account shares. Written only by
 | `pending` | when the text here last changed and was not sent yet, or `0` |
 | `problem` | why the last text could not be sent, or `null` |
 | `comments`, `commentRevision` | how many comments it has, and the server's number that goes up with each change to them |
+| `links` | `[{ id, secret, name, expiresAt }]`: the links that open it without an account; `secret` is sealed with the vault key and `name` with the link's own key. Missing on rows written before 24 Dec 2026: read it as none |
 | `people` | `[{ id, email, permission, publicKey, code, keyChanged }]`; `code` is the safety code seen when the document was shared |
 
 ### On the server (Prisma)
@@ -180,17 +181,27 @@ One row per document this account shares. Written only by
 | `UserKey` | an account's public key, its private key sealed with the vault key, and `discoverable` (Settings → Receive shared documents) |
 | `SharedDocument` | title and text, sealed with the document's own key; `ownerKey`; `keyVersion`, `revision`, `commentRevision` |
 | `ShareGrant` | one person's access: `VIEW` or `EDIT`, and the document's key locked with their public key |
-| `SharedComment` | one comment or reply: its words and the words it is about, sealed with the document's key; who wrote it, when, `parentId`, `resolvedAt`, `keyVersion` |
+| `ShareLink` | a link that opens the document without an account: a hash of the token its reader sends, the document's key and the reader's name locked with the link's secret, that secret sealed with the owner's vault key, `expiresAt` |
+| `SharedComment` | one comment or reply: its words and the words it is about, sealed with the document's key; who wrote it (`authorId`, or `linkId` for someone with a link; both are empty once that link is deleted), when, `parentId`, `resolvedAt`, `keyVersion` |
 
 The server can see who shares with whom, the permission, dates and sizes, and
-who commented on which document and when. It cannot read titles, text or
-comments.
+who commented on which document and when. It cannot read titles, text,
+comments or the names of links.
 
 A comment is not a mark in the text, so someone who may only view can write one.
 It carries the words it is about and 40 characters from either side
 (`src/share/comments.js`). When the document gets a new key, the owner's browser
 seals every comment again in the same request. A share that has comments is only
 deleted when its owner asks for that, or deletes the document.
+
+A link looks like `/read#` and 32 hexadecimal digits, a random secret
+(`src/share/linkKeys.js`). Two things are made from it with HKDF: a key, which
+opens the document's key, and a token, which the reader's browser sends and the
+server compares with its hash. The secret itself is never sent. A wrong, an
+expired and a deleted link all get the same answer. Whoever has the link can
+read and comment, but not change the text. When a link or a person is removed,
+the document gets a new key, and the owner's browser locks it for every link
+that is left.
 
 What the encryption does and does not promise (`src/share/accountKeys.js`):
 

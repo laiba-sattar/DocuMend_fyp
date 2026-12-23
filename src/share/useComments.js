@@ -9,7 +9,9 @@
  *
  *   source   { id, revision, keyVersion, keyFor(version) } or null while there
  *            is no shared document on screen. `keyFor` gives the document's key
- *            of that version, and must stay the same function.
+ *            of that version, and must stay the same function. Someone reading
+ *            through a link also has `server`, the calls that go with the link,
+ *            and `by`, their name.
  *   onPick   called after a click on commented words, to bring the list on screen.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -23,7 +25,8 @@ const FIND_AGAIN_AFTER_MS = 600; // once the typing pauses
 const NONE = { id: null, revision: -1, keyVersion: 0, documentKey: null };
 
 export function useComments(editor, source, onPick) {
-  const { id = null, revision = 0, keyVersion = 0, keyFor } = source ?? {};
+  const { id = null, revision = 0, keyVersion = 0, keyFor, server: linked, by } = source ?? {};
+  const server = useMemo(() => linked ?? api.commentsOn(id), [linked, id]);
   const [threads, setThreads] = useState(null); // null: not fetched yet
   const [places, setPlaces] = useState(() => new Map());
   const [problem, setProblem] = useState('');
@@ -34,7 +37,7 @@ export function useComments(editor, source, onPick) {
   const load = useCallback(async () => {
     if (!id) return;
     try {
-      const list = await api.listComments(id);
+      const list = await server.list();
       const { documentKey: known, keyVersion: version } = latest.current;
       const documentKey = known && version === list.keyVersion ? known : await keyFor(list.keyVersion);
       const next = await openThreads(documentKey, list.comments);
@@ -45,7 +48,7 @@ export function useComments(editor, source, onPick) {
     } catch (error) {
       if (latest.current.id === id) setProblem(shareMessage(error, 'Comments could not be loaded.'));
     }
-  }, [id, keyFor]);
+  }, [id, keyFor, server]);
 
   // Another document, or the vault was locked: nothing of the last one stays.
   useEffect(() => {
@@ -134,7 +137,7 @@ export function useComments(editor, source, onPick) {
   const add = useCallback(async ({ commentId, parentId, text, place }) => {
     const attempt = async () => {
       const { documentKey, keyVersion: version } = latest.current;
-      return api.addComment(id, { keyVersion: version, ...await sealComment(documentKey, { id: commentId, parentId, text, place }) });
+      return server.add({ keyVersion: version, ...await sealComment(documentKey, { id: commentId, parentId, text, place, by }) });
     };
     try {
       if (!latest.current.documentKey) await load();
@@ -144,7 +147,7 @@ export function useComments(editor, source, onPick) {
       else if (error?.code !== 'comment_exists') throw error;
     }
     await load();
-  }, [id, load]);
+  }, [server, by, load]);
 
   /** Deleted or resolved by someone else in the meantime counts as done: the new list shows it. */
   const change = useCallback(async (request) => {
@@ -155,8 +158,8 @@ export function useComments(editor, source, onPick) {
     }
     await load();
   }, [load]);
-  const resolve = useCallback((thread, resolved) => change(() => api.resolveComment(id, thread, resolved)), [id, change]);
-  const remove = useCallback((comment) => change(() => api.deleteComment(id, comment)), [id, change]);
+  const resolve = useCallback((thread, resolved) => change(() => server.resolve(thread, resolved)), [server, change]);
+  const remove = useCallback((comment) => change(() => server.remove(comment)), [server, change]);
 
   return {
     ready: Boolean(id), threads, openCount: open.length, places, problem, selected, draft,

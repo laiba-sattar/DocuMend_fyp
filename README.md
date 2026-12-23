@@ -281,10 +281,12 @@ A document can be shared with other DocuMend accounts, to view or to edit
 each person, so the server stores it without being able to read it. Both people
 need a sync password, and nobody can be found by email until they turn on
 "Receive shared documents" in Settings. Everyone who can read a shared document
-can comment on it; comments are encrypted with the same key.
+can comment on it; comments are encrypted with the same key. For someone
+without an account, such as a supervisor, there is a link that opens the
+document to read and comment, for 7, 30 or 90 days. What opens it stands after
+the `#` of the link, which a browser never sends to the server.
 
-Not built yet: the supervisor link (the rest of S9), the Android app
-(S10) and payments. See [docs/remaining-work.md](docs/remaining-work.md).
+Not built yet: the Android app (S10) and payments. See [docs/remaining-work.md](docs/remaining-work.md).
 
 References can be checked online (S8): with "Check references online" turned
 on in Settings (it is off by default), each entry's DOI, or its title and first

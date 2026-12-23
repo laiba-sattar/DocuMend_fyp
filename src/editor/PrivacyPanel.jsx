@@ -22,7 +22,9 @@ const Row = ({ on, label, value }) => (
   </div>
 );
 
-function PrivacyPanel({ editor, docId, encrypted, vaultOpen, sharedWith, referenceLookup }) {
+const counted = (count, one, many) => (count ? [`${count} ${count === 1 ? one : many}`] : []);
+
+function PrivacyPanel({ editor, docId, encrypted, vaultOpen, sharedWith, links, referenceLookup }) {
   const [sync, setSync] = useState(null);
   const [scan, setScan] = useState(null); // { map, found }
 
@@ -55,11 +57,12 @@ function PrivacyPanel({ editor, docId, encrypted, vaultOpen, sharedWith, referen
     <div className="editor-insight-panel privacy-insight">
       <div className="editor-privacy-icon"><LockKeyhole size={22} /></div>
       <p className="editor-insight-kicker">This document</p>
-      <h3>{sharedWith ? `Shared with ${sharedWith} ${sharedWith === 1 ? 'person' : 'people'}` : 'Only you can read it'}</h3>
+      <h3>{sharedWith || links ? `Shared with ${[...counted(sharedWith, 'person', 'people'), ...counted(links, 'link', 'links')].join(' and ')}` : 'Only you can read it'}</h3>
       <p>The writing checks run on this device. The text leaves it only encrypted, when you turn on sync or share it.</p>
       <Row on={encrypted} label="Encrypted in this browser" value={encrypted ? 'On' : 'Off'} />
       <Row on={sync === 'unlocked'} label="Encrypted sync" value={SYNC[sync] ?? 'Not known'} />
       <Row on={sharedWith > 0} label="Shared with accounts" value={sharedWith || 'No one'} />
+      <Row on={links > 0} label="Links that open it" value={links || 'None'} />
       <Row on={referenceLookup} label="Online reference check" value={referenceLookup ? 'On' : 'Off'} />
 
       <p className="editor-insight-kicker editor-privacy-found">Personal details in the text</p>

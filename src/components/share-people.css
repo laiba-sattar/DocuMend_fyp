@@ -3,7 +3,7 @@
 
 .people-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .people-field { display: flex; flex-direction: column; gap: 6px; }
-.people-field-wide { flex: 1; min-width: 220px; }
+.people-field-wide { flex: 1; min-width: min(220px, 100%); }
 .people-field label { font-size: 12.5px; font-weight: 700; color: #17362d; }
 
 .people-field input,
@@ -21,7 +21,7 @@
 .people-field select:focus-visible,
 .people-list select:focus-visible { outline: 2px solid var(--dash-gold); outline-offset: 1px; }
 
-.share-action-primary-btn.people-go { width: auto; }
+.share-action-primary-btn.people-go { width: auto; min-width: min(200px, 100%); }
 
 .people-confirm p { margin: 0 0 12px; font-size: 14px; line-height: 1.6; color: #35544a; }
 .people-code { padding: 2px 8px; border-radius: 6px; background: #f1ebdf; color: #17362d; font-size: 13px; white-space: nowrap; }
