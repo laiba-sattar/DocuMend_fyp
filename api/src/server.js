@@ -21,7 +21,7 @@ import { prisma } from './lib/prisma.js';
 import authRoutes from './routes/auth.js';
 import firebaseRoutes from './routes/firebase.js';
 import documentRoutes from './routes/documents.js';
-import signalRoutes from './routes/signal.js';
+import signalRoutes, { SIGNAL_LIMITS } from './routes/signal.js';
 import vaultRoutes from './routes/vault.js';
 import shareRoutes from './routes/shares.js';
 import shareLinkRoutes from './routes/shareLinks.js';
@@ -41,7 +41,7 @@ const app = Fastify({
 
 await app.register(cors, { origin: ORIGINS, credentials: true });
 await app.register(jwt, { secret: process.env.JWT_SECRET });
-await app.register(websocket);
+await app.register(websocket, { options: SIGNAL_LIMITS });
 
 // A DELETE often arrives with `content-type: application/json` and no body.
 // Fastify rejects that by default; an empty body simply means "no fields".

@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { connect } from 'node:net';
 import { makeSigner } from './test-kit/certificate.mjs';
 import { FIREBASE_PROJECT, startApi } from './test-kit/server.mjs';
 
@@ -886,4 +887,64 @@ test('a code nobody is sharing is refused, and a room nobody joins ends by telli
   assert.equal(JSON.parse(await again.next()).type, 'peer-joined', 'the code can be made again');
   again.socket.close();
   assert.equal(await late.next(), 'closed 4001');
+});
+
+/* ---- Nobody can fill the server's memory ---- */
+
+test('a list that is far too long is refused without going through it', async () => {
+  const me = await person();
+  const sealed = { iv: base64(12), ciphertext: base64(40) };
+  const rekey = (people) => call('POST', '/shares/any/rekey', {
+    token: me.token, body: { expectedRevision: 1, keyVersion: 1, ownerKey: base64(60), title: sealed, text: sealed, people },
+  });
+  const { status, data } = await rekey(Array(21).fill(0));
+  assert.deepEqual([status, data.message], [400, 'There are too many entries in that request.'], 'only the length was looked at');
+  const start = Date.now();
+  assert.equal((await rekey(Array(3_000_000).fill(0))).status, 400);
+  assert.ok(Date.now() - start < 2500, 'looking at each entry takes far longer, and half a GB of memory');
+  assert.equal((await rekey([])).status, 404, 'a list that fits is looked at as before');
+});
+
+test('a sharing code takes no message larger than a browser sends, and ends when the other side does not read', { timeout: 20000 }, async () => {
+  const host = join('room-5');
+  await host.opened;
+  const guest = join('room-5', '?join=1');
+  await guest.opened;
+  await host.next(); // peer-joined
+  guest.socket.send('x'.repeat(60_000));
+  assert.equal((await host.next()).length, 60_000);
+  host.socket.send('x'.repeat(70_000));
+  assert.match(await host.next(), /^closed 10/);
+  assert.equal(await guest.next(), 'closed 4001');
+
+  const sender = join('room-6');
+  await sender.opened;
+  const deaf = connect(port, 'localhost', () => {
+    deaf.pause();
+    deaf.write(`GET /signal/room-6?join=1 HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${base64(16)}\r\n\r\n`);
+  });
+  deaf.on('error', () => {});
+  assert.equal(JSON.parse(await sender.next()).type, 'peer-joined');
+  const ended = sender.next();
+  for (let sent = 0; sent < 2000 && sender.socket.readyState === WebSocket.OPEN; sent += 1) {
+    sender.socket.send('x'.repeat(60_000));
+    if (sent % 20 === 0) await new Promise((resolve) => { setTimeout(resolve, 5); });
+  }
+  assert.equal(await Promise.race([ended, new Promise((resolve) => { setTimeout(resolve, 5000, 'still open').unref(); })]), 'closed 4001');
+  deaf.destroy();
+});
+
+test('a visitor who only asks for answers, and reads none, is cut off', { timeout: 20000 }, async () => {
+  const visitor = connect(port, 'localhost');
+  const gone = new Promise((resolve) => { visitor.on('error', () => resolve(true)); visitor.on('close', () => resolve(true)); });
+  await new Promise((resolve) => { visitor.on('connect', resolve); });
+  visitor.write(`GET /signal/room-7 HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${base64(16)}\r\n\r\n`);
+  visitor.pause();
+  const ping = Buffer.concat([Buffer.from([0x89, 0x80 | 125, 0, 0, 0, 0]), Buffer.alloc(125)]); // a frame that must be answered
+  const many = Buffer.concat(Array(5000).fill(ping));
+  let over = false;
+  gone.then(() => { over = true; });
+  for (let i = 0; i < 400 && !over; i += 1) await new Promise((resolve) => { if (visitor.write(many)) setImmediate(resolve); else { visitor.once('drain', resolve); gone.then(resolve); } });
+  assert.equal(await Promise.race([gone, new Promise((resolve) => { setTimeout(resolve, 5000, 'still connected').unref(); })]), true);
+  visitor.destroy();
 });

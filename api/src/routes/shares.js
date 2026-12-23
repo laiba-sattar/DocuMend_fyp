@@ -112,16 +112,24 @@ const saveBody = z.object({
   title: title.optional(),
   text,
 }).strict();
+/**
+ * A list of at most `max` entries. The length comes first: z.array().max() looks
+ * at every entry all the same and keeps a note of each one that is wrong, and
+ * eleven MB of them are more than the server's memory holds.
+ */
+const list = (entry, max) => z.any()
+  .refine((value) => Array.isArray(value) && value.length <= max, 'There are too many entries in that request.')
+  .pipe(z.array(entry));
 const rekeyBody = z.object({
   expectedRevision: version,
   keyVersion: version,
   ownerKey,
   title,
   text,
-  people: z.array(z.object({ id: z.string().max(40), wrappedKey }).strict()).max(MAX_PEOPLE),
+  people: list(z.object({ id: z.string().max(40), wrappedKey }).strict(), MAX_PEOPLE),
   // null for one the owner's browser could not open: it stays as it is.
-  links: z.array(z.object({ id: z.string().max(40), wrappedKey: linkKey.nullable() }).strict()).max(MAX_LINKS).optional(),
-  comments: z.array(z.object({ id: commentId, body: comment.nullable() }).strict()).max(MAX_COMMENTS).optional(),
+  links: list(z.object({ id: z.string().max(40), wrappedKey: linkKey.nullable() }).strict(), MAX_LINKS).optional(),
+  comments: list(z.object({ id: commentId, body: comment.nullable() }).strict(), MAX_COMMENTS).optional(),
 }).strict();
 const personBody = person.extend({ keyVersion: version }).strict();
 const linkBody = link.extend({ keyVersion: version }).strict();

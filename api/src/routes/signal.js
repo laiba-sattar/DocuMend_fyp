@@ -16,6 +16,12 @@
  * showed up).
  */
 const ROOM_TIMEOUT_MS = 5 * 60 * 1000;
+
+// Anyone may use this route, so nobody may fill the server's memory through it.
+// The messages of two browsers that look for each other are a few kB each.
+export const SIGNAL_LIMITS = { maxPayload: 64 * 1024 };
+const MAX_WAITING_BYTES = 1024 * 1024; // sent to one browser, and not read by it yet
+
 // SIGNAL_ROOM_TIMEOUT_MS is for the tests only, so they need not wait five minutes.
 const roomTimeout = () => Number(process.env.SIGNAL_ROOM_TIMEOUT_MS) || ROOM_TIMEOUT_MS;
 
@@ -86,7 +92,9 @@ export default async function signalRoutes(app) {
 
     socket.on('message', (raw) => {
       const peer = other();
-      if (peer && peer.readyState === peer.OPEN) peer.send(raw.toString());
+      if (!peer || peer.readyState !== peer.OPEN) return;
+      if (peer.bufferedAmount > MAX_WAITING_BYTES) peer.terminate(); // its room ends with it, below
+      else peer.send(raw.toString());
     });
 
     socket.on('close', () => {
