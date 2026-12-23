@@ -66,6 +66,8 @@ async function launch() {
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${folder}`, '--no-first-run', '--no-default-browser-check',
     '--disable-extensions', '--disable-background-networking', '--disable-background-timer-throttling',
     '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
+    // A computer with a mouse, also on GitHub, where there is none. The numbers are Chrome's own names for it.
+    '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4',
     // Two tests talk to each other directly (WebRTC), which needs the computer's own address instead of a hidden one.
     '--disable-features=Translate,WebRtcHideLocalIpsWithMdns',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank',
