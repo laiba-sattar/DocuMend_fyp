@@ -9,12 +9,14 @@
  *
  * If somebody else saved while this reader was writing, nothing is sent until
  * the reader says which of the two texts to go on with.
+ *
+ * Everyone who can read the document can comment on it, beside the text.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { EditorState } from '@tiptap/pm/state';
 import {
-  ArrowLeft, Bold, Eye, Heading1, Heading2, Italic, List, ListOrdered, LogOut, Pencil, Pilcrow, Quote, Redo2,
+  ArrowLeft, Bold, Eye, Heading1, Heading2, Italic, List, ListOrdered, LogOut, MessageSquarePlus, Pencil, Pilcrow, Quote, Redo2,
   Strikethrough, Underline, Undo2, Unlock,
 } from 'lucide-react';
 import { MobileDrawer, MobileTopbar, Sidebar, WorkspaceModal } from '../components/WorkspaceChrome';
@@ -25,6 +27,8 @@ import { usePreference } from '../settings/preferences';
 import { buildExtensions } from '../editor/extensions';
 import { getVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { leaveShared, openShared, saveShared, sharedStatus, shareMessage } from '../share/sharedDocs';
+import { useComments } from '../share/useComments';
+import CommentsPanel from '../components/CommentsPanel';
 import './editor.css'; // the page itself looks like it does in the editor
 import './shared-document.css';
 
@@ -69,12 +73,15 @@ export default function SharedDocument() {
   const [remedy, setRemedy] = useState(null); // the button under the notice: 'unlock', 'retry' or none
   const [saveState, setSaveState] = useState('saved');
   const [conflict, setConflict] = useState(null); // { revision, changedBy } when somebody else saved first
+  const [commentRevision, setCommentRevision] = useState(0);
+  const [keyVersion, setKeyVersion] = useState(0);
 
   const sharedRef = useRef(null); // the open document with its key: what the next save is based on
   const dirtyRef = useRef(false);
   const savingRef = useRef(false);
   const conflictRef = useRef(null);
   const timerRef = useRef(null);
+  const commentsRef = useRef(null);
 
   const options = useMemo(() => ({
     extensions: buildExtensions(),
@@ -118,6 +125,7 @@ export default function SharedDocument() {
       editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
       editor.setEditable(next.role !== 'VIEW', false);
       setShared({ title: next.title, owner: next.owner, role: next.role, personId: next.personId });
+      setKeyVersion(next.keyVersion);
       setSaveState('saved');
       setNotice('');
       setRemedy(null);
@@ -201,6 +209,10 @@ export default function SharedDocument() {
       if (!before || document.visibilityState !== 'visible') return;
       try {
         const now = await sharedStatus(id);
+        if (sharedRef.current) {
+          setCommentRevision(now.commentRevision);
+          setKeyVersion(now.keyVersion);
+        }
         if (sharedRef.current !== before || savingRef.current) return; // a save is ahead of this answer
         if (now.revision !== before.revision && dirtyRef.current) noteConflict(now);
         else if (!dirtyRef.current && (now.revision !== before.revision || now.role !== before.role)) load();
@@ -229,6 +241,19 @@ export default function SharedDocument() {
       save();
     };
   }, [save]);
+
+  /* ---- Comments ---- */
+
+  const keyFor = useCallback(async (version) => {
+    const current = sharedRef.current;
+    return (current?.keyVersion === version ? current : await openShared(id)).documentKey;
+  }, [id]);
+  /** On a narrow screen the comments are below the text. */
+  const showComments = () => window.setTimeout(() => {
+    const top = commentsRef.current?.getBoundingClientRect().top ?? 0;
+    if (top > window.innerHeight * 0.7 || top < 0) commentsRef.current.scrollIntoView({ block: 'start' });
+  }, 0);
+  const comments = useComments(editor, shared ? { id, revision: commentRevision, keyVersion, keyFor } : null, showComments);
 
   const leave = async () => {
     if (!window.confirm(`Remove “${shared.title}” from your list?\n\nYou can only open it again if its owner shares it once more.`)) return;
@@ -288,9 +313,9 @@ export default function SharedDocument() {
           )}
         </header>
 
-        {canEdit && (
-          <div className="shared-tools" role="toolbar" aria-label="Formatting">
-            {TOOLS.map(({ label, icon: Icon, run }, index) => (
+        {shared && (
+          <div className="shared-tools" role="toolbar" aria-label={canEdit ? 'Formatting and comments' : 'Comments'}>
+            {canEdit && TOOLS.map(({ label, icon: Icon, run }, index) => (
               <button
                 key={label}
                 type="button"
@@ -303,6 +328,15 @@ export default function SharedDocument() {
                 <Icon size={16} />
               </button>
             ))}
+            <button
+              type="button"
+              className="shared-comment"
+              title="Comment on the selected text"
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => { comments.startDraft(); showComments(); }}
+            >
+              <MessageSquarePlus size={16} /> Comment
+            </button>
           </div>
         )}
 
@@ -326,8 +360,16 @@ export default function SharedDocument() {
           </div>
         )}
 
-        <div className="editor-paper-wrap shared-paper-wrap" hidden={!shared}>
-          <div className="editor-paper"><EditorContent editor={editor} /></div>
+        <div className="shared-body" hidden={!shared}>
+          <div className="editor-paper-wrap shared-paper-wrap">
+            <div className="editor-paper"><EditorContent editor={editor} /></div>
+          </div>
+          {shared && (
+            <aside ref={commentsRef} className="shared-comments" aria-label="Comments">
+              <h2>Comments{comments.openCount > 0 && ` (${comments.openCount})`}</h2>
+              <CommentsPanel comments={comments} />
+            </aside>
+          )}
         </div>
       </main>
 

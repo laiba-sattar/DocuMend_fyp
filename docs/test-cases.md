@@ -264,6 +264,12 @@ text and wait a second. Empty the page before the next one. In the examples
 | SHA-13 | Open the shared link, and scan the QR code with a phone | The Share page opens with the code ready; Copy link copies it | part | |
 | SHA-14 | Enter a wrong code, and a code whose owner has ended the session | A clear message both times | yes | |
 | SHA-15 | Export an encrypted file for B's key; open it as B and as someone else | B can open it; the other cannot | yes | |
+| SHA-16 | B (**View**) selects words, presses Comment and writes | The words turn blue and the comment is beside the page; A sees it in the editor within about a minute, under Review panel → Comments | yes | |
+| SHA-17 | A replies, then presses Resolve; B presses Reopen | Both see the same; a resolved comment is under "Show resolved" and its words are no longer blue | yes | |
+| SHA-18 | A corrects words near the comment, then deletes the words themselves | The comment stays with its words, then says "This text has changed." | yes | |
+| SHA-19 | A exports the document with comments to Word and PDF | No comment and no blue in the file | no | |
+| SHA-20 | A stops sharing with everyone | The comments are kept until A presses Delete comments on the Share page | yes | |
+| SHA-21 | Write a comment in Urdu, and one on a phone | It reads from the right; the phone shows the box to write in | part | |
 
 ## 14. Settings
 
@@ -347,7 +353,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 252 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 257 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -530,6 +536,10 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | SHR-14 | when two people write at the same time, the second one chooses | Pass |
 | SHR-15 | the other person can take a shared document off their own list | Pass |
 | SHR-16 | sharing says what is in the way: no sync password, your own address, someone who did not agree | Pass |
+| SHR-31 | someone who may only view comments on a passage; the owner answers and resolves, and the server reads none of it | Pass |
+| SHR-32 | a comment follows its words while the owner writes, and stays in the list when they are gone | Pass |
+| SHR-33 | after somebody is removed the comments open with the new key, and the last person leaving does not delete them | Pass |
+| SHR-34 | the comments tab of a document that is not shared leads to the Share page | Pass |
 | | **sending a document directly** | |
 | SHR-17 | with a room code, from one browser to the other, and the server sees none of it | Pass |
 | SHR-18 | in a locked file, which only the person it is for can open | Pass |
@@ -649,6 +659,7 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | KEY-11 | a comment moved to another place, or from outside, opens as nothing | Pass |
 | KEY-12 | comments follow the document to its new key; a damaged one does not stop that | Pass |
 | KEY-13 | the longest comment fits what the server takes | Pass |
+| KEY-14 | a comment finds its words again after the text changed, and nothing when they are gone | Pass |
 
 ## Encrypted files
 

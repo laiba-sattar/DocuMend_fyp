@@ -176,7 +176,7 @@ password. A row in `db.vaults` means "protected here". `documents.content` and
 - `npm run test:atrest` covers sealing, the migration being cut off at every
   write, and the log's hash chain.
 
-**Sharing between accounts (S9, first part)** is `src/share/sharedDocs.js` (what
+**Sharing between accounts (S9)** is `src/share/sharedDocs.js` (what
 happens when) and `src/share/accountKeys.js` (the encryption). So:
 
 - Text from another account is untrusted. It goes through `sanitizeHtml()`
@@ -195,7 +195,11 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 - Work done on a timer reads the key with `peekVaultKey()`. `getVaultKey()`
   counts as someone using the tab and would keep it unlocked for ever.
 - A document shared *with* this account is never written to IndexedDB.
-- `npm run test:accounts` covers the keys and the clean-up rules.
+- A comment is never a mark in the text: `src/share/comments.js` seals its words
+  and the words it is about, `commentPlaces.js` finds them again, and
+  `useComments.js` draws them. Whoever replaces a document's key must send every
+  comment sealed again in the same request (`replaceKey()`).
+- `npm run test:accounts` covers the keys, the comments and the clean-up rules.
 
 ## Git
 
@@ -251,6 +255,10 @@ anything listed here is still live.
   text is gone unless the owner's DocuMend had already fetched it. The page
   says so before they choose. The owner's own text is always kept in Version
   history.
+- **Comments and the text around them, by design:** a comment finds its place by
+  its own words and 40 characters from either side. When both are rewritten it
+  stays in the list as "This text has changed". A comment on more than 300
+  characters marks the first 300.
 - **Two tabs saving at the same instant, low:** when two tabs of one browser
   store the same document within a few milliseconds of each other, the later one
   wins and the other text is not kept as a version. A person typing in one tab

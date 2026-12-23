@@ -56,6 +56,9 @@
 
 .people-note { margin: 12px 0 0; font-size: 13px; color: var(--dash-ink-soft); }
 .people-note:first-child { margin-top: 0; }
+.people-note svg { display: inline-block; vertical-align: -2px; }
+.people-kept { margin-top: 14px; }
+.people-kept .people-link { margin: 8px 0 0; font-size: 13px; }
 .people-message { margin: 12px 0 0; font-size: 13px; color: #b1503a; }
 .people-link {
   display: inline-flex;

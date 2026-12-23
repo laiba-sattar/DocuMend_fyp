@@ -277,12 +277,13 @@ inside the browser (S3). Titles, folder names, dates, word counts and version
 names stay readable. Without a sync password the text is stored as it is.
 
 A document can be shared with other DocuMend accounts, to view or to edit
-(S9, first part). It is encrypted with a key of its own, which is locked for
+(S9). It is encrypted with a key of its own, which is locked for
 each person, so the server stores it without being able to read it. Both people
 need a sync password, and nobody can be found by email until they turn on
-"Receive shared documents" in Settings.
+"Receive shared documents" in Settings. Everyone who can read a shared document
+can comment on it; comments are encrypted with the same key.
 
-Not built yet: comments and the supervisor link (the rest of S9), the Android app
+Not built yet: the supervisor link (the rest of S9), the Android app
 (S10) and payments. See [docs/remaining-work.md](docs/remaining-work.md).
 
 References can be checked online (S8): with "Check references online" turned

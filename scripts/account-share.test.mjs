@@ -8,6 +8,7 @@ import {
   createAccountKey, createDocumentKey, lockFor, openAccountKey, openOwnerKey, openPart, safetyCode, sealOwnerKey,
   sealPart, unlockDocumentKey,
 } from '../src/share/accountKeys.js';
+import { findPlace } from '../src/share/commentPlaces.js';
 import { CONTEXT, MAX_COMMENT, MAX_QUOTE, openThreads, resealComments, sealComment } from '../src/share/comments.js';
 import { createVault, unlockWithPassphrase } from '../src/storage/vault.js';
 import { allowedStyle, allowedUrl } from '../src/storage/html.js';
@@ -126,6 +127,30 @@ test('comments follow the document to its new key; a damaged one does not stop t
   const [thread] = await openThreads(after, [{ ...first, ...resealed[0] }, { ...answer, ...resealed[1] }]);
   assert.deepEqual([thread.text, thread.quote, thread.replies[0].text], ['Kept', 'sample size', 'Also kept']);
   assert.equal((await openThreads(before, [{ ...first, ...resealed[0] }]))[0].text, null, 'the old key does not open it');
+});
+
+test('a comment finds its words again after the text changed, and nothing when they are gone', () => {
+  const written = 'The survey was sent to 120 students.\nA total of 95 students answered.\nThe sample was 120 students.';
+  const about = (quote, nth = 0, text = written) => {
+    let start = text.indexOf(quote);
+    for (let i = 0; i < nth; i += 1) start = text.indexOf(quote, start + 1);
+    return { quote, before: text.slice(Math.max(0, start - CONTEXT), start), after: text.slice(start + quote.length, start + quote.length + CONTEXT) };
+  };
+  const words = (text, place) => { const at = findPlace(text, place); return at && [text.slice(at.start, at.end), at.start]; };
+
+  assert.deepEqual(words(written, about('120 students')), ['120 students', 23]);
+  assert.deepEqual(words(written, about('120 students', 1)), ['120 students', written.lastIndexOf('120')], 'the right one of two');
+  const longer = `A new first line.\n${written}`;
+  assert.deepEqual(words(longer, about('120 students', 1)), ['120 students', longer.lastIndexOf('120')], 'text was added before it');
+  assert.equal(words(written.replace('95 students', '96 people'), about('95 students'))[0], '96 people', 'corrected between the same neighbours');
+  assert.equal(words(written.replace('The survey', 'This survey'), about('The'))[0], 'This', 'also at the very start');
+  assert.equal(words(written.replace('120 students.', 'twelve.').replace(/120 students\.$/, '95.'), about('120 students.', 1))[0], '95.', 'and at the very end');
+  const moved = `The sample was 120 students.\nSomething else.\nThey say a total of 95 students answered it.`;
+  assert.equal(words(moved, about('total of 95 students'))[0], 'total of 95 students', 'moved elsewhere');
+  assert.equal(words('Another text about students.', about('students')), null, 'a short word somewhere else is not the place');
+  assert.equal(words('Nothing of it is left.', about('95 students')), null);
+  assert.equal(words(written, { quote: '', before: '', after: '' }), null, 'about the whole document');
+  assert.equal(words('', about('95 students')), null);
 });
 
 test('the longest comment fits what the server takes', async () => {

@@ -796,7 +796,7 @@ describe('the editor', { concurrency: 4 }, () => {
 
   member('the privacy scan lists emails and phone numbers', async (page) => {
     await page.edit(await page.seed('A', '<p>Write to amna@example.test or call 0300 1234567.</p>'));
-    await page.click('.editor-review-tabs button:nth-of-type(3)');
+    await page.click('Privacy');
     await page.waitFor(() => ['amna@example.test', '0300 1234567'].every((detail) => document.querySelector('.privacy-insight')?.innerText.includes(detail)));
   });
 

@@ -1,11 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Lock, ShieldAlert, Trash2, Unlock, UserPlus, Users } from 'lucide-react';
+import { Lock, MessageSquareText, ShieldAlert, Trash2, Unlock, UserPlus, Users } from 'lucide-react';
 import { navigate } from '../router';
 import { peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { vaultStatus } from '../sync/vaultSetup';
 import {
-  checkShare, findPerson, getShare, isBehind, removePerson, setPermission, shareMessage, shareWith,
+  checkShare, deleteComments, findPerson, getShare, isBehind, removePerson, setPermission, shareMessage, shareWith,
 } from '../share/sharedDocs';
 import './share-people.css';
 
@@ -59,7 +59,7 @@ export default function SharePeople({ docId, title, onNotify }) {
 
   const change = (entry, value) => run(async () => {
     await setPermission(docId, entry.id, value);
-    onNotify(`${entry.email} can now ${value === 'EDIT' ? 'edit' : 'only read'} it.`);
+    onNotify(`${entry.email} can now ${value === 'EDIT' ? 'edit it' : 'only read it and comment'}.`);
   }, 'That could not be changed. Try again.');
 
   const remove = (entry) => {
@@ -75,6 +75,14 @@ export default function SharePeople({ docId, title, onNotify }) {
       await removePerson(docId, entry.id);
       onNotify(`${entry.email} can no longer open it.`);
     }, 'They could not be removed, so they still have access. Try again.');
+  };
+
+  const forget = () => {
+    if (!window.confirm(`Delete all comments on “${title}”?\n\nThis cannot be undone.`)) return;
+    run(async () => {
+      await deleteComments(docId);
+      onNotify('The comments were deleted.');
+    }, 'The comments could not be deleted. Try again.');
   };
 
   return (
@@ -129,7 +137,7 @@ export default function SharePeople({ docId, title, onNotify }) {
         {status === 'unlocked' && person && (
           <div className="people-confirm">
             <p>
-              <strong>{person.email}</strong> will be able to {permission === 'EDIT' ? 'read and change' : 'read'} “{title}”.
+              <strong>{person.email}</strong> will be able to {permission === 'EDIT' ? 'read, change and comment on' : 'read and comment on'} “{title}”.
             </p>
             <p>
               Their safety code is <code className="people-code">{person.code}</code>. They see theirs
@@ -146,6 +154,16 @@ export default function SharePeople({ docId, title, onNotify }) {
         )}
 
         {message && <p className="people-message" role="alert">{message}</p>}
+
+        {row?.people.length === 0 && row.comments > 0 && (
+          <div className="people-kept">
+            <p className="people-note">
+              <MessageSquareText size={14} /> No one has access now. {row.comments === 1 ? '1 comment is' : `${row.comments} comments are`} kept,
+              and the next person you share this with can read {row.comments === 1 ? 'it' : 'them'}.
+            </p>
+            <button type="button" className="people-link" onClick={forget} disabled={busy || status !== 'unlocked'}><Trash2 size={13} /> Delete comments</button>
+          </div>
+        )}
 
         {row?.people.length > 0 && (
           <>
