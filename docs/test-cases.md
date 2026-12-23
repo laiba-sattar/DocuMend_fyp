@@ -359,7 +359,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 274 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 277 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -446,6 +446,9 @@ fixed too.
 | API-54 | a deleted link opens nothing, its comments stay, and the document waits for a new key | Pass |
 | API-55 | a link takes nothing readable, lasts 90 days at most, and a document can have 10 | Pass |
 | API-56 | a page from before there were links cannot end a document that has one; deleting the document does | Pass |
+| API-57 | a list that is far too long is refused without going through it | Pass |
+| API-58 | a sharing code takes no message larger than a browser sends, and ends when the other side does not read | Pass |
+| API-59 | a visitor who only asks for answers, and reads none, is cut off | Pass |
 
 ## The app in a real browser
 

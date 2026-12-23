@@ -190,5 +190,17 @@ only, and how `src/plans/limits.js` and the API learn about a paid plan.
 - **7d. CI:** (Built 24 Dec 2026, `.github/workflows/tests.yml`.) Build, lint,
   the npm tests, `cargo test`, the engine comparison and the migrations run on
   every pull request.
-- **7e. `npm audit`:** report the 20 vulnerabilities and fix what can be fixed
-  without major-version jumps. Never run `npm audit fix --force` without asking.
+- **7e. `npm audit`:** (Built 24 Dec 2026.) Everything that could be reached is
+  fixed, without a major-version jump. Before: 21 for the site and 11 for the
+  API. Left: 13 and 7, none of which DocuMend's own use of the package reaches:
+
+  | Package | Why it stays |
+  |---|---|
+  | `@fastify/jwt`, `fast-jwt` | the ten problems need a public key, an empty secret, a cache, patterns or a time tolerance, or a token signed with our own secret. The API has one secret of 24 characters or more and none of the others. Fixed in `@fastify/jwt` 10 |
+  | `zod` | a list that is far too long fills the memory. The API counts the entries first (`list()` in `shares.js`). Use it for every new list. Fixed in `zod` 4 |
+  | `prisma`, `@prisma/config`, `effect`, `deepmerge-ts` | only the command line tool, which reads our own settings |
+  | `firebase`, two `@firebase/firestore` packages, `@grpc/grpc-js` | part of Firestore, which is not used and not in the built site. Fixed in `firebase` 13 |
+  | `@xenova/transformers`, `onnxruntime-web`, `onnx-proto`, `protobufjs`, `sharp` | the language model, off by default. `sharp` is not in the built site, and `protobufjs` belongs to a way of running a model that is not used. No newer version: its successor is `@huggingface/transformers` |
+  | `vite-plugin-pwa`, `workbox-build`, `glob`, `minimatch` | only while building, on our own file names |
+
+  Never run `npm audit fix --force` without asking.
