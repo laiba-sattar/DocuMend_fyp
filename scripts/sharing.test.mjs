@@ -385,6 +385,141 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     await showsText(page, 'My words.');
   });
 
+  /** Shares a document that is already on the Share page with one more person. */
+  async function shareWithAnother(page, id, someone, permission = 'VIEW') {
+    await page.run(async (doc, email, may) => {
+      const { findPerson, shareWith } = window.parts('share/sharedDocs');
+      await shareWith(doc, await findPerson(email), may);
+    }, id, someone.account.email, permission);
+  }
+  /** Selects words and comments on them. */
+  async function comment(who, words, text, button) {
+    await who.select(words);
+    await who.click(button);
+    await who.waitFor((quote) => document.querySelector('.comment-quote')?.innerText === quote, words);
+    await who.type(text);
+    await who.click('.comment-send');
+    await who.waitFor((said) => !document.querySelector('.comment-form') && document.querySelector('.comment-list')?.innerText.includes(said), text);
+  }
+  const marked = (page) => page.run(() => [...document.querySelectorAll('.comment-mark')].map((mark) => mark.innerText));
+  /** The stored comments of one document; the other tests have theirs in the same database. */
+  const storedComments = (id) => {
+    const { rowsOf } = app.api.database;
+    const share = rowsOf('SharedDocument').find(({ docId }) => docId === id);
+    return rowsOf('SharedComment').filter(({ shareId }) => shareId === share.id);
+  };
+  const news = (page, id) => page.run((doc) => window.parts('share/sharedDocs').checkShare(doc), id);
+
+  member('someone who may only view comments on a passage; the owner answers and resolves, and the server reads none of it', async (page, open) => {
+    const { reader, id } = await sharing(page, open, 'VIEW');
+    await openShared(reader);
+    await reader.sees('No comments yet');
+    await comment(reader, 'your eyes', 'Whose eyes are meant?', '.shared-comment');
+    assert.deepEqual(await marked(reader), ['your eyes']);
+
+    await page.edit(id);
+    await news(page, id);
+    await page.sees('1 comment');
+    assert.deepEqual(await marked(page), ['your eyes']);
+    await page.click('.comment-mark');
+    await page.waitFor(() => document.querySelector('.comment-card.is-current')?.innerText.includes('Whose eyes are meant?'));
+    await page.sees('Reading Person');
+    await page.click('Reply');
+    await page.type('The reader’s.');
+    await page.click('.comment-send');
+    await page.waitFor(() => document.querySelector('.comment-replies')?.innerText.includes('The reader’s.'));
+
+    await look(reader);
+    await reader.waitFor(() => document.querySelector('.comment-replies')?.innerText.includes('The reader’s.'));
+    assert.equal(await reader.run(() => document.querySelectorAll('.comment-replies button').length), 0, 'the owner’s answer is not theirs to delete');
+    assert.ok(!onServer().includes('Whose eyes') && !onServer().includes('your eyes') && !onServer().includes('The reader’s'));
+    assert.ok(!(await inBrowser(reader)).includes('Whose eyes'), 'nor is it kept in the reader’s browser');
+    assert.equal(await page.run(async (doc) => (await window.parts('storage/documents').getDocument(doc)).content, id), '<p>For your eyes.</p>', 'the text itself is not marked');
+
+    await page.click('Resolve');
+    await page.sees('No open comments');
+    await page.waitFor(() => !document.querySelector('.comment-mark'));
+    await look(reader);
+    await reader.click('Show resolved (1)');
+    await reader.click('Reopen');
+    await reader.waitFor(() => document.querySelector('.comment-mark'));
+    await reader.click('Delete');
+    await reader.asked(/Delete this comment and its replies/);
+    await reader.sees('No comments yet');
+    assert.deepEqual(storedComments(id), []);
+    assert.deepEqual([page.errors, reader.errors], [[], []]);
+  });
+
+  member('a comment follows its words while the owner writes, and stays in the list when they are gone', async (page, open) => {
+    const { reader, id } = await sharing(page, open, 'VIEW');
+    await openShared(reader);
+    await comment(reader, 'eyes', 'Or ears?', '.shared-comment');
+    await page.edit(id);
+    await news(page, id);
+    await page.waitFor(() => document.querySelector('.comment-mark'));
+    await page.click('.ProseMirror p');
+    await page.press('Home');
+    await page.type('This page is meant only for one person. ');
+    assert.deepEqual(await marked(page), ['eyes']);
+    await page.waitFor(async (doc) => (await window.parts('storage/db').db.shares.get(doc)).revision >= 2, id);
+    await look(reader);
+    await showsText(reader, 'only for one person');
+    await reader.waitFor(() => document.querySelector('.comment-mark')?.innerText === 'eyes');
+
+    await page.press('Control+a');
+    await page.type('Something else.');
+    await page.click('1 comment');
+    await page.sees('This text has changed.');
+    await page.sees('Or ears?');
+    assert.deepEqual(await marked(page), []);
+  });
+
+  member('after somebody is removed the comments open with the new key, and the last person leaving does not delete them', async (page, open) => {
+    const { reader, id } = await sharing(page, open, 'VIEW');
+    const other = await open('member', 'Second Reader');
+    await protect(other);
+    await other.run(() => window.parts('share/sharedDocs').setReceiving(true));
+    await shareWithAnother(page, id, other);
+    await openShared(reader);
+    await openShared(other);
+    await comment(other, 'your eyes', 'Mine too?', '.shared-comment');
+    await look(reader);
+    await reader.sees('Mine too?');
+
+    await page.waitFor(() => document.querySelectorAll('.people-remove').length === 2);
+    const nth = await page.run((email) => [...document.querySelectorAll('.people-list li')].findIndex((row) => row.innerText.includes(email)), other.account.email);
+    await page.click('.people-remove', { nth });
+    await page.waitFor(async (doc) => { const row = await window.parts('storage/db').db.shares.get(doc); return row.keyVersion === 2 && !row.rekeyNeeded; }, id);
+    await look(other);
+    await other.sees('not shared with you any more');
+    assert.ok(!(await other.run(() => document.body.innerText)).includes('Mine too?'));
+
+    await comment(reader, 'For', 'Written before this page heard of the new key.', '.shared-comment'); // no look() first
+    await reader.sees('Mine too?');
+    assert.deepEqual(storedComments(id).map(({ keyVersion }) => keyVersion), [2, 2]);
+
+    await page.click('.people-remove');
+    await page.sees('2 comments are kept');
+    await page.edit(id);
+    await page.click('2 comments');
+    await page.sees('Mine too?');
+    await page.sees('Written before this page heard');
+
+    await page.go(`/share?doc=${id}`);
+    await page.click('Delete comments');
+    await page.asked(/Delete all comments on “Shared chapter”/);
+    await page.loses('comments are kept');
+    assert.equal(app.api.database.rowsOf('SharedDocument').filter(({ docId }) => docId === id).length, 0, 'nothing is left on the server');
+  });
+
+  member('the comments tab of a document that is not shared leads to the Share page', async (page) => {
+    const id = await page.seed('Chapter one', '<p>Words.</p>');
+    await page.edit(id);
+    await page.click('Comments');
+    await page.click('.editor-comments-go button');
+    await page.at('/share');
+  });
+
   member('the other person can take a shared document off their own list', async (page, open) => {
     const { reader } = await sharing(page, open, 'VIEW');
     await openShared(reader);

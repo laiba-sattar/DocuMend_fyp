@@ -50,6 +50,7 @@ import {
   ListOrdered,
   LockKeyhole,
   Maximize2,
+  MessageSquarePlus,
   PanelTop,
   Pencil,
   PanelRightClose,
@@ -110,7 +111,9 @@ import { vaultStatus } from '../sync/vaultSetup';
 import { keepOpenWhile, onVaultLocked, peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
-import { checkShare, getShare, isBehind, loadChange, shareMessage } from '../share/sharedDocs';
+import { checkShare, getShare, isBehind, loadChange, ownerKeyFor, shareMessage } from '../share/sharedDocs';
+import { useComments } from '../share/useComments';
+import CommentsPanel from '../components/CommentsPanel';
 import { holdOpen } from '../storage/openLock';
 import { onSavedInOtherTab } from '../storage/tabs';
 import { buildExtensions } from '../editor/extensions';
@@ -361,6 +364,23 @@ function Editor() {
   // The hover popover reads this ref rather than closing over `engine.issues`
   // directly — see IssueHoverCard's doc comment for why.
   useEffect(() => { issuesRef.current = engine.allIssues; }, [engine.allIssues]);
+
+  /** Opens the review panel on a tab, and brings it into view where it sits below the page (phones). */
+  const openPanel = (tab) => {
+    setReviewTab(tab);
+    setShowReviewPanel(true);
+    window.setTimeout(() => {
+      const top = reviewPanelRef.current?.getBoundingClientRect().top ?? 0;
+      if (top > window.innerHeight * 0.7 || top < 0) reviewPanelRef.current.scrollIntoView({ block: 'start' });
+    }, 0);
+  };
+
+  // Comments, while this document is shared and can be read (S9).
+  const commentKeyFor = useCallback((version) => ownerKeyFor(selectedId, version), [selectedId]);
+  const isShared = sharedRow?.docId === selectedId;
+  const comments = useComments(editor, isShared && vaultKey && !remoteNotice
+    ? { id: sharedRow.shareId, revision: sharedRow.commentRevision, keyVersion: sharedRow.keyVersion, keyFor: commentKeyFor }
+    : null, () => openPanel('Comments'));
 
   // What the cursor is in, for the tabs after Home (HomeRibbon has its own).
   const at = useEditorState({
@@ -1351,17 +1371,12 @@ function Editor() {
 
   const changeZoom = (delta) => setZoom((value) => Math.min(200, Math.max(50, value + delta)));
 
-  /** Opens the review panel on a tab, and brings it into view where it sits below the page (phones). */
-  const openPanel = (tab) => {
-    setReviewTab(tab);
-    setShowReviewPanel(true);
-    window.setTimeout(() => {
-      const top = reviewPanelRef.current?.getBoundingClientRect().top ?? 0;
-      if (top > window.innerHeight * 0.7 || top < 0) reviewPanelRef.current.scrollIntoView({ block: 'start' });
-    }, 0);
-  };
-
   const issueCount = engine.counts.total;
+
+  const startComment = () => {
+    if (comments.ready) comments.startDraft();
+    openPanel('Comments');
+  };
 
   /**
    * Tells the record what the engine just found.
@@ -1729,6 +1744,12 @@ function Editor() {
                       <ChoiceButton icon={RotateCcw} label="Reject all" disabled={!at.changes} onClick={() => settle(false, true)} />
                     </div>
                   </div>
+                  <div className="editor-ribbon-section">
+                    <span className="editor-ribbon-label">Comments</span>
+                    <div className="editor-tool-group">
+                      <ChoiceButton icon={MessageSquarePlus} label="Comment" title="Comment on the selected text" disabled={!currentDocument} onClick={startComment} />
+                    </div>
+                  </div>
                 </>
               )}
 
@@ -1856,6 +1877,11 @@ function Editor() {
                     {engine.analyzing ? 'Checking…' : engineLabel}
                     {engine.status === 'ready' && !engine.analyzing && issueCount > 0 ? ` · ${issueCount}` : ''}
                   </button>
+                  {comments.openCount > 0 && (
+                    <button type="button" className="editor-comments-pill" onClick={() => openPanel('Comments')}>
+                      {comments.openCount} {comments.openCount === 1 ? 'comment' : 'comments'}
+                    </button>
+                  )}
                   <span className="editor-statusbar-spacer" />
                   <div className="editor-zoom" aria-label="Zoom">
                     <button type="button" onClick={() => changeZoom(-10)} aria-label="Zoom out" title="Zoom out">−</button>
@@ -1868,9 +1894,10 @@ function Editor() {
               <aside ref={reviewPanelRef} className="editor-review-panel" aria-label="Document review">
                 <div className="editor-review-header">
                   <div className="editor-review-tabs">
-                    {['Issues', 'Structure', 'Privacy', 'Stats'].map((tab) => (
+                    {['Issues', 'Structure', 'Comments', 'Privacy', 'Stats'].map((tab) => (
                       <button key={tab} type="button" onClick={() => setReviewTab(tab)} className={reviewTab === tab ? 'is-active' : ''}>
                         {tab}{tab === 'Issues' ? <sup>{issueCount}</sup> : null}
+                        {tab === 'Comments' && comments.openCount > 0 ? <sup>{comments.openCount}</sup> : null}
                       </button>
                     ))}
                   </div>
@@ -2065,6 +2092,20 @@ function Editor() {
                     </div>
                   </div>
                 )}
+
+                {reviewTab === 'Comments' && (comments.ready ? (
+                  <CommentsPanel comments={comments} isOwner />
+                ) : (
+                  <div className="editor-insight-panel">
+                    <p className="editor-insight-kicker">Comments</p>
+                    <h3>{isShared ? 'Unlock your documents to see the comments' : 'Share this document to add comments'}</h3>
+                    <div className="editor-comments-go">
+                      {isShared
+                        ? <button type="button" onClick={() => requestUnlock()}><LockKeyhole size={14} /> Unlock</button>
+                        : <button type="button" disabled={!currentDocument} onClick={() => navigate(`/share?doc=${encodeURIComponent(selectedId)}`)}><Share2 size={14} /> Share</button>}
+                    </div>
+                  </div>
+                ))}
 
                 {reviewTab === 'Privacy' && (
                   <PrivacyPanel

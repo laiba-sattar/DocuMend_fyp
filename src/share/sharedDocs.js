@@ -440,6 +440,26 @@ export const removePerson = (docId, personId) => inTurn(async () => {
   await settle(docId).then(readList).catch(scheduleRound);
 });
 
+/** The key that opens a document's comments, for its owner. The list is read again when the key was replaced since. */
+export async function ownerKeyFor(docId, version) {
+  let row = await getShare(docId);
+  if (row?.keyVersion !== version) {
+    await inTurn(readList);
+    row = await getShare(docId);
+  }
+  const vaultKey = peekVaultKey();
+  if (!row || !vaultKey) throw coded('share', 'This document is not shared any more.');
+  return openOwnerKey(vaultKey, docId, row.ownerKey);
+}
+
+/** Ends a share that nobody is on any more, together with the comments that kept it. */
+export const deleteComments = (docId) => inTurn(async () => {
+  const row = await getShare(docId);
+  if (!row) return;
+  await api.endShare(row.shareId, { withComments: true });
+  await db.shares.delete(docId);
+});
+
 /** The editor's "Load it" button: the other text replaces the one here, which is kept as a version. */
 export const loadChange = (docId) => inTurn(async () => {
   await currentKey();

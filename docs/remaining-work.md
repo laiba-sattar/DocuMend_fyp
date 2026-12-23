@@ -6,7 +6,7 @@ any code, post-checks, one task per branch and per pull request.
 
 The editor was finished on `feature/editor-complete` (20 Dec 2026): pictures,
 table tools, links, bookmarks, a list of contents, cross-references, track
-changes and the privacy scan. Comments come with 4b below.
+changes and the privacy scan. Comments came with 4b below.
 
 Order: 0, 1, 2, 3, 4, 5, 6. Quality tasks (7) can be done between them.
 
@@ -129,9 +129,9 @@ restored from history opens correctly.
 **Goal:** send a document to another DocuMend account, comment on it, and give a
 supervisor a link that opens in a browser. All of it end-to-end encrypted.
 
-**Part 4a is built** (branch `feature/s9-share-accounts`): see `src/share/`,
-`api/src/routes/shares.js` and version 7 in `docs/data-model.md`. 4b and 4c are
-left. They can use the same document key, so comments need no new key.
+**Parts 4a and 4b are built** (20 and 24 Dec 2026): see `src/share/`,
+`api/src/routes/shares.js` and version 7 in `docs/data-model.md`. 4c is left. It
+can use the same document key, and the comments of 4b.
 
 **What exists:** per-device RSA-OAEP keys (`shareKeys` store,
 `src/storage/shareCrypto.js`), encrypted file sharing and room-code P2P on the
@@ -141,8 +141,8 @@ Share page, encrypted blobs on the server.
 - 4a. (Built.) Account-to-account share: the document key is wrapped for the
   recipient's public key; the server stores only ciphertext and wrapped keys.
   View or edit permission. Revoking access.
-- 4b. Comments on a range of text, encrypted the same way, shown in the editor
-  margin, with resolve.
+- 4b. (Built.) Comments on a range of text, encrypted the same way, shown in the
+  review panel and beside the shared document, with replies and resolve.
 - 4c. Supervisor link: read-and-comment link where the key sits after `#` in
   the URL, so the server never receives it. Expiry date.
 - New Prisma models through a new migration only.

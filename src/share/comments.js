@@ -23,9 +23,9 @@ const partOf = ({ id, parentId }) => `comment:${id}:${parentId ?? ''}`;
 const words = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
 
 /** A new comment, in the shape the server stores. `parentId` makes it a reply, which needs no quote. */
-export async function sealComment(documentKey, { parentId, text, place }) {
-  const id = crypto.randomUUID();
-  const said = { text: words(text.trim(), MAX_COMMENT), ...(parentId ? {} : place) };
+export async function sealComment(documentKey, { id = crypto.randomUUID(), parentId, text, place = {} }) {
+  const { quote, before, after } = place;
+  const said = { text: words(text.trim(), MAX_COMMENT), ...(parentId ? {} : { quote, before, after }) };
   return { id, ...(parentId ? { parentId } : {}), body: await sealPart(documentKey, partOf({ id, parentId }), JSON.stringify(said)) };
 }
 

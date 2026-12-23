@@ -121,9 +121,30 @@
   cursor: pointer;
 }
 
-.shared-paper-wrap { flex: 1; }
-.shared-paper-wrap[hidden] { display: none; }
+.shared-tools .shared-comment { align-items: center; gap: 7px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 600; }
 
+.shared-body { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 320px; }
+.shared-body[hidden] { display: none; }
+.shared-comments {
+  position: sticky;
+  top: 52px; /* under the toolbar */
+  max-height: calc(100vh - 52px);
+  align-self: start;
+  overflow-y: auto;
+  padding: 18px 16px;
+}
+.shared-comments h2 { margin: 0; color: var(--dash-ink); font-size: 14px; }
+.shared-comments .comment-new { display: none; } /* the toolbar has one, always in reach */
+
+@media (max-width: 1100px) {
+  .shared-body { grid-template-columns: minmax(0, 1fr); }
+  .shared-comments { position: static; max-height: none; padding: 18px 24px 32px; border-top: 1px solid var(--dash-line); }
+}
+
+@media (max-width: 767px) {
+  .shared-tools { top: 62px; } /* under the top bar of a phone */
+  .shared-comments { scroll-margin-top: 116px; }
+}
 @media (max-width: 640px) {
   .shared-head,
   .shared-tools { padding-left: 16px; padding-right: 16px; }

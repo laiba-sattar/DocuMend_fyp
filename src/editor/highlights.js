@@ -3,8 +3,9 @@
  *
  * Highlights are ProseMirror "decorations": they are painted on screen but
  * are never saved into the document. Each set belongs to a named group, so
- * the find bar ("find") and, later, the analysis engine ("issues") can each
- * replace their own marks without touching the other's.
+ * the find bar ("find"), the analysis engine ("issues") and the comments on a
+ * shared document ("comments") can each replace their own marks without
+ * touching the others'.
  *
  *   editor.commands.setHighlights('find', [{ from, to, className }])
  *   editor.commands.setHighlights('issues', [{ from, to, className: 'editor-heatmap-mark heatmap-contradiction', id: 'issue-1' }])
@@ -103,9 +104,10 @@ export const DocumentHighlights = Extension.create({
                 return false;
               }
               const pos = view.posAtCoords({ left: event.clientX, top: event.clientY });
-              const hit = pos && highlightsKey.getState(view.state).all.find(pos.pos, pos.pos).find((d) => d.spec.id);
-              if (hit) onHover(hit.spec.id, hit.spec.group, marked.getBoundingClientRect());
-              else onHover(null);
+              // Two groups can mark the same word, so each of them is told.
+              const hits = pos ? highlightsKey.getState(view.state).all.find(pos.pos, pos.pos).filter((d) => d.spec.id) : [];
+              hits.forEach(({ spec }) => onHover(spec.id, spec.group, marked.getBoundingClientRect()));
+              if (!hits.length) onHover(null);
               return false;
             },
             mouseleave(_view) {

@@ -1094,7 +1094,7 @@
 }
 .editor-review-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
   gap: 3px;
   padding: 3px;
   border-radius: 9px;
@@ -2211,6 +2211,20 @@
   font-variant-numeric: tabular-nums;
 }
 .editor-statusbar-spacer { flex: 1; }
+.editor-comments-pill { padding: 2px 9px; border: 1px solid currentColor; border-radius: 999px; font-size: 11px; cursor: pointer; }
+.editor-comments-go { display: flex; margin-top: 14px; }
+.editor-comments-go button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #172d26;
+  background: var(--dash-gold);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .editor-zoom { display: inline-flex; align-items: center; gap: 6px; }
 .editor-zoom button {
   width: 24px;
