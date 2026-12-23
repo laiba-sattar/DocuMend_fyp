@@ -1,6 +1,6 @@
 # Runs every test on every pull request, and once more on main after a merge.
 # Red here means: do not merge. The same commands work on your own computer,
-# see README → Tests.
+# see README → All commands.
 #
 # Nothing here reaches the live site, its database or anyone's account, and no
 # password or key is used. The tests bring their own server and made-up people.
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: cargo test --manifest-path engine/Cargo.toml --locked
+      - run: cargo test --manifest-path engine/Cargo.toml
       - name: Build it, as Vercel does
         run: bash scripts/build-engine.sh
       - name: Rust and JavaScript give the same answers

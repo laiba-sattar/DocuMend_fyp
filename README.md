@@ -64,6 +64,11 @@ Then open **http://localhost:5173**.
 
 Every test, by hand and automated, is listed in `docs/test-cases.md`.
 
+GitHub runs them all on every pull request (`.github/workflows/tests.yml`), on
+Linux, together with the Rust engine and the database migrations. Merge only
+when every check is green. When a browser test fails there, the run's page has
+pictures of the screen under Artifacts.
+
 ### Viewing it on a phone
 
 ```bash

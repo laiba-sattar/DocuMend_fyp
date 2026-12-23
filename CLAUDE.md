@@ -236,6 +236,13 @@ site. A test marked `todo` is a known bug: it fails without stopping the run.
 Take the `todo` out in the branch that fixes it. All cases, also those done by
 hand, are in `docs/test-cases.md`.
 
+`.github/workflows/tests.yml` runs all of it on every pull request and on
+`main`, on Linux. It also applies every migration to an empty PostgreSQL and
+compares the result with `schema.prisma`, and fails above 21 lint warnings:
+lower that number in the file when warnings are fixed, never raise it. A new
+`scripts/*.test.mjs` is picked up by itself; one that needs a browser has to be
+added to the `browser` job and left out of the `code` job.
+
 ## Known open issues
 
 Verified 21 Dec 2026. Fixed items are removed rather than annotated, so
