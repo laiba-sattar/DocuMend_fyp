@@ -153,8 +153,9 @@ document metadata only -- a title, a type, a date, a word count -- and
 refuses any request that carries document content. Document text reaches it
 only through encrypted sync (`src/sync/blobs.js`, sealed with the vault key
 from `src/storage/vault.js`) and sharing between accounts (below), as data the
-server cannot read. Both are kept in the database. The API never saves a file:
-the live one runs on Render, which wipes its disk at every restart.
+server cannot read. Both are kept in the database. The API never saves a file,
+so it can change host: the live one moved from Render to Azure App Service
+(`.github/workflows/api-azure.yml`) in December 2026.
 
 **Text is encrypted in the browser too (S3)**, for accounts with a sync
 password. A row in `db.vaults` means "protected here". `documents.content` and
