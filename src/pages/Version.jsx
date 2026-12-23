@@ -33,6 +33,7 @@ import { BrandMark } from '../components/BrandMark';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import useEscapeKey from '../components/useEscapeKey';
+import useToast from "../components/useToast";
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -291,7 +292,7 @@ export default function VersionHistory() {
   useEscapeKey(Boolean(previewVersion), () => setPreviewVersion(null));
   // Both windows show a version's text, which locking puts away.
   useEffect(() => onVaultLocked(() => { setPreviewVersion(null); setCompared(null); }), []);
-  const [toast, setToast] = useState("");
+  const [toast, notify] = useToast(2600);
 
   // Document and Profile Dropdown states
   const [docDropdownOpen, setDocDropdownOpen] = useState(false);
@@ -343,11 +344,6 @@ export default function VersionHistory() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  const notify = (message) => {
-    setToast(message);
-    window.setTimeout(() => setToast(""), 2600);
-  };
 
   // Opened without ?doc= (or with a deleted one): show the most recent document.
   useEffect(() => {

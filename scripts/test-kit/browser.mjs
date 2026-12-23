@@ -189,18 +189,21 @@ async function openPage(browser, home, api, { installed = false, context = null 
       await page.waitFor((doc) => document.querySelector('.editor-document-select select')?.value === doc && document.querySelector('.ProseMirror[contenteditable="true"]'), id);
       if (await page.run(() => document.querySelector('.editor-workspace').classList.contains('review-hidden'))) await page.click('Show contradictions, gaps and other checks');
     },
-    /** Opens an address of the app and waits until React has drawn it. */
+    /** Opens an address of the app and waits until React has drawn it. The file of a page may take a moment: see src/components/laterPage.jsx. */
     async open(address) {
       await send('Page.navigate', { url: home + address });
-      await page.waitFor((expected) => location.href.startsWith(expected) && document.querySelector('#root')?.childElementCount, home);
+      await page.waitFor((expected) => location.href.startsWith(expected) && document.querySelector('#root')?.childElementCount && !document.querySelector('.account-gate-late'), home);
     },
     async reload() {
       await page.run(() => { window.beforeReload = true; });
       await send('Page.reload');
-      await page.waitFor(() => !window.beforeReload && document.querySelector('#root')?.childElementCount);
+      await page.waitFor(() => !window.beforeReload && document.querySelector('#root')?.childElementCount && !document.querySelector('.account-gate-late'));
     },
     /** Moves inside the app without loading it again, as a link does. */
-    go: (address) => page.run((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); }, address),
+    async go(address) {
+      await page.run((to) => { history.pushState({}, '', to); dispatchEvent(new PopStateEvent('popstate')); return new Promise((done) => { setTimeout(done); }); }, address);
+      await page.waitFor(() => !document.querySelector('.account-gate-late'));
+    },
 
     /** Runs a function in the page. What it returns must fit in JSON. */
     async run(work, ...values) {
@@ -218,7 +221,7 @@ async function openPage(browser, home, api, { installed = false, context = null 
     /** Waits for words on the screen. */
     sees: (words) => page.waitFor((text) => document.body.innerText.replace(/\s+/g, ' ').toLowerCase().includes(text.toLowerCase()), words),
     loses: (words) => page.waitFor((text) => !document.body.innerText.replace(/\s+/g, ' ').toLowerCase().includes(text.toLowerCase()), words),
-    at: (address) => page.waitFor((text) => location.pathname === text, address),
+    at: (address) => page.waitFor((text) => location.pathname === text && !document.querySelector('.account-gate-late'), address),
 
     async click(target, { nth = 0, times = 1 } = {}) {
       let before = null;

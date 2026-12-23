@@ -31,6 +31,7 @@ import { workspaceRoutes } from '../components/workspace-nav';
 import SharePeople from '../components/SharePeople';
 import { useTheme } from '../components/theme';
 import useEscapeKey from '../components/useEscapeKey';
+import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { createDocument, getDocument, listDocuments, updateDocument } from '../storage/documents';
@@ -53,7 +54,7 @@ export default function Share() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, notify] = useToast(2700);
 
   // Real documents from IndexedDB, and the one the identity bar's key belongs to.
   const storedDocuments = useLiveQuery(listDocuments, []);
@@ -243,11 +244,6 @@ export default function Share() {
     // which would otherwise wipe out a name the writer just typed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentDoc?.id, currentDoc?.title]);
-
-  const notify = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 2700);
-  };
 
   const handleRegenerateKey = async () => {
     if (!activeDocId) return;

@@ -54,6 +54,7 @@ import { deleteNliModels, nliModelBytes, nliModelComplete } from '../engine/nliM
 import EncryptedSyncCard from '../components/EncryptedSyncCard';
 import ReceiveSharesCard from '../components/ReceiveSharesCard';
 import ActivityCard from '../components/ActivityCard';
+import useToast from '../components/useToast';
 import { eraseDocuments } from '../storage/atRest';
 import { usePreference } from '../settings/preferences';
 import { formatBytes, formatPercent, getStorageReport, wipeAllData } from '../storage/quota';
@@ -85,7 +86,7 @@ const sectionsFor = (key) => TEMPLATES[key] ?? [];
 
 export default function Settings() {
   const [activeTab, setActiveTab] = useState('account');
-  const [toast, setToast] = useState('');
+  const [toast, notify] = useToast(3200);
 
   const { darkMode, toggleDarkMode } = useTheme();
   const { user, tier, hasPassword, updateProfile, signOutEverywhere, deleteAccount } = useAuth();
@@ -156,11 +157,6 @@ export default function Settings() {
     getStorageReport().then((report) => { if (alive) setStorage(report); }).catch(() => {});
     return () => { alive = false; };
   }, []);
-
-  const notify = (message) => {
-    setToast(message);
-    window.setTimeout(() => setToast(''), 3200);
-  };
 
   const saveName = async (event) => {
     event.preventDefault();
