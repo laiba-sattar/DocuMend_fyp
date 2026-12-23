@@ -124,7 +124,9 @@ Do the steps in this order: each one needs an address from the one before.
    az webapp config appsettings set -g documend -n documend-api --settings CORS_ORIGIN=https://documend-fyp.vercel.app FIREBASE_PROJECT_ID=<as in api/.env> SCM_DO_BUILD_DURING_DEPLOYMENT=true
    ```
 
-   - **Health check:** the app → **Monitoring → Health check** → `/health`.
+   - **No health check.** Leave **Monitoring → Health check** off: `/health` asks
+     the database, and Azure would call it every minute, so Neon could never
+     sleep and its free 100 compute hours would run out before the month does.
    - **Secrets:** the app → **Settings → Environment variables**:
      `DATABASE_URL` (the string from step 1) and `JWT_SECRET` (long random
      text, made as in `api/.env.example`). Type them there, never into a
