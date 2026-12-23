@@ -651,7 +651,7 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelector('.ProseMirror a')?.getAttribute('href') === 'https://example.com');
   });
 
-  member('a mention leaves room for the next word; a page break starts a page, and at the start of a quote goes before it', async (page) => {
+  member('a mention leaves room for the next word, also on a slow computer; a page break starts a page, and at the start of a quote goes before it', async (page) => {
     await page.edit(await page.seed('A', '<p>Ask</p><blockquote><p>Quoted words.</p></blockquote>'));
     await page.run(() => { document.querySelector('.ProseMirror').focus(); getSelection().collapse(document.querySelector('.ProseMirror p').firstChild, 3); return new Promise((done) => { setTimeout(done, 60); }); });
     await page.click('.editor-mode-tab', { nth: 2 });
