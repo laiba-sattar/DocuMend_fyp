@@ -33,6 +33,7 @@ function readModels() {
         isDefault: /@default\((.+?)\)(?:\s|$)/.exec(rest)?.[1],
         touched: rest.includes('@updatedAt'),
         link: /fields: \[(\w+)\], references: \[(\w+)\]/.exec(rest),
+        staysAlone: rest.includes('onDelete: SetNull'),
       };
       if (/@id|@unique/.test(rest)) uniques.push([key]);
     }
@@ -80,6 +81,7 @@ export function createFakeDatabase() {
         return rows.some((item) => matches(models[field.type], item, wanted.some ?? wanted));
       }
       if (wanted && typeof wanted === 'object' && 'not' in wanted) return value(row[key]) !== value(wanted.not);
+      if (wanted && typeof wanted === 'object' && 'gt' in wanted) return value(row[key]) > value(wanted.gt);
       return value(row[key]) === value(wanted);
     });
   }
@@ -166,7 +168,8 @@ export function createFakeDatabase() {
     for (const other of Object.values(models)) {
       for (const field of Object.values(other.fields)) {
         if (field.type !== model.name || !field.link) continue;
-        other.rows.filter((item) => item[field.link[1]] === row[field.link[2]]).forEach((item) => remove(other, item));
+        other.rows.filter((item) => item[field.link[1]] === row[field.link[2]])
+          .forEach((item) => { if (field.staysAlone) item[field.link[1]] = null; else remove(other, item); });
       }
     }
   }

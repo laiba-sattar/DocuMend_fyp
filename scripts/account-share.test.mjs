@@ -4,12 +4,16 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import {
   createAccountKey, createDocumentKey, lockFor, openAccountKey, openOwnerKey, openPart, safetyCode, sealOwnerKey,
   sealPart, unlockDocumentKey,
 } from '../src/share/accountKeys.js';
 import { findPlace } from '../src/share/commentPlaces.js';
 import { CONTEXT, MAX_COMMENT, MAX_QUOTE, openThreads, resealComments, sealComment } from '../src/share/comments.js';
+import {
+  createLinkRecord, lockForLink, MAX_NAME, openLinkName, openLinkSecret, openSecret, secretFromText, secretToText, unlockWithLink,
+} from '../src/share/linkKeys.js';
 import { createVault, unlockWithPassphrase } from '../src/storage/vault.js';
 import { allowedStyle, allowedUrl } from '../src/storage/html.js';
 
@@ -158,6 +162,65 @@ test('the longest comment fits what the server takes', async () => {
   const wide = (count) => 'ں'.repeat(count);
   const { body } = await sealComment(key, { text: wide(MAX_COMMENT), place: { quote: wide(MAX_QUOTE), before: wide(CONTEXT), after: wide(CONTEXT) } });
   assert.ok(Buffer.from(body.ciphertext, 'base64').length <= 8 * 1024 + 16);
+});
+
+test('what stands in a link opens the document and the name, and nothing the server has can take its place', async () => {
+  const vault = await vaultKey();
+  const documentKey = await createDocumentKey();
+  const record = await createLinkRecord(vault, 'doc-a', documentKey, '  Dr. Ahmed — ڈاکٹر ');
+  const inAddress = secretToText(await openLinkSecret(vault, 'doc-a', record.secret));
+  assert.match(inAddress, /^[0-9a-f]{32}$/, 'nothing in it that a chat program would cut off');
+
+  const { key, token } = await openSecret(secretFromText(inAddress));
+  assert.equal(await openLinkName(key, record.name), 'Dr. Ahmed — ڈاکٹر');
+  const text = await sealPart(documentKey, 'text', TEXT);
+  assert.equal(await openPart(await unlockWithLink(key, record.wrappedKey), 'text', text), TEXT);
+
+  assert.equal(record.tokenHash, createHash('sha256').update(token).digest('base64'), 'as the server compares it');
+  const size = (value) => Buffer.from(value, 'base64').length;
+  assert.deepEqual([size(token), size(record.tokenHash), size(record.wrappedKey), size(record.secret)], [32, 32, 60, 44], 'the sizes the API expects');
+
+  // The server knows the token during a request. It is not the key, and does not lead to it.
+  const known = Buffer.from(token, 'base64');
+  await assert.rejects(unlockWithLink(await crypto.subtle.importKey('raw', known, 'AES-GCM', false, ['decrypt']), record.wrappedKey));
+  for (const guess of [known.subarray(0, 16), Buffer.from(record.tokenHash, 'base64').subarray(0, 16)]) {
+    await assert.rejects(unlockWithLink((await openSecret(guess)).key, record.wrappedKey));
+  }
+  assert.ok(!JSON.stringify(record).includes(inAddress) && !JSON.stringify(record).includes('Ahmed'));
+});
+
+test('a link belongs to one document and one owner, and goes on with a new key', async () => {
+  const [vault, other] = await Promise.all([vaultKey(), vaultKey()]);
+  const [oldKey, newKey] = await Promise.all([createDocumentKey(), createDocumentKey()]);
+  const [first, second] = await Promise.all(['One', 'x'.repeat(200)].map((name) => createLinkRecord(vault, 'doc-a', oldKey, name)));
+  await assert.rejects(openLinkSecret(vault, 'doc-b', first.secret));
+  await assert.rejects(openLinkSecret(other, 'doc-a', first.secret));
+
+  const { key } = await openSecret(await openLinkSecret(vault, 'doc-a', first.secret));
+  const { key: another } = await openSecret(await openLinkSecret(vault, 'doc-a', second.secret));
+  await assert.rejects(unlockWithLink(another, first.wrappedKey), 'one link does not open what is locked for another');
+  assert.equal((await openLinkName(another, second.name)).length, MAX_NAME);
+
+  const text = await sealPart(newKey, 'text', TEXT);
+  assert.equal(await openPart(await unlockWithLink(key, await lockForLink(key, newKey)), 'text', text), TEXT);
+  await assert.rejects(openPart(await unlockWithLink(key, first.wrappedKey), 'text', text), 'the old one does not open what came later');
+});
+
+test('an address without a whole secret is no link', () => {
+  for (const text of ['', 'abc', 'g'.repeat(32), 'a'.repeat(31), 'a'.repeat(33), `${'a'.repeat(32)} `, 'room=ABC123']) assert.equal(secretFromText(text), null, text);
+  assert.equal(secretToText(secretFromText('00FF'.repeat(8))), '00ff'.repeat(8));
+});
+
+test('the name a comment from a link carries is sealed with it, stays with a new key, and has a limit', async () => {
+  const [oldKey, newKey] = await Promise.all([createDocumentKey(), createDocumentKey()]);
+  const author = { name: 'Someone with a link', viaLink: true };
+  const { id, body } = await sealComment(oldKey, { text: 'Which year?', by: 'Dr. Ahmed' });
+  assert.ok(!JSON.stringify(body).includes('Ahmed'));
+  const [again] = await resealComments(oldKey, newKey, [{ id, body }]);
+  const [thread] = await openThreads(newKey, [{ id, body: again.body, author, createdAt: '2026-12-24T10:00:00.000Z' }]);
+  assert.equal(thread.by, 'Dr. Ahmed');
+  const long = await sealComment(newKey, { text: 'x', by: 'y'.repeat(5000) });
+  assert.ok((await openThreads(newKey, [{ ...long, author, createdAt: '2026-12-24T10:00:00.000Z' }]))[0].by.length <= 60);
 });
 
 test('a safety code is the same every time and different for every key', async () => {

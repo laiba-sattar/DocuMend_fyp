@@ -270,6 +270,12 @@ text and wait a second. Empty the page before the next one. In the examples
 | SHA-19 | A exports the document with comments to Word and PDF | No comment and no blue in the file | no | |
 | SHA-20 | A stops sharing with everyone | The comments are kept until A presses Delete comments on the Share page | yes | |
 | SHA-21 | Write a comment in Urdu, and one on a phone | It reads from the right; the phone shows the box to write in | part | |
+| SHA-22 | Share page → Share with a link: type a name, press Create link and Copy link, and open it in a private window | The document opens without signing in, with its title, that name and the last day; the text cannot be changed | yes | |
+| SHA-23 | Comment through the link; A replies in the editor | A sees the name with "Link" beside it; the reply appears on the other page | yes | |
+| SHA-24 | A makes a second link and deletes the first while both are open | The first page closes within about 20 seconds; the second goes on, with the comments | yes | |
+| SHA-25 | Send a link through WhatsApp and by email, and open it from there | The whole link opens the document | no | |
+| SHA-26 | Open a link on a phone, select words and comment | It fits the screen; the box to write in is shown | part | |
+| SHA-27 | Open a link after its last day | "This link does not work any more."; A's list says "Expired on" | yes | |
 
 ## 14. Settings
 
@@ -353,7 +359,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 257 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 271 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -428,6 +434,12 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | API-48 | someone who was removed loses the comments too, and a new key comes with every comment | Pass |
 | API-49 | comments are never deleted by accident, and never outlive the document | Pass |
 | API-50 | a document can have 300 comments | Pass |
+| API-51 | a link opens the document without an account, and tells no address | Pass |
+| API-52 | a wrong link, no link, an account and an old link are all told the same, and see nothing | Pass |
+| API-53 | someone with a link can comment, answer, resolve, and delete only their own | Pass |
+| API-54 | a deleted link opens nothing, its comments stay, and the document waits for a new key | Pass |
+| API-55 | a link takes nothing readable, lasts 90 days at most, and a document can have 10 | Pass |
+| API-56 | a page from before there were links cannot end a document that has one; deleting the document does | Pass |
 
 ## The app in a real browser
 
@@ -540,6 +552,10 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | SHR-32 | a comment follows its words while the owner writes, and stays in the list when they are gone | Pass |
 | SHR-33 | after somebody is removed the comments open with the new key, and the last person leaving does not delete them | Pass |
 | SHR-34 | the comments tab of a document that is not shared leads to the Share page | Pass |
+| SHR-35 | a link opens the document without an account; the reader comments by name, and the server reads none of it | Pass |
+| SHR-36 | a deleted link closes at once; another one goes on with the new key, the comments and the changes | Pass |
+| SHR-37 | a link that is over, cut off or without a connection says so | Pass |
+| SHR-38 | a document with only a link: the Privacy tab counts it, and deleting it leaves nothing on the server | Pass |
 | | **sending a document directly** | |
 | SHR-17 | with a room code, from one browser to the other, and the server sees none of it | Pass |
 | SHR-18 | in a locked file, which only the person it is for can open | Pass |
@@ -660,6 +676,10 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | KEY-12 | comments follow the document to its new key; a damaged one does not stop that | Pass |
 | KEY-13 | the longest comment fits what the server takes | Pass |
 | KEY-14 | a comment finds its words again after the text changed, and nothing when they are gone | Pass |
+| KEY-15 | what stands in a link opens the document and the name, and nothing the server has can take its place | Pass |
+| KEY-16 | a link belongs to one document and one owner, and goes on with a new key | Pass |
+| KEY-17 | an address without a whole secret is no link | Pass |
+| KEY-18 | the name a comment from a link carries is sealed with it, stays with a new key, and has a limit | Pass |
 
 ## Encrypted files
 

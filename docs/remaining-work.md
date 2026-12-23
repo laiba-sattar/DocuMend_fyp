@@ -129,9 +129,9 @@ restored from history opens correctly.
 **Goal:** send a document to another DocuMend account, comment on it, and give a
 supervisor a link that opens in a browser. All of it end-to-end encrypted.
 
-**Parts 4a and 4b are built** (20 and 24 Dec 2026): see `src/share/`,
-`api/src/routes/shares.js` and version 7 in `docs/data-model.md`. 4c is left. It
-can use the same document key, and the comments of 4b.
+**Built** (4a on 20 Dec, 4b and 4c on 24 Dec 2026): see `src/share/`,
+`api/src/routes/shares.js` and `shareLinks.js`, and version 7 in
+`docs/data-model.md`.
 
 **What exists:** per-device RSA-OAEP keys (`shareKeys` store,
 `src/storage/shareCrypto.js`), encrypted file sharing and room-code P2P on the
@@ -143,8 +143,8 @@ Share page, encrypted blobs on the server.
   View or edit permission. Revoking access.
 - 4b. (Built.) Comments on a range of text, encrypted the same way, shown in the
   review panel and beside the shared document, with replies and resolve.
-- 4c. Supervisor link: read-and-comment link where the key sits after `#` in
-  the URL, so the server never receives it. Expiry date.
+- 4c. (Built.) Supervisor link: read-and-comment link where the key sits after
+  `#` in the URL, so the server never receives it. Expiry date.
 - New Prisma models through a new migration only.
 
 **Done when:** two accounts on two browsers can share, comment and revoke; the

@@ -28,7 +28,6 @@ const CODE_GROUPS = 6;
 const enc = new TextEncoder();
 /** Ties the private key to its public half, so the server cannot swap the half it can read. */
 const privateLabel = (publicKey) => enc.encode(`documend-share:private-key:${publicKey}`);
-const ownerLabel = (docId) => enc.encode(`documend-share:owner-key:${docId}`);
 /** Ties a sealed value to its place, so a title cannot be passed off as the text. */
 const partLabel = (part) => enc.encode(`documend-share:${part}`);
 
@@ -43,6 +42,19 @@ async function seal(key, bytes, label) {
 
 const open = (key, { iv, ciphertext }, label) =>
   crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesOf(iv), additionalData: label }, key, fromBase64(ciphertext));
+
+/** Seals a few bytes into one string: the iv, then what it sealed. `name` ties them to their place. */
+export async function sealBytes(key, bytes, name) {
+  const { iv, ciphertext } = await seal(key, bytes, partLabel(name));
+  return toBase64(new Uint8Array([...bytesOf(iv), ...bytesOf(ciphertext)]));
+}
+
+export function openBytes(key, sealed, name) {
+  const bytes = bytesOf(sealed);
+  return crypto.subtle.decrypt(
+    { name: 'AES-GCM', iv: bytes.slice(0, IV_BYTES), additionalData: partLabel(name) }, key, bytes.slice(IV_BYTES),
+  );
+}
 
 /* ---- The account's key pair ---- */
 
@@ -84,19 +96,15 @@ export async function unlockDocumentKey(privateKey, wrappedKey) {
   return crypto.subtle.importKey('raw', raw, AES, true, ['encrypt', 'decrypt']);
 }
 
-/** The owner's own copy of a document's key, as one string: the iv, then the sealed key. */
-export async function sealOwnerKey(vaultKey, docId, documentKey) {
-  const { iv, ciphertext } = await seal(vaultKey, await crypto.subtle.exportKey('raw', documentKey), ownerLabel(docId));
-  return toBase64(new Uint8Array([...bytesOf(iv), ...bytesOf(ciphertext)]));
-}
+/** A document's key sealed with another key. `name` is where that copy belongs. */
+export const sealKey = async (key, documentKey, name) => sealBytes(key, await crypto.subtle.exportKey('raw', documentKey), name);
 
-export async function openOwnerKey(vaultKey, docId, ownerKey) {
-  const bytes = bytesOf(ownerKey);
-  const raw = await crypto.subtle.decrypt(
-    { name: 'AES-GCM', iv: bytes.slice(0, IV_BYTES), additionalData: ownerLabel(docId) }, vaultKey, bytes.slice(IV_BYTES),
-  );
-  return crypto.subtle.importKey('raw', raw, AES, true, ['encrypt', 'decrypt']);
-}
+export const openKey = async (key, sealed, name) =>
+  crypto.subtle.importKey('raw', await openBytes(key, sealed, name), AES, true, ['encrypt', 'decrypt']);
+
+/** The owner's own copy of a document's key. */
+export const sealOwnerKey = (vaultKey, docId, documentKey) => sealKey(vaultKey, documentKey, `owner-key:${docId}`);
+export const openOwnerKey = (vaultKey, docId, ownerKey) => openKey(vaultKey, ownerKey, `owner-key:${docId}`);
 
 /* ---- What it seals ---- */
 

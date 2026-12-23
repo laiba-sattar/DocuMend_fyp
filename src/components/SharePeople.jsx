@@ -1,18 +1,21 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Lock, MessageSquareText, ShieldAlert, Trash2, Unlock, UserPlus, Users } from 'lucide-react';
-import { navigate } from '../router';
-import { peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
+import { Lock, MessageSquareText, ShieldAlert, Trash2, UserPlus, Users } from 'lucide-react';
+import { peekVaultKey, subscribeVaultKey } from '../storage/vaultSession';
 import { vaultStatus } from '../sync/vaultSetup';
 import {
-  checkShare, deleteComments, findPerson, getShare, isBehind, removePerson, setPermission, shareMessage, shareWith,
+  checkShare, deleteComments, findPerson, getShare, isBehind, removePerson, setPermission, shareWith,
 } from '../share/sharedDocs';
+import ShareLinks from './ShareLinks';
+import { SharingNeeds, ShareState } from './ShareState';
+import { useAction } from './useAction';
 import './share-people.css';
 
 /**
  * Share page: gives other DocuMend accounts access to one document, and takes
  * it away again (S9). Two steps on purpose: the safety code is shown before
- * anything is shared, not after.
+ * anything is shared, not after. Below it is the card for people without an
+ * account (ShareLinks).
  */
 export default function SharePeople({ docId, title, onNotify }) {
   const vaultKey = useSyncExternalStore(subscribeVaultKey, peekVaultKey);
@@ -21,8 +24,7 @@ export default function SharePeople({ docId, title, onNotify }) {
   const [email, setEmail] = useState('');
   const [permission, setNewPermission] = useState('VIEW');
   const [person, setPerson] = useState(null); // found, and waiting for "Share"
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
+  const { busy, message, setMessage, run } = useAction();
 
   useEffect(() => {
     let alive = true;
@@ -32,18 +34,6 @@ export default function SharePeople({ docId, title, onNotify }) {
     if (vaultKey) checkShare(docId);
     return () => { alive = false; };
   }, [vaultKey, docId]);
-
-  const run = async (action, fallback) => {
-    setBusy(true);
-    setMessage('');
-    try {
-      await action();
-    } catch (error) {
-      setMessage(shareMessage(error, fallback));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const find = (event) => {
     event.preventDefault();
@@ -86,6 +76,7 @@ export default function SharePeople({ docId, title, onNotify }) {
   };
 
   return (
+    <>
     <section className="share-glass-card share-card-section" aria-label="Share with a DocuMend account">
       <div className="share-section-head">
         <div className="share-icon-bubble share-bubble-gold">
@@ -101,20 +92,7 @@ export default function SharePeople({ docId, title, onNotify }) {
       </div>
 
       <div className="share-card-body-panel">
-        {status === 'none' && (
-          <p className="people-note">
-            Sharing needs a sync password, because it protects the keys.
-            <button type="button" className="people-link" onClick={() => navigate('/settings')}>Set one up in Settings</button>
-          </p>
-        )}
-        {status === 'unavailable' && <p className="people-note">Could not reach the server. Sharing needs a connection.</p>}
-        {status === 'locked' && (
-          <p className="people-note">
-            Your documents are locked.
-            <button type="button" className="people-link" onClick={() => requestUnlock()}><Unlock size={13} /> Unlock</button>
-          </p>
-        )}
-
+        <SharingNeeds status={status} />
         {status === 'unlocked' && !person && (
           <form className="people-form" onSubmit={find}>
             <div className="people-field people-field-wide">
@@ -155,7 +133,7 @@ export default function SharePeople({ docId, title, onNotify }) {
 
         {message && <p className="people-message" role="alert">{message}</p>}
 
-        {row?.people.length === 0 && row.comments > 0 && (
+        {row?.people.length === 0 && !row.links.length && row.comments > 0 && (
           <div className="people-kept">
             <p className="people-note">
               <MessageSquareText size={14} /> No one has access now. {row.comments === 1 ? '1 comment is' : `${row.comments} comments are`} kept,
@@ -186,15 +164,12 @@ export default function SharePeople({ docId, title, onNotify }) {
                 </li>
               ))}
             </ul>
-            <p className="people-note" role="status">
-              {row.problem ? `Your latest text was not sent: ${row.problem}`
-                : isBehind(row) ? `${row.remoteBy ?? 'You, on another device,'} changed this document. Open it in the editor to load that version.`
-                  : row.pending ? 'Your latest changes are waiting to be sent.'
-                    : 'They see your latest version.'}
-            </p>
+            <ShareState row={row} />
           </>
         )}
       </div>
     </section>
+    <ShareLinks docId={docId} title={title} row={row} status={status} vaultKey={vaultKey} onNotify={onNotify} />
+    </>
   );
 }

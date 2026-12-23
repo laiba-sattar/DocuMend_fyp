@@ -111,7 +111,7 @@ import { vaultStatus } from '../sync/vaultSetup';
 import { keepOpenWhile, onVaultLocked, peekVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
-import { checkShare, getShare, isBehind, loadChange, ownerKeyFor, shareMessage } from '../share/sharedDocs';
+import { checkShare, getShare, isBehind, loadChange, ownerKeyFor, shareMessage, workingLinks } from '../share/sharedDocs';
 import { useComments } from '../share/useComments';
 import CommentsPanel from '../components/CommentsPanel';
 import { holdOpen } from '../storage/openLock';
@@ -2114,6 +2114,7 @@ function Editor() {
                     encrypted={Boolean(currentRecord?.sealed)}
                     vaultOpen={Boolean(vaultKey)}
                     sharedWith={sharedRow?.people.length ?? 0}
+                    links={workingLinks(sharedRow).length}
                     referenceLookup={Boolean(engine.referenceLookup)}
                   />
                 )}

@@ -225,6 +225,14 @@ function keepSession(data) {
    What the app uses
    ------------------------------------------------------------------------- */
 
+/** The comments on one document, whichever way it is read. */
+const commentCalls = (ask, path) => ({
+  list: () => ask(path),
+  add: (comment) => ask(path, { method: 'POST', body: comment }),
+  resolve: (id, resolved) => ask(`${path}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { resolved } }),
+  remove: (id) => ask(`${path}/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+});
+
 export const api = {
   baseUrl: BASE_URL,
 
@@ -342,13 +350,16 @@ export const api = {
     authorized(`/shares/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, { method: 'PATCH', body: { permission } }),
   removeSharePerson: (id, personId) =>
     authorized(`/shares/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, { method: 'DELETE' }),
+  addShareLink: (id, link) => authorized(`/shares/${encodeURIComponent(id)}/links`, { method: 'POST', body: link }),
+  removeShareLink: (id, linkId) =>
+    authorized(`/shares/${encodeURIComponent(id)}/links/${encodeURIComponent(linkId)}`, { method: 'DELETE' }),
+  commentsOn: (id) => commentCalls(authorized, `/shares/${encodeURIComponent(id)}/comments`),
 
-  listComments: (id) => authorized(`/shares/${encodeURIComponent(id)}/comments`),
-  addComment: (id, comment) => authorized(`/shares/${encodeURIComponent(id)}/comments`, { method: 'POST', body: comment }),
-  resolveComment: (id, commentId, resolved) =>
-    authorized(`/shares/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'PATCH', body: { resolved } }),
-  deleteComment: (id, commentId) =>
-    authorized(`/shares/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
+  /** What a link opens, for a reader without an account. `token` is made from the link (src/share/linkKeys.js). */
+  withLink: (token) => {
+    const ask = (path, options) => send(path, { ...options, headers: { authorization: `Link ${token}` } });
+    return { read: () => ask('/link'), status: () => ask('/link/status'), comments: commentCalls(ask, '/link/comments') };
+  },
 };
 
 export default api;

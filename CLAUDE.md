@@ -198,7 +198,12 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 - A comment is never a mark in the text: `src/share/comments.js` seals its words
   and the words it is about, `commentPlaces.js` finds them again, and
   `useComments.js` draws them. Whoever replaces a document's key must send every
-  comment sealed again in the same request (`replaceKey()`).
+  comment sealed again, and the key locked for every link, in the same request
+  (`replaceKey()`).
+- A link (`src/share/linkKeys.js`) opens a document without an account at
+  `/read`. Its secret stands after the `#` and must never be sent, logged, put
+  in a query string or stored unsealed. The server gets a token made from it
+  and keeps only the token's hash. That page stores nothing in the browser.
 - `npm run test:accounts` covers the keys, the comments and the clean-up rules.
 
 ## Git

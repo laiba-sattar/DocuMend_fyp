@@ -136,17 +136,23 @@
 .shared-comments h2 { margin: 0; color: var(--dash-ink); font-size: 14px; }
 .shared-comments .comment-new { display: none; } /* the toolbar has one, always in reach */
 
+/* ---- The same, opened with a link (LinkedDocument.jsx) ---- */
+.linked-top { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--dash-line); background: var(--dash-card); }
+.linked-home { padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--dash-ink); text-align: left; cursor: pointer; }
+.linked-home:focus-visible { outline: 2px solid var(--dash-sage); outline-offset: 3px; }
+
 @media (max-width: 1100px) {
   .shared-body { grid-template-columns: minmax(0, 1fr); }
   .shared-comments { position: static; max-height: none; padding: 18px 24px 32px; border-top: 1px solid var(--dash-line); }
 }
 
 @media (max-width: 767px) {
-  .shared-tools { top: 62px; } /* under the top bar of a phone */
+  .shared-main:not(.linked-main) .shared-tools { top: 62px; } /* under the top bar of a phone */
   .shared-comments { scroll-margin-top: 116px; }
 }
 @media (max-width: 640px) {
   .shared-head,
+  .linked-top,
   .shared-tools { padding-left: 16px; padding-right: 16px; }
   .shared-notice { margin-left: 16px; margin-right: 16px; }
 }

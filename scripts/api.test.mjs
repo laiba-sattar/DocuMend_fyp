@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { makeSigner } from './test-kit/certificate.mjs';
 import { FIREBASE_PROJECT, startApi } from './test-kit/server.mjs';
 
@@ -667,6 +667,144 @@ test('a document can have 300 comments', async () => {
   }
   const more = await comment(reader, id);
   assert.deepEqual([more.status, more.data.error], [403, 'too_many']);
+});
+
+/* ---- Links to a shared document ---- */
+
+/** A link as the owner's browser makes one, and the token somebody with the link sends. */
+const newLink = (more) => {
+  const token = base64(32);
+  return { token, body: { tokenHash: createHash('sha256').update(token).digest('base64'), wrappedKey: base64(60), secret: base64(44), name: sealed(20), days: 30, ...more } };
+};
+/** Shares a document with a link only. */
+const shareByLink = async (owner, docId = 'linked-doc', more = {}) => {
+  const { token, body } = newLink(more);
+  const answer = await call('POST', '/shares', { token: owner.token, body: { docId, ownerKey: base64(60), title: sealed(), text: sealed(), link: body } });
+  return { ...answer, link: token, id: answer.data.share?.id };
+};
+const addLink = async (owner, id, more = {}, keyVersion = 1) => {
+  const { token, body } = newLink(more);
+  return { ...await call('POST', `/shares/${id}/links`, { token: owner.token, body: { ...body, keyVersion } }), link: token };
+};
+const withLink = (link, method, path = '', body) => call(method, `/link${path}`, { body, headers: { authorization: `Link ${link}` } });
+const mineOf = async (owner, id) => (await call('GET', '/shares/mine', { token: owner.token })).data.shares.find((share) => share.id === id);
+
+test('a link opens the document without an account, and tells no address', async () => {
+  const me = await person('Owner Name');
+  const { status, link, id } = await shareByLink(me);
+  assert.equal(status, 200);
+  const { data, headers } = await withLink(link, 'GET');
+  assert.deepEqual(Object.keys(data.share).sort(), ['commentRevision', 'expiresAt', 'keyVersion', 'name', 'owner', 'revision', 'text', 'title', 'updatedAt', 'wrappedKey']);
+  assert.deepEqual(data.share.owner, { name: 'Owner Name' });
+  assert.ok(!JSON.stringify(data).includes('@'));
+  assert.equal(headers.get('cache-control'), 'no-store');
+  assert.deepEqual((await withLink(link, 'GET', '/status')).data, { revision: 1, commentRevision: 0, keyVersion: 1 });
+
+  assert.equal((await save(me, id, 1)).status, 200);
+  assert.equal((await withLink(link, 'GET', '/status')).data.revision, 2, 'it follows the changes');
+  const days = (new Date(data.share.expiresAt) - Date.now()) / 86_400_000;
+  assert.ok(days > 29.9 && days <= 30);
+  assert.ok(!database.everything().includes(link), 'what a visitor sends is not kept');
+});
+
+test('a wrong link, no link, an account and an old link are all told the same, and see nothing', async () => {
+  const me = await person();
+  const { link, id } = await shareByLink(me);
+  const answers = [await withLink(base64(32), 'GET'), await call('GET', '/link'), await call('GET', '/link', { token: me.token }), await withLink('short', 'GET')];
+  const setExpiry = (expiresAt) => database.shareLink.updateMany({ where: { shareId: id }, data: { expiresAt } });
+  await setExpiry(new Date(Date.now() - 1000));
+  for (const [method, path, body] of [['GET', ''], ['GET', '/status'], ['GET', '/comments'], ['POST', '/comments', newComment()], ['PATCH', '/comments/some-comment-here', { resolved: true }], ['DELETE', '/comments/some-comment-here']]) {
+    answers.push(await withLink(link, method, path, body));
+  }
+  for (const answer of answers) assert.deepEqual([answer.status, answer.data.error, answer.data.message], [404, 'link_ended', answers[0].data.message]);
+  assert.equal(database.rowsOf('SharedDocument').find((entry) => entry.id === id).commentRevision, 0);
+  await setExpiry(new Date(Date.now() + 60_000));
+  assert.equal((await withLink(link, 'GET')).status, 200);
+  assert.equal((await call('GET', `/shares/${id}`, { headers: { authorization: `Link ${link}` } })).status, 401, 'a link is not a sign-in');
+});
+
+test('someone with a link can comment, answer, resolve, and delete only their own', async () => {
+  const [me, reader] = [await person(), await receiver()];
+  const { id } = (await shareWith(me, reader, 'EDIT', 'linked-comments')).data.share;
+  const [first, second] = [await addLink(me, id), await addLink(me, id)];
+  const theirs = newComment();
+  assert.equal((await withLink(first.link, 'POST', '/comments', theirs)).status, 200);
+  const mine = await comment(me, id);
+  assert.equal((await withLink(first.link, 'POST', '/comments', newComment({ parentId: mine.id }))).status, 200);
+  assert.equal((await withLink(first.link, 'POST', '/comments', newComment({ text: 'readable words' }))).data.error, 'content_not_allowed');
+
+  const seen = async (link) => (await withLink(link, 'GET', '/comments')).data.comments.map(({ author }) => [author.isYou, author.isOwner, author.viaLink]);
+  assert.deepEqual(await seen(first.link), [[true, false, true], [false, true, false], [true, false, true]]);
+  assert.deepEqual((await seen(second.link)).map(([isYou]) => isYou), [false, false, false], 'another link is another person');
+  assert.ok(!JSON.stringify((await withLink(first.link, 'GET', '/comments')).data).includes('@'));
+  assert.deepEqual((await commentsOf(reader, id)).data.comments.map(({ author }) => author.isYou), [false, false, false]);
+
+  assert.equal((await withLink(first.link, 'PATCH', `/comments/${mine.id}`, { resolved: true })).status, 200);
+  for (const link of [first.link, second.link]) assert.equal((await withLink(link, 'DELETE', `/comments/${mine.id}`)).data.error, 'no_comment');
+  assert.equal((await withLink(second.link, 'DELETE', `/comments/${theirs.id}`)).data.error, 'no_comment');
+  assert.equal((await uncomment(reader, id, theirs.id)).status, 404);
+  assert.equal((await withLink(first.link, 'DELETE', `/comments/${theirs.id}`)).status, 200);
+  assert.equal((await commentsOf(me, id)).data.comments.length, 2);
+});
+
+test('a deleted link opens nothing, its comments stay, and the document waits for a new key', async () => {
+  const [me, reader] = [await person(), await receiver()];
+  const { id } = (await shareWith(me, reader, 'EDIT', 'link-ends')).data.share;
+  const [ends, stays] = [await addLink(me, id), await addLink(me, id)];
+  await withLink(ends.link, 'POST', '/comments', newComment());
+  const lid = ends.data.link.id;
+  await call('DELETE', `/shares/${id}/links/${lid}`, { token: reader.token });
+  assert.equal((await withLink(ends.link, 'GET')).status, 200, 'only the owner ends it');
+  await call('DELETE', `/shares/${id}/links/${lid}`, { token: me.token });
+  assert.equal((await withLink(ends.link, 'GET')).status, 404);
+  assert.equal((await save(reader, id, 1)).data.error, 'rekey_needed');
+  assert.equal((await withLink(stays.link, 'POST', '/comments', newComment())).data.error, 'rekey_needed');
+  assert.equal((await addLink(me, id)).data.error, 'key_changed');
+  const { comments } = (await commentsOf(me, id)).data;
+  assert.deepEqual(comments.map(({ author }) => author.viaLink), [true]);
+
+  const wrappedKey = base64(60);
+  const people = [{ id: (await mineOf(me, id)).people[0].id, wrappedKey: lock() }];
+  const rekey = (links) => call('POST', `/shares/${id}/rekey`, {
+    token: me.token,
+    body: { expectedRevision: 1, keyVersion: 1, ownerKey: base64(60), title: sealed(), text: sealed(), links, comments: [{ id: comments[0].id, body: sealed() }], people },
+  });
+  assert.equal((await rekey(undefined)).data.error, 'reload_needed', 'a page from before there were links');
+  assert.equal((await rekey([])).status, 409, 'no link may be forgotten');
+  assert.equal((await rekey([{ id: stays.data.link.id, wrappedKey }])).status, 200);
+  const { share } = (await withLink(stays.link, 'GET')).data;
+  assert.deepEqual([share.keyVersion, share.wrappedKey], [2, wrappedKey]);
+  assert.equal((await withLink(stays.link, 'POST', '/comments', newComment({ keyVersion: 2 }))).status, 200);
+});
+
+test('a link takes nothing readable, lasts 90 days at most, and a document can have 10', async () => {
+  const me = await person();
+  const { id } = await shareByLink(me);
+  assert.equal((await addLink(me, id, { label: 'readable words' })).data.error, 'content_not_allowed');
+  assert.equal((await addLink(me, id, { name: 'readable words' })).status, 400);
+  assert.equal((await addLink(me, id, { days: 91 })).status, 400);
+  assert.equal((await addLink(me, id, { days: 0 })).status, 400);
+  assert.equal((await addLink(await person(), id)).status, 404);
+  assert.equal((await addLink(me, id, {}, 2)).data.error, 'key_changed');
+  for (let i = 0; i < 9; i += 1) assert.equal((await addLink(me, id)).status, 200);
+  assert.deepEqual((await addLink(me, id)).data.error, 'too_many');
+  assert.equal((await mineOf(me, id)).links.length, 10);
+
+  const { body } = newLink();
+  const both = { docId: 'both', ownerKey: base64(60), title: sealed(), text: sealed(), link: body, person: { email: me.email, permission: 'VIEW', wrappedKey: lock() } };
+  assert.equal((await call('POST', '/shares', { token: me.token, body: both })).status, 400);
+  assert.equal((await call('POST', '/shares', { token: me.token, body: { ...both, link: undefined, person: undefined } })).status, 400);
+});
+
+test('a page from before there were links cannot end a document that has one; deleting the document does', async () => {
+  const me = await person();
+  await call('PUT', '/documents/linked-end', { token: me.token, body: meta() });
+  const { link, id } = await shareByLink(me, 'linked-end');
+  assert.equal((await call('DELETE', `/shares/${id}`, { token: me.token })).data.error, 'has_links');
+  assert.equal((await withLink(link, 'GET')).status, 200);
+  await call('DELETE', '/documents/linked-end', { token: me.token });
+  assert.equal((await withLink(link, 'GET')).status, 404);
+  assert.ok(!database.rowsOf('ShareLink').some((row) => row.shareId === id));
 });
 
 test('a document can be shared with 20 people, and an account can share 50 documents', async () => {

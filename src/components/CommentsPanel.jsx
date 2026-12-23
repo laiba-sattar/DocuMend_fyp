@@ -53,8 +53,9 @@ function Words({ comment }) {
   return (
     <>
       <p className="comment-by">
-        <strong title={author.email}>{author.isYou ? 'You' : author.name}</strong>
+        <strong title={author.email}>{author.isYou ? 'You' : comment.by && author.viaLink ? comment.by : author.name}</strong>
         {author.isOwner && <span className="comment-owner">Owner</span>}
+        {author.viaLink && !author.isYou && <span className="comment-owner">Link</span>}
         <time dateTime={comment.createdAt}>{when(comment.createdAt)}</time>
       </p>
       <p className="comment-text" dir="auto">{comment.text ?? <em>This comment could not be opened.</em>}</p>

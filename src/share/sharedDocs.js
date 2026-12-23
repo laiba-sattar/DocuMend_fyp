@@ -22,6 +22,7 @@
  *   receivedHash   the same, when that text came from somebody else
  *   remoteRevision, remoteBy   the newest one on the server, and who made it
  *   pending        when the text here last changed, until that is sent; or 0
+ *   links          the links that open it without an account, their secrets sealed
  *   comments, commentRevision   how many there are, and the number that goes up
  *                  with each change to them
  */
@@ -40,6 +41,7 @@ import {
   sealPart, unlockDocumentKey,
 } from './accountKeys.js';
 import { resealComments } from './comments.js';
+import { createLinkRecord, lockForLink, openLinkName, openLinkSecret, openSecret, secretToText } from './linkKeys.js';
 
 const SEND_AFTER_MS = 4000;
 const CHECK_EVERY_MS = 60 * 1000;
@@ -60,7 +62,7 @@ function coded(code, message) {
 
 /** What to tell the reader. The server's own messages are written for them too. */
 export const shareMessage = (error, fallback) =>
-  (error?.name === 'ApiError' || error?.code === 'share' ? error.message : messageFor(error, fallback));
+  (error?.name === 'ApiError' || ['share', 'link_ended'].includes(error?.code) ? error.message : messageFor(error, fallback));
 
 /* ---------------------------------------------------------------------------
    This account's key pair
@@ -127,7 +129,7 @@ export const isBehind = (row) => Boolean(row) && row.remoteRevision !== row.revi
 /** The row for a document this account shares, or undefined. */
 export async function getShare(docId) {
   const row = docId ? await db.shares.get(docId) : undefined;
-  return row?.userId === me() ? row : undefined;
+  return row?.userId === me() ? { links: [], ...row } : undefined; // a row from before there were links has none
 }
 
 /** This browser's copy, opened: { doc, html, hash }. Null when there is nothing this account can open. */
@@ -220,15 +222,20 @@ async function send(row) {
 async function replaceKey(row) {
   if (row.people.some((person) => person.keyChanged)) return; // the panel asks the owner to look at it
   const { share, title, html } = await remoteCopy(row);
-  const { comments } = row.comments ? await api.listComments(row.shareId) : { comments: [] };
+  const { comments } = row.comments ? await api.commentsOn(row.shareId).list() : { comments: [] };
   const oldKey = await keyOf({ docId: row.docId, ownerKey: share.wrappedKey });
   const documentKey = await createDocumentKey();
+  const vaultKey = await currentKey({ ask: false });
+  // One that does not open goes back as null: a damaged link can never stop the key from being replaced.
+  const lockLink = ({ secret }) => openLinkSecret(vaultKey, row.docId, secret).then(openSecret)
+    .then(({ key }) => lockForLink(key, documentKey)).catch(() => null);
   await api.rekeyShare(row.shareId, {
     expectedRevision: share.revision,
     keyVersion: share.keyVersion,
-    ownerKey: await sealOwnerKey(await currentKey({ ask: false }), row.docId, documentKey),
+    ownerKey: await sealOwnerKey(vaultKey, row.docId, documentKey),
     ...await sealBoth(documentKey, title, html),
     people: await Promise.all(row.people.map(async ({ id, publicKey }) => ({ id, wrappedKey: await lockFor(publicKey, documentKey) }))),
+    links: await Promise.all(row.links.map(async (link) => ({ id: link.id, wrappedKey: await lockLink(link) }))),
     comments: await resealComments(oldKey, documentKey, comments),
   });
 }
@@ -258,6 +265,7 @@ async function readList() {
       comments: share.comments,
       commentRevision: share.commentRevision,
       people,
+      links: share.links ?? [], // missing for the minute in which the site is newer than the server
     };
     // Updated field by field: the editor may be setting `pending` right now.
     if (same) await db.shares.update(share.docId, fromServer);
@@ -298,7 +306,7 @@ async function settle(docId) {
     row = await getShare(docId);
   }
 
-  if (!isBehind(row) && !row.people.length && !row.comments) {
+  if (!isBehind(row) && !row.people.length && !row.links.length && !row.comments) {
     await api.endShare(row.shareId); // the last person is gone, and so is the reason to keep a copy
     await db.shares.delete(docId);
     return;
@@ -394,16 +402,24 @@ export async function findPerson(email) {
   return { ...person, code: await safetyCode(person.publicKey) };
 }
 
-/** Shares a document with someone findPerson found. */
-export const shareWith = (docId, { email, publicKey, code }, permission) => inTurn(async () => {
+/**
+ * Gives one more person or link access, to a new shared copy when there is
+ * none yet. `lock(documentKey)` answers what they need: { person } or { link }.
+ */
+async function giveAccess(docId, lock) {
   const vaultKey = await currentKey();
   await readList();
-  const row = await getShare(docId);
+  let row = await getShare(docId);
+  if (row?.rekeyNeeded) {
+    await replaceKey(row);
+    await readList();
+    row = await getShare(docId);
+  }
   if (row) {
-    if (row.rekeyNeeded) await replaceKey(row);
-    const fresh = row.rekeyNeeded ? (await readList(), await getShare(docId)) : row;
-    const wrappedKey = await lockFor(publicKey, await keyOf(fresh));
-    await api.addSharePerson(row.shareId, { email, permission, wrappedKey, keyVersion: fresh.keyVersion });
+    const { person, link } = await lock(await keyOf(row));
+    const { shareId, keyVersion } = row;
+    if (person) await api.addSharePerson(shareId, { ...person, keyVersion });
+    else await api.addShareLink(shareId, { ...link, keyVersion });
   } else {
     const local = await localCopy(docId);
     if (!local) throw coded('share', 'This document could not be opened, so it was not shared.');
@@ -412,13 +428,18 @@ export const shareWith = (docId, { email, publicKey, code }, permission) => inTu
       docId,
       ownerKey: await sealOwnerKey(vaultKey, docId, documentKey),
       ...await sealBoth(documentKey, local.doc.title, local.html),
-      person: { email, permission, wrappedKey: await lockFor(publicKey, documentKey) },
+      ...await lock(documentKey),
     });
     await readList();
     await db.shares.update(docId, { revision: share.revision, hash: local.hash });
   }
-  logEvent('share', { docId, detail: 'DocuMend account' });
   await readList();
+}
+
+/** Shares a document with someone findPerson found. */
+export const shareWith = (docId, { email, publicKey, code }, permission) => inTurn(async () => {
+  await giveAccess(docId, async (documentKey) => ({ person: { email, permission, wrappedKey: await lockFor(publicKey, documentKey) } }));
+  logEvent('share', { docId, detail: 'DocuMend account' });
   // The code to remember is the one that was on screen, not one the server sends afterwards.
   await db.shares.where('docId').equals(docId).modify((now) => {
     const person = now.people.find((entry) => entry.email === email);
@@ -431,14 +452,50 @@ export const setPermission = (docId, personId, permission) => inTurn(async () =>
   await readList();
 });
 
+async function afterRemoving(docId) {
+  logEvent('unshare', { docId });
+  await readList();
+  // The access is over already; a failure from here on is put right by a later round.
+  await settle(docId).then(readList).catch(scheduleRound);
+}
+
 /** Ends one person's access at once, then replaces the document's key. */
 export const removePerson = (docId, personId) => inTurn(async () => {
   await api.removeSharePerson((await getShare(docId)).shareId, personId);
-  logEvent('unshare', { docId });
-  await readList();
-  // Their access is over already; a failure from here on is put right by a later round.
-  await settle(docId).then(readList).catch(scheduleRound);
+  await afterRemoving(docId);
 });
+
+/** Makes a link that opens the document without an account, for `days` days. */
+export const createLink = (docId, { name, days }) => inTurn(async () => {
+  const vaultKey = await currentKey();
+  await giveAccess(docId, async (documentKey) => ({ link: { ...await createLinkRecord(vaultKey, docId, documentKey, name), days } }));
+  logEvent('share', { docId, detail: 'link' });
+});
+
+/** Ends a link at once, then replaces the document's key. */
+export const removeLink = (docId, linkId) => inTurn(async () => {
+  await api.removeShareLink((await getShare(docId)).shareId, linkId);
+  await afterRemoving(docId);
+});
+
+/** The links that still open the document. */
+export const workingLinks = (row) => (row?.links ?? []).filter(({ expiresAt }) => new Date(expiresAt) > Date.now());
+
+/** The links of a document, opened: who each is for, and its address. Both are null for one that cannot be opened. */
+export async function readLinks(row) {
+  const vaultKey = peekVaultKey();
+  const working = workingLinks(row);
+  return Promise.all(row.links.map(async (link) => {
+    const about = { id: link.id, expiresAt: link.expiresAt, expired: !working.includes(link) };
+    try {
+      const secret = await openLinkSecret(vaultKey, row.docId, link.secret);
+      const { key } = await openSecret(secret);
+      return { ...about, name: await openLinkName(key, link.name), address: `${window.location.origin}/read#${secretToText(secret)}` };
+    } catch {
+      return { ...about, name: null, address: null };
+    }
+  }));
+}
 
 /** The key that opens a document's comments, for its owner. The list is read again when the key was replaced since. */
 export async function ownerKeyFor(docId, version) {

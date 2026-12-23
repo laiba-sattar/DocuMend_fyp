@@ -163,6 +163,7 @@ model SharedDocument {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @default(now())
   people      ShareGrant[]
+  links       ShareLink[]
   comments    SharedComment[]
   /// Goes up with each change to the comments, so a reader knows when to fetch
   /// them again. `revision` is only about the text.
@@ -187,6 +188,30 @@ model ShareGrant {
   @@index([userId])
 }
 
+/// A link that opens a shared document without an account, to read and comment.
+/// The link holds a secret this server never sees. What it needs from it are
+/// two things made from that secret: a key, which locks the document's key
+/// (`wrappedKey`) and the name, and a token, of which only the hash is here.
+/// Deleting the row, or `expiresAt`, is what ends the access.
+model ShareLink {
+  id         String          @id @default(cuid())
+  shareId    String
+  share      SharedDocument  @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  tokenHash  String          @unique
+  wrappedKey String
+  /// The secret again, sealed with the owner's vault key: to copy the link
+  /// later, and to lock the document's next key for it.
+  secret     String
+  /// Who the link is for.
+  nameIv     String
+  name       String
+  expiresAt  DateTime
+  createdAt  DateTime        @default(now())
+  comments   SharedComment[]
+
+  @@index([shareId])
+}
+
 /// A comment on a shared document, or a reply to one. What it says, and the
 /// words it is about, are in `body`, sealed with the document's key. The server
 /// knows who wrote it, when, on which document, and whether it is resolved.
@@ -195,8 +220,11 @@ model SharedComment {
   id         String          @id
   shareId    String
   share      SharedDocument  @relation(fields: [shareId], references: [id], onDelete: Cascade)
-  authorId   String
-  author     User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// Empty for one written through a link. `linkId` is too, once that link is deleted.
+  authorId   String?
+  author     User?           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  linkId     String?
+  link       ShareLink?      @relation(fields: [linkId], references: [id], onDelete: SetNull)
   /// The comment this one answers. Empty for the first one of a thread.
   parentId   String?
   parent     SharedComment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
