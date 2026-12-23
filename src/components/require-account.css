@@ -1,4 +1,4 @@
-/* require-account.css — the short wait before the workspace appears. */
+/* require-account.css — the short wait before the workspace or a page appears. */
 
 .account-gate {
   display: flex;
@@ -24,6 +24,28 @@
 }
 
 @keyframes account-gate-spin { to { transform: rotate(360deg); } }
+
+/* Most pages are there before this shows anything. */
+.account-gate-late { animation: account-gate-late 0s .3s backwards; }
+
+@keyframes account-gate-late { from { color: transparent; } }
+
+.account-gate-late .account-gate-spinner { animation: account-gate-spin .8s .3s linear infinite, account-gate-hidden .3s; }
+
+@keyframes account-gate-hidden { from, to { opacity: 0; } }
+
+.account-gate-again {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #d8a53c;
+  color: #172d26;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-gate-again:hover { background: #e3b656; }
 
 .dash-dark .account-gate { background: #0f1b16; color: #aabdb2; }
 

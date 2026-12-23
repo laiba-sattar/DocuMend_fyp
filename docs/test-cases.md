@@ -359,7 +359,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 271 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 274 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -528,6 +528,9 @@ fixed too.
 | APP-65 | the language model counts as downloaded only once both models are complete | Pass |
 | APP-66 | the filter shows its choice, and search finds a time | Pass |
 | APP-67 | the shared page with no document chosen says so | Pass |
+| APP-68 | the front page does not bring the editor or the sign-in service along | Pass |
+| APP-69 | a page that cannot be loaded says so, and Try again opens it | Pass |
+| APP-70 | the other pages are fetched ahead, and open when their files are no longer there | Pass |
 
 ## Sync, sharing, offline
 

@@ -31,7 +31,8 @@ There is no router library. `src/router.js` is ~30 lines:
 
 `src/App.jsx` is the route table. Adding a page means **three** edits:
 
-1. a line in `App.jsx`'s `Router()`
+1. a line in `App.jsx`'s `Router()`, and the page itself as
+   `laterPage(() => import('./pages/…'))`, never a plain import
 2. an entry in `workspaceRoutes` in `src/components/workspace-nav.js`
 3. its browser-tab name in `PAGE_TITLES` in `App.jsx` (never a document's own
    title, because Privacy mode could not hide it there)
@@ -39,6 +40,13 @@ There is no router library. `src/router.js` is ~30 lines:
 Skip step 2 and the sidebar link silently falls back to a toast instead of
 navigating. Pages reached from a dashboard tile rather than the sidebar
 (`/upload`, `/create-folder`, `/create-document`) stay out of that map.
+
+Only the front page is part of the first file. `laterPage.jsx` loads every other
+page when it is opened, and `loadTheRest()` fetches them all while the browser is
+idle, so that they also open offline or after a new version went live. A plain
+import of the editor, an importer or Firebase from `App.jsx`, a shared component
+or the Dashboard puts it back in the first file: a test in `app.test.mjs`
+watches for that.
 
 The router has no params. To pass a value between pages, put it in the query
 string and read it with `URLSearchParams` — the create screens take their
@@ -53,7 +61,9 @@ Three layers, in this order:
    Not a live Tailwind build. A utility class that is not already in this file
    does nothing at all — it fails silently, with no build error. Ported
    prototypes lose their layout this way; write real CSS instead.
-3. One stylesheet per page, imported by its own component.
+3. One stylesheet per page, imported by its own component **and** listed in
+   `src/styles.js`. That list puts all styles in one file in a fixed order, so
+   it does not matter which page is opened first. Add a new one at the end.
 
 Page styles are class-prefixed so they cannot collide: `landing-`, `signup-`,
 `login-`, `docs-`, `dash-`, `editor-`, `history-`, `features-`, `upload-`,

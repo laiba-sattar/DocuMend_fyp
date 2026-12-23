@@ -12,7 +12,7 @@
 import { useEffect } from 'react';
 import { useAuth } from './AuthContext';
 import { navigate } from '../router';
-import './require-account.css';
+import Waiting from './Waiting';
 
 export function RequireAccount({ children }) {
   const { status } = useAuth();
@@ -23,12 +23,7 @@ export function RequireAccount({ children }) {
 
   if (status === 'signed-in') return children;
 
-  return (
-    <div className="account-gate" role="status">
-      <span className="account-gate-spinner" aria-hidden="true" />
-      <p>{status === 'checking' ? 'Opening your workspace…' : 'Taking you to the sign-in page…'}</p>
-    </div>
-  );
+  return <Waiting>{status === 'checking' ? 'Opening your workspace…' : 'Taking you to the sign-in page…'}</Waiting>;
 }
 
 export default RequireAccount;

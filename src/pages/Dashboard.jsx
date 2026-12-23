@@ -39,7 +39,6 @@ import { createDocument, deleteDocument, listDocuments, updateDocument } from '.
 import { messageFor } from '../storage/atRest';
 import { pendingCount } from '../sync/metadata';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
-import { importFile } from '../editor/importers';
 import { formatBytes, formatPercent, getStorageReport } from '../storage/quota';
 
 /* ==========================================================================
@@ -350,6 +349,7 @@ function Dashboard() {
     if (!file) return;
     announce(`Reading ${file.name}…`);
     try {
+      const { importFile } = await import('../editor/importers'); // brings part of the editor along
       const imported = await importFile(file);
       const doc = await createDocument({ title: imported.title, source: 'imported' });
       await updateDocument(doc.id, { content: imported.html, wordCount: imported.wordCount, format: imported.format });

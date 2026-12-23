@@ -31,7 +31,7 @@ const WORKSPACE = {
 /** Goes to a page and waits until it is the one on the screen. */
 async function visit(page, address, name) {
   await page.go(address);
-  await page.waitFor((title) => document.title.startsWith(title) && document.querySelector('#root')?.innerText.trim(), name);
+  await page.waitFor((title) => document.title.startsWith(title) && !document.querySelector('.account-gate') && document.querySelector('#root')?.innerText.trim(), name);
 }
 /** Waits for a dialog, presses Esc, and waits until no dialog is left. `which` names it if it stays. */
 async function escCloses(page, which) {
@@ -1061,5 +1061,38 @@ describe('settings and storage', { concurrency: 4 }, () => {
     await page.fill('Search help', 'working with tables');
     await page.loses('Adding pictures');
     await page.sees('Working with tables');
+  });
+});
+
+describe('pages in files of their own', { concurrency: 4 }, () => {
+  visitor('the front page does not bring the editor or the sign-in service along', async (page) => {
+    await page.open('/');
+    const [files, code] = await page.run(async () => {
+      const html = await (await fetch('/')).text();
+      const names = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+\.js)"/g)].map((found) => found[1]);
+      return [names.length, (await Promise.all(names.map(async (name) => (await fetch(name)).text()))).join('')];
+    });
+    assert.ok(files > 0);
+    assert.ok(code.includes('This page could not be loaded')); // it is the app's own code
+    assert.ok(!code.includes('ProseMirror') && !code.includes('identitytoolkit'));
+  });
+
+  visitor('a page that cannot be loaded says so, and Try again opens it', async (page) => {
+    await page.block('*/assets/Help-*.js');
+    await page.open('/help');
+    await page.sees('This page could not be loaded.');
+    await page.block();
+    await page.click('Try again');
+    await page.waitFor(() => document.querySelector('.help-main-area'));
+  });
+
+  member('the other pages are fetched ahead, and open when their files are no longer there', async (page) => {
+    await page.waitFor(() => ['Settings', 'Storage', 'Editor', 'NotFound'].every((name) => performance.getEntriesByType('resource').some((file) => file.name.includes(`/assets/${name}-`) && file.responseEnd)));
+    const id = await page.seed('Still here', '<p>Words.</p>');
+    await page.block('*/assets/*');
+    await page.click('Settings');
+    await page.sees('Account and preferences');
+    await page.edit(id);
+    await page.sees('Words.');
   });
 });
