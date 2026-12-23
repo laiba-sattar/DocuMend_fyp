@@ -651,12 +651,14 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelector('.ProseMirror a')?.getAttribute('href') === 'https://example.com');
   });
 
-  member('a mention leaves room for the next word; a page break starts a page, and at the start of a quote goes before it', async (page) => {
+  member('a mention leaves room for the next word, also on a slow computer; a page break starts a page, and at the start of a quote goes before it', async (page) => {
     await page.edit(await page.seed('A', '<p>Ask</p><blockquote><p>Quoted words.</p></blockquote>'));
     await page.run(() => { document.querySelector('.ProseMirror').focus(); getSelection().collapse(document.querySelector('.ProseMirror p').firstChild, 3); return new Promise((done) => { setTimeout(done, 60); }); });
     await page.click('.editor-mode-tab', { nth: 2 });
     await page.click('Mention a person');
     await page.fill('#insert-dialog-value', 'Dr Khan');
+    // As on a slow computer: what is typed right after the dialog still belongs behind the mention.
+    await page.run(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (work) => real(() => setTimeout(work, 150)); });
     await page.press('Enter');
     await page.type('today.');
     await page.waitFor(() => document.querySelector('.ProseMirror p').textContent === 'Ask @Dr Khan today.');

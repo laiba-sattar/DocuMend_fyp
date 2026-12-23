@@ -181,12 +181,13 @@ only, and how `src/plans/limits.js` and the API learn about a paid plan.
 
 - **7a. Rust engine in every build:** today `src/engine/pkg` exists only after a
   manual `wasm-pack build`, so a fresh clone silently uses the JavaScript
-  fallback. Make the build produce it, or decide to commit it, and make
-  `npm run test:engine` part of the checks.
+  fallback. Make the build produce it, or decide to commit it.
+  (`npm run test:engine` is part of the checks since 7d.)
 - **7b. Split the bundle:** the main JS file is about 1.3 MB. Load the editor,
   engine and Firebase with dynamic `import()`. Report sizes before and after.
 - **7c. Lint:** bring the 21 warnings down without changing behaviour.
-- **7d. CI:** a GitHub Actions workflow that runs build, lint, the npm tests and
-  `cargo test` on every pull request.
+- **7d. CI:** (Built 24 Dec 2026, `.github/workflows/tests.yml`.) Build, lint,
+  the npm tests, `cargo test`, the engine comparison and the migrations run on
+  every pull request.
 - **7e. `npm audit`:** report the 20 vulnerabilities and fix what can be fixed
   without major-version jumps. Never run `npm audit fix --force` without asking.

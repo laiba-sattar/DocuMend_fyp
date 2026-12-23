@@ -371,12 +371,18 @@ cd engine && cargo test
 
 The browser tests need Chrome or Edge on the computer. They use made-up
 accounts and their own server, and never touch the live site or its database.
+GitHub runs all of this on every pull request, in about 3 minutes
+(`.github/workflows/tests.yml`). It also applies every migration to an empty
+database and compares the tables with `schema.prisma`.
 A known fail does not stop the run; it turns into a normal test once the problem
 is fixed and its `todo` is taken out.
 
 ## Known fails
 
-None. The seven these tests found on 21 Dec 2026 were fixed the same day.
+None. The seven these tests found on 21 Dec 2026 were fixed the same day. The
+first runs on GitHub, on 24 Dec 2026, found one more: on a slow computer, words
+typed right after a mention landed at the start of the document (APP-62). It is
+fixed too.
 
 ## The server
 
@@ -516,7 +522,7 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | APP-59 | the same document in two tabs: the other tab shows the newer text, and nothing typed is lost | Pass |
 | APP-60 | a list pasted from Word is a real list, with its levels | Pass |
 | APP-61 | Paste on the ribbon keeps the formatting and tidies a Word list; Paste text only brings the words alone | Pass |
-| APP-62 | a mention leaves room for the next word; a page break starts a page, and at the start of a quote goes before it | Pass |
+| APP-62 | a mention leaves room for the next word, also on a slow computer; a page break starts a page, and at the start of a quote goes before it | Pass |
 | APP-63 | an Urdu paragraph sits on the right and its words are not marked as misspelled | Pass |
 | APP-64 | Show me brings the finding to the middle of the page area | Pass |
 | APP-65 | the language model counts as downloaded only once both models are complete | Pass |
