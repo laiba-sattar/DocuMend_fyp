@@ -228,6 +228,7 @@ src/
 │   ├── SharePeople.jsx      Share page → Share with a DocuMend account
 │   ├── SharedWithMe.jsx     My documents → Shared with me
 │   ├── ReceiveSharesCard.jsx  Settings → Account → Receive shared documents
+│   ├── laterPage.jsx        loads a page's file when the page is opened, the rest when idle
 │   ├── ErrorBoundary.jsx
 │   └── Reveal.jsx           scroll-in animation
 ├── dev/                     sample documents for development
@@ -240,6 +241,7 @@ src/
 ├── storage/                 IndexedDB (Dexie), the vault key, encryption at rest, the
 │                            activity log, share encryption
 ├── sync/                    document-list and encrypted document sync
+├── styles.js                every stylesheet, in one fixed order
 └── pages/                   one component + one stylesheet each
 ```
 

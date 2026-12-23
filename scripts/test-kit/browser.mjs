@@ -301,6 +301,8 @@ async function openPage(browser, home, api, { installed = false, context = null 
     offline: (off) => send('Network.emulateNetworkConditions', { offline: off, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }),
     /** Cuts the connection to the API only, as when its server is down. */
     cutOff: (cut) => send('Network.setBlockedURLs', { urls: cut ? [`${api}/*`] : [] }),
+    // Addresses that cannot be loaded from now on, with * for anything. Without any, everything loads again.
+    block: (...addresses) => send('Network.setBlockedURLs', { urls: addresses }),
     resize: (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 700 }),
     /** Saves what the page looks like: for finding out why a test fails. */
     async picture(file) {

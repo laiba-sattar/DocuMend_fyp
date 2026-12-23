@@ -183,8 +183,9 @@ only, and how `src/plans/limits.js` and the API learn about a paid plan.
   manual `wasm-pack build`, so a fresh clone silently uses the JavaScript
   fallback. Make the build produce it, or decide to commit it.
   (`npm run test:engine` is part of the checks since 7d.)
-- **7b. Split the bundle:** the main JS file is about 1.3 MB. Load the editor,
-  engine and Firebase with dynamic `import()`. Report sizes before and after.
+- **7b. Split the bundle:** (Built 24 Dec 2026.) Every page has a file of its own
+  (`src/components/laterPage.jsx`). JavaScript for the front page: 1,461 kB
+  before (433 kB compressed), now 452 kB (135 kB compressed).
 - **7c. Lint:** bring the 21 warnings down without changing behaviour.
 - **7d. CI:** (Built 24 Dec 2026, `.github/workflows/tests.yml`.) Build, lint,
   the npm tests, `cargo test`, the engine comparison and the migrations run on

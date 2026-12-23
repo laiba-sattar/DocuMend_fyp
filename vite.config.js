@@ -25,6 +25,8 @@ function linkPreview() {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // The pages are loaded one by one (src/App.jsx). All icons go in one small file, instead of one file for each.
+  build: { rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'icons', test: /lucide-react/ }] } } } },
   plugins: [
     react(),
     linkPreview(),

@@ -19,33 +19,37 @@ import { RequireAccount } from './components/RequireAccount';
 import PwaStatus from './components/PwaStatus';                // <-- Offline / new-version notes
 import UnlockDialog from './components/UnlockDialog';          // <-- Sync password, when text is locked (S3)
 
-// Page Components
-import Dashboard from './pages/Dashboard';
-import Editor from './pages/Editor';
-import ForgotPassword from './pages/ForgotPassword';
-import LandingPage from './pages/LandingPage';
-import LogIn from './pages/LogIn';
-import FinishSignIn from './pages/FinishSignIn';
-import SetPassword from './pages/SetPassword';
-import MyDocuments from './pages/MyDocuments';
-import NotFound from './pages/NotFound';
-import Pricing from './pages/Pricing';
-import SignUp from './pages/SignUp';
-import UploadDocument from './pages/UploadDocument';
-import VersionHistory from './pages/Version';
-import Features from './pages/Features';
-import Settings from './pages/Settings';
-import Help from './pages/Help';
-import Storage from './pages/Storage';
-import Share from './pages/Share';
-import SharedDocument from './pages/SharedDocument'; // <-- One document another account shared (S9)
-import LinkedDocument from './pages/LinkedDocument'; // <-- The same, opened with a link and no account (S9)
-import CreateDocument from './pages/CreateDocument'; // <-- Import karein
-import CreateFolder from './pages/CreateFolder';
-import Edit from './pages/Edit';
+import { laterPage, loadTheRest } from './components/laterPage';
 
 // Custom lightweight router hook
 import { usePathname } from './router';
+
+import LandingPage from './pages/LandingPage';
+
+// The front page comes with the app; every other page is loaded when it is opened.
+// They are fetched ahead in this order, once the browser has nothing else to do.
+const LogIn = laterPage(() => import('./pages/LogIn'));
+const SignUp = laterPage(() => import('./pages/SignUp'));
+const Dashboard = laterPage(() => import('./pages/Dashboard'));
+const MyDocuments = laterPage(() => import('./pages/MyDocuments'));
+const Editor = laterPage(() => import('./pages/Editor'));
+const CreateDocument = laterPage(() => import('./pages/CreateDocument'));
+const CreateFolder = laterPage(() => import('./pages/CreateFolder'));
+const UploadDocument = laterPage(() => import('./pages/UploadDocument'));
+const Edit = laterPage(() => import('./pages/Edit'));
+const VersionHistory = laterPage(() => import('./pages/Version'));
+const Share = laterPage(() => import('./pages/Share'));
+const SharedDocument = laterPage(() => import('./pages/SharedDocument')); // <-- One document another account shared (S9)
+const LinkedDocument = laterPage(() => import('./pages/LinkedDocument')); // <-- The same, opened with a link and no account (S9)
+const Settings = laterPage(() => import('./pages/Settings'));
+const Storage = laterPage(() => import('./pages/Storage'));
+const Help = laterPage(() => import('./pages/Help'));
+const Features = laterPage(() => import('./pages/Features'));
+const Pricing = laterPage(() => import('./pages/Pricing'));
+const ForgotPassword = laterPage(() => import('./pages/ForgotPassword'));
+const FinishSignIn = laterPage(() => import('./pages/FinishSignIn'));
+const SetPassword = laterPage(() => import('./pages/SetPassword'));
+const NotFound = laterPage(() => import('./pages/NotFound'));
 
 /* What each page is called in the browser tab. Never a document's own title:
    tabs are readable over a shoulder, which is what Privacy mode is for. */
@@ -112,7 +116,9 @@ function Router() {
   if (pathname === '/read') return <LinkedDocument />; // the link itself says who may read
 
   // Everything below is the workspace: it needs an account.
-  return <RequireAccount>{workspaceRoute(pathname)}</RequireAccount>;
+  const page = workspaceRoute(pathname);
+  page.type.load(); // while the account is still being checked
+  return <RequireAccount>{page}</RequireAccount>;
 }
 
 /** The pages behind the sign-in wall. */
@@ -140,6 +146,8 @@ function workspaceRoute(pathname) {
 }
 
 function App() {
+  useEffect(loadTheRest, []);
+
   return (
     <ErrorBoundary>
       {/* ThemeProvider supplies the global dark/light state to all routed pages */}
