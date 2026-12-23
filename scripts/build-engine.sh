@@ -6,7 +6,7 @@
 # Vercel runs this before `npm run build` (see vercel.json). Its build machines
 # have no Rust, so there it first installs a minimal Rust toolchain and the
 # wasm-pack binary, which adds a few minutes to each deploy. On a computer that
-# already has both, it only builds: `npm run build:engine` does the same.
+# already has both, it only builds, as `npm run build:engine` does.
 #
 # To deploy without the Rust engine (for example if this step ever breaks),
 # set SKIP_RUST_ENGINE=1 in the host's environment variables.
@@ -44,4 +44,4 @@ if ! command -v wasm-pack >/dev/null 2>&1; then
   export PATH="$tools:$PATH"
 fi
 
-wasm-pack build engine --target web --out-dir ../src/engine/pkg --release
+node scripts/build-engine.mjs --required
