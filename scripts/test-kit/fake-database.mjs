@@ -97,6 +97,10 @@ export function createFakeDatabase() {
       if (!isRelation(field) && (!select || select[key])) out[key] = row[key];
     }
     for (const [key, wanted] of Object.entries(select ?? include ?? {})) {
+      if (key === '_count') {
+        out._count = Object.fromEntries(Object.keys(wanted.select).map((name) => [name, related(model, row, name).length]));
+        continue;
+      }
       const field = model.fields[key];
       if (!field) throw new Error(`${model.name} has no field "${key}"`);
       if (!wanted || !isRelation(field)) continue;
@@ -156,7 +160,9 @@ export function createFakeDatabase() {
 
   /** Removes a row and, as the schema asks, everything that belongs to it. */
   function remove(model, row) {
-    model.rows.splice(model.rows.indexOf(row), 1);
+    const at = model.rows.indexOf(row);
+    if (at < 0) return; // gone already, with the row it belonged to
+    model.rows.splice(at, 1);
     for (const other of Object.values(models)) {
       for (const field of Object.values(other.fields)) {
         if (field.type !== model.name || !field.link) continue;

@@ -347,7 +347,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 22 Dec 2026: **all 241 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 252 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -415,6 +415,13 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | API-40 | a document can be shared with 20 people, and an account can share 50 documents | Pass |
 | API-41 | a room passes messages between two browsers, turns a third away, and closes when one leaves | Pass |
 | API-43 | a code nobody is sharing is refused, and a room nobody joins ends by telling its host | Pass |
+| API-44 | everyone who can read a document can comment and answer; a stranger sees nothing | Pass |
+| API-45 | a comment that is readable, too long, or not in shape is refused | Pass |
+| API-46 | anyone may resolve and reopen a thread; only its writer or the owner may delete it | Pass |
+| API-47 | a change to the comments is told to the others, and does not count as a change to the text | Pass |
+| API-48 | someone who was removed loses the comments too, and a new key comes with every comment | Pass |
+| API-49 | comments are never deleted by accident, and never outlive the document | Pass |
+| API-50 | a document can have 300 comments | Pass |
 
 ## The app in a real browser
 
@@ -638,6 +645,10 @@ None. The seven these tests found on 21 Dec 2026 were fixed the same day.
 | KEY-07 | a safety code is the same every time and different for every key | Pass |
 | KEY-08 | only ordinary links survive | Pass |
 | KEY-09 | only the styles the editor writes survive | Pass |
+| KEY-10 | a comment and its answers open as one thread, and nothing in them is readable | Pass |
+| KEY-11 | a comment moved to another place, or from outside, opens as nothing | Pass |
+| KEY-12 | comments follow the document to its new key; a damaged one does not stop that | Pass |
+| KEY-13 | the longest comment fits what the server takes | Pass |
 
 ## Encrypted files
 

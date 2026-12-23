@@ -47,6 +47,7 @@ model User {
   shareKey     UserKey?
   sharedByMe   SharedDocument[]
   sharedWithMe ShareGrant[]
+  comments     SharedComment[]
 }
 
 /// The wrapped keys for the user's encryption vault (see src/storage/vault.js).
@@ -162,6 +163,10 @@ model SharedDocument {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @default(now())
   people      ShareGrant[]
+  comments    SharedComment[]
+  /// Goes up with each change to the comments, so a reader knows when to fetch
+  /// them again. `revision` is only about the text.
+  commentRevision Int      @default(0)
 
   @@unique([ownerId, docId])
 }
@@ -180,4 +185,28 @@ model ShareGrant {
 
   @@unique([shareId, userId])
   @@index([userId])
+}
+
+/// A comment on a shared document, or a reply to one. What it says, and the
+/// words it is about, are in `body`, sealed with the document's key. The server
+/// knows who wrote it, when, on which document, and whether it is resolved.
+model SharedComment {
+  /// Made by the writer's browser: the sealed body is tied to it.
+  id         String          @id
+  shareId    String
+  share      SharedDocument  @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User            @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  /// The comment this one answers. Empty for the first one of a thread.
+  parentId   String?
+  parent     SharedComment?  @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies    SharedComment[] @relation("Replies")
+  /// Which of the document's keys sealed it.
+  keyVersion Int
+  iv         String
+  body       String
+  resolvedAt DateTime?
+  createdAt  DateTime        @default(now())
+
+  @@index([shareId])
 }

@@ -8,6 +8,7 @@ import {
   createAccountKey, createDocumentKey, lockFor, openAccountKey, openOwnerKey, openPart, safetyCode, sealOwnerKey,
   sealPart, unlockDocumentKey,
 } from '../src/share/accountKeys.js';
+import { CONTEXT, MAX_COMMENT, MAX_QUOTE, openThreads, resealComments, sealComment } from '../src/share/comments.js';
 import { createVault, unlockWithPassphrase } from '../src/storage/vault.js';
 import { allowedStyle, allowedUrl } from '../src/storage/html.js';
 
@@ -82,6 +83,56 @@ test('a changed text, or a title passed off as the text, is refused', async () =
 test('a replaced document key does not open later text', async () => {
   const [before, after] = await Promise.all([createDocumentKey(), createDocumentKey()]);
   await assert.rejects(openPart(before, 'text', await sealPart(after, 'text', TEXT)));
+});
+
+const PLACE = { quote: 'sample size', before: 'The ', after: ' was 120' };
+/** A sealed comment as the server lists it. */
+const listed = ({ id, parentId = null, body }) => ({ id, parentId, body, author: { name: 'Sample Reader' } });
+
+test('a comment and its answers open as one thread, and nothing in them is readable', async () => {
+  const key = await createDocumentKey();
+  const first = await sealComment(key, { text: '  Where is this from? — حوالہ؟ ', place: PLACE });
+  const answer = await sealComment(key, { parentId: first.id, text: 'Added a citation.', place: PLACE });
+  const stored = JSON.stringify([first, answer]);
+  for (const word of ['Where', 'sample', 'citation', 'quote']) assert.ok(!stored.includes(word), word);
+
+  const [thread, ...more] = await openThreads(key, [first, answer].map(listed));
+  assert.equal(more.length, 0);
+  assert.deepEqual([thread.text, thread.quote, thread.before, thread.after], ['Where is this from? — حوالہ؟', 'sample size', 'The ', ' was 120']);
+  assert.deepEqual(thread.replies.map(({ text, quote }) => [text, quote]), [['Added a citation.', '']]);
+});
+
+test('a comment moved to another place, or from outside, opens as nothing', async () => {
+  const key = await createDocumentKey();
+  const [a, b] = await Promise.all(['One', 'Two'].map((text) => sealComment(key, { text, place: PLACE })));
+  const texts = async (...comments) => (await openThreads(key, comments)).map(({ text }) => text);
+  assert.deepEqual(await texts(listed(a), { ...listed(a), body: b.body }), ['One', null], 'another comment’s words');
+  const [thread] = await openThreads(key, [listed(a), { ...listed(b), parentId: a.id }]);
+  assert.equal(thread.replies[0].text, null, 'a comment turned into an answer');
+  const odd = async (value) => ({ id: 'x', parentId: null, body: await sealPart(key, 'comment:x:', value) });
+  assert.deepEqual(await texts(await odd('not json'), await odd('{"text":{"a":1}}'), await odd('null')), [null, null, null]);
+  const [long] = await openThreads(key, [await odd(JSON.stringify({ text: 'x'.repeat(9000), quote: 'q'.repeat(9000), before: 5, after: 'a'.repeat(9000) }))]);
+  assert.deepEqual([long.text.length, long.quote.length, long.before, long.after.length], [MAX_COMMENT, MAX_QUOTE, '', CONTEXT]);
+});
+
+test('comments follow the document to its new key; a damaged one does not stop that', async () => {
+  const [before, after] = await Promise.all([createDocumentKey(), createDocumentKey()]);
+  const first = listed(await sealComment(before, { text: 'Kept', place: PLACE }));
+  const answer = { ...listed(await sealComment(before, { parentId: first.id, text: 'Also kept' })), parentId: first.id };
+  const damaged = listed({ id: 'damaged-comment-1', body: { iv: first.body.iv, ciphertext: Buffer.alloc(40).toString('base64') } });
+  const resealed = await resealComments(before, after, [first, answer, damaged]);
+  assert.deepEqual(resealed.map(({ body }) => body === null), [false, false, true]);
+  assert.notEqual(resealed[0].body.iv, first.body.iv);
+  const [thread] = await openThreads(after, [{ ...first, ...resealed[0] }, { ...answer, ...resealed[1] }]);
+  assert.deepEqual([thread.text, thread.quote, thread.replies[0].text], ['Kept', 'sample size', 'Also kept']);
+  assert.equal((await openThreads(before, [{ ...first, ...resealed[0] }]))[0].text, null, 'the old key does not open it');
+});
+
+test('the longest comment fits what the server takes', async () => {
+  const key = await createDocumentKey();
+  const wide = (count) => 'ں'.repeat(count);
+  const { body } = await sealComment(key, { text: wide(MAX_COMMENT), place: { quote: wide(MAX_QUOTE), before: wide(CONTEXT), after: wide(CONTEXT) } });
+  assert.ok(Buffer.from(body.ciphertext, 'base64').length <= 8 * 1024 + 16);
 });
 
 test('a safety code is the same every time and different for every key', async () => {
