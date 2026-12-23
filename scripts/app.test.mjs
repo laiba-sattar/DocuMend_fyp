@@ -657,6 +657,8 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.click('.editor-mode-tab', { nth: 2 });
     await page.click('Mention a person');
     await page.fill('#insert-dialog-value', 'Dr Khan');
+    // As on a slow computer: what is typed right after the dialog still belongs behind the mention.
+    await page.run(() => { const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (work) => real(() => setTimeout(work, 150)); });
     await page.press('Enter');
     await page.type('today.');
     await page.waitFor(() => document.querySelector('.ProseMirror p').textContent === 'Ask @Dr Khan today.');
