@@ -138,7 +138,9 @@ Do the steps in this order: each one needs an address from the one before.
    - a user-assigned managed identity (`documend-github-deploy`);
    - a federated credential on it: issuer
      `https://token.actions.githubusercontent.com`, subject
-     `repo:<owner>/<repo>:ref:refs/heads/main`;
+     `repo:<owner>@<owner id>/<repo>@<repo id>:ref:refs/heads/main`. GitHub
+     sends the two ids with the names, and a subject without them is refused;
+     both are in `https://api.github.com/repos/<owner>/<repo>`;
    - **Website Contributor** on the app only;
    - its client id, the tenant id and the subscription id in GitHub →
      **Settings → Secrets and variables → Actions → Variables** as
