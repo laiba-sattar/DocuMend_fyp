@@ -24,6 +24,7 @@ import {
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import useEscapeKey from '../components/useEscapeKey';
+import useToast from '../components/useToast';
 import { navigate } from '../router';
 
 import { usePreference } from '../settings/preferences';
@@ -357,7 +358,7 @@ export default function Help() {
   const [openSections, setOpenSections] = useState({ start: true, checks: true, privacy: true });
   const [selectedArticle, setSelectedArticle] = useState(null);
   useEscapeKey(Boolean(selectedArticle), () => setSelectedArticle(null));
-  const [toast, setToast] = useState('');
+  const [toast, notify] = useToast(2600);
 
   // Global Shared Theme Context
   const { darkMode, toggleDarkMode } = useTheme();
@@ -369,11 +370,6 @@ export default function Help() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
-
-  const notify = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 2600);
-  };
 
   const toggleSection = (id) => {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));

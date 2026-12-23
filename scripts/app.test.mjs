@@ -1096,3 +1096,24 @@ describe('pages in files of their own', { concurrency: 4 }, () => {
     await page.sees('Words.');
   });
 });
+
+describe('short messages', () => {
+  member('a newer message stays its full time, also right after another one', async (page) => {
+    await page.go('/features');
+    await page.waitFor(() => document.querySelectorAll('.feat-switch input').length > 1);
+    const shown = await page.run(async () => {
+      const [first, second] = document.querySelectorAll('.feat-switch input');
+      const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+      first.click();
+      await wait(1500);
+      second.click();
+      const start = performance.now();
+      await wait(100);
+      const words = document.querySelector('.feat-toast')?.innerText;
+      while (document.querySelector('.feat-toast') && performance.now() - start < 9000) await wait(30);
+      return { words, time: performance.now() - start };
+    });
+    assert.match(shown.words, /stop flagging/);
+    assert.ok(shown.time > 2500 && shown.time < 9000, `it was there for ${Math.round(shown.time)} ms`);
+  });
+});

@@ -53,6 +53,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import './features.css';
@@ -363,7 +364,7 @@ const GROUPS = ['All', 'Writing checks', 'Writing', 'Privacy', 'Account', 'Plann
 export default function Features() {
   const [selectedFilter, setSelectedFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [toast, setToast] = useState('');
+  const [toast, notify] = useToast(2700);
 
   const { darkMode, toggleDarkMode } = useTheme();
   const [mutedChecks, setMutedChecks] = usePreference('mutedChecks');
@@ -373,11 +374,6 @@ export default function Features() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
-
-  const notify = (message) => {
-    setToast(message);
-    window.setTimeout(() => setToast(''), 2700);
-  };
 
   /**
    * One family's switch controls every rule it covers at once. Turning it on

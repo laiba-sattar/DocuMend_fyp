@@ -729,7 +729,7 @@ describe('sending a document directly', { concurrency: 4 }, () => {
     await page.go('/share');
     await page.offline(true);
     await page.click('Create a code');
-    await page.sees('Could not reach');
+    await page.sees('Could not reach the sync server');
     assert.ok(!await page.run(() => /^[A-Z0-9]{6}$/.test([...document.querySelectorAll('.share-key-code')].at(-1)?.innerText ?? '')));
     assert.ok(!await page.run(() => document.body.innerText.includes('Share the code or the link')));
   });

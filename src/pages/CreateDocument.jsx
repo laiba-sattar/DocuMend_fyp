@@ -38,6 +38,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -72,7 +73,7 @@ export default function CreateDocument() {
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [chromeModal, setChromeModal] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, announce] = useToast(2400);
 
   // Page state. The name is seeded once, from the URL.
   const [name, setName] = useState(nameFromUrl);
@@ -103,11 +104,6 @@ export default function CreateDocument() {
     const needle = query.trim().toLowerCase();
     return folderOptions.filter((item) => item.name.toLowerCase().includes(needle));
   }, [query, folderOptions]);
-
-  const announce = (message) => {
-    setToast(message);
-    window.setTimeout(() => setToast(''), 2400);
-  };
 
   const selectNav = (label) => {
     const route = workspaceRoutes[label];

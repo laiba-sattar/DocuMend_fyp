@@ -19,6 +19,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -52,7 +53,7 @@ export default function CreateFolder() {
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [workspaceSearch, setWorkspaceSearch] = useState('');
   const [chromeModal, setChromeModal] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, announce] = useToast(2400);
 
   const [name, setName] = useState(nameFromUrl);
   const [color, setColor] = useState('gold');
@@ -68,11 +69,6 @@ export default function CreateFolder() {
   const swatch = useMemo(() => COLORS.find((c) => c.id === color) ?? COLORS[0], [color]);
   const parentLabel = parentOptions.find((p) => p.id === parent)?.name ?? 'Root level';
   const trimmedName = name.trim();
-
-  const announce = (message) => {
-    setToast(message);
-    window.setTimeout(() => setToast(''), 2400);
-  };
 
   const selectNav = (label) => {
     const route = workspaceRoutes[label];

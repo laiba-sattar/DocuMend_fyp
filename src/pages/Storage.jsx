@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   AlertOctagon,
   CheckCircle2,
@@ -21,6 +21,7 @@ import {
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
 import useEscapeKey from '../components/useEscapeKey';
+import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import {
@@ -46,7 +47,7 @@ export default function Storage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, notify] = useToast(2700);
 
   // Real numbers from IndexedDB and the browser's Storage API (src/storage/quota.js).
   const [isRefreshing, setIsRefreshing] = useState(true);
@@ -64,12 +65,7 @@ export default function Storage() {
   };
   useEffect(() => { refreshNliBytes(); }, []);
 
-  const notify = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 2700);
-  };
-
-  const runStorageDiagnostics = async () => {
+  const runStorageDiagnostics = useCallback(async () => {
     setIsRefreshing(true);
     try {
       setReport(await getStorageReport());
@@ -80,11 +76,11 @@ export default function Storage() {
     } finally {
       setIsRefreshing(false);
     }
-  };
+  }, [notify]);
 
   useEffect(() => {
     runStorageDiagnostics();
-  }, []);
+  }, [runStorageDiagnostics]);
 
   // Bar widths are a share of the browser quota; tiny non-zero parts stay visible.
   const share = (bytes) => {

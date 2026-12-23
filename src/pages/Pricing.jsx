@@ -42,6 +42,7 @@ import { usePreference } from '../settings/preferences';
 
 // Custom CSS for pricing tier cards, illustrations, and dark mode overrides
 import { useAuth } from '../components/AuthContext';
+import useToast from "../components/useToast";
 import { PLANS, limitsFor } from '../plans/plans';
 import { documentAllowance } from '../plans/limits';
 
@@ -211,7 +212,7 @@ export default function Pricing() {
 
   // Page Local State
   const [isAnnual, setIsAnnual] = useState(true);
-  const [toast, setToast] = useState("");
+  const [toast, notify] = useToast(2800);
 
   // The plan this account is actually on, and how much of it is used up.
   const { tier, isSignedIn } = useAuth();
@@ -229,11 +230,6 @@ export default function Pricing() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
-
-  const notify = (message) => {
-    setToast(message);
-    window.setTimeout(() => setToast(""), 2800);
-  };
 
   const selectNav = (label) => {
     const route = workspaceRoutes?.[label];

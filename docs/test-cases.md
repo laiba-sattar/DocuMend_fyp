@@ -359,7 +359,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 277 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 278 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -382,8 +382,11 @@ is fixed and its `todo` is taken out.
 None. The seven these tests found on 21 Dec 2026 were fixed the same day. The
 first runs on GitHub, on 24 Dec 2026, found one more: on a slow computer, words
 typed right after a mention landed at the start of the document (APP-62). It is
-fixed too. APP-24 failed once on `main` that day because the test looked before
-the page's own file had arrived; the tests now wait for it.
+fixed too. Two tests failed there now and then, though the app was right: APP-24
+looked before the page's own file had arrived, and SHR-28 took another message
+for the one it waits for. Running everything as on a processor four times slower
+then showed that a short message could disappear early, because the one before it
+ended both (ten pages, APP-71). All of it is fixed.
 
 ## The server
 
@@ -535,6 +538,7 @@ the page's own file had arrived; the tests now wait for it.
 | APP-68 | the front page does not bring the editor or the sign-in service along | Pass |
 | APP-69 | a page that cannot be loaded says so, and Try again opens it | Pass |
 | APP-70 | the other pages are fetched ahead, and open when their files are no longer there | Pass |
+| APP-71 | a newer message stays its full time, also right after another one | Pass |
 
 ## Sync, sharing, offline
 

@@ -28,6 +28,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -102,7 +103,7 @@ export default function Edit() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebar, setMobileSidebar] = useState(false);
   const [modal, setModal] = useState(null);
-  const [toast, setToast] = useState('');
+  const [toast, notify] = useToast(2600);
 
   // Page interactive state
   const [searchQuery, setSearchQuery] = useState('');
@@ -120,11 +121,6 @@ export default function Edit() {
       ...Object.entries(counts).map(([id, count]) => ({ id, label: id, count })),
     ];
   }, [documents]);
-
-  const notify = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 2600);
-  };
 
   const selectedDoc = useMemo(
     () => documents.find((doc) => doc.id === selectedDocId) ?? documents[0] ?? null,
