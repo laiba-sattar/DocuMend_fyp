@@ -382,7 +382,8 @@ is fixed and its `todo` is taken out.
 None. The seven these tests found on 21 Dec 2026 were fixed the same day. The
 first runs on GitHub, on 24 Dec 2026, found one more: on a slow computer, words
 typed right after a mention landed at the start of the document (APP-62). It is
-fixed too.
+fixed too. APP-24 failed once on `main` that day because the test looked before
+the page's own file had arrived; the tests now wait for it.
 
 ## The server
 
