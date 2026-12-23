@@ -319,7 +319,7 @@ export const api = {
 
   deleteBlob: (id) => authorized(`/documents/${encodeURIComponent(id)}/blob`, { method: 'DELETE' }),
 
-  /* Sharing between accounts (src/share/sharedDocs.js). Titles, texts and keys arrive here already encrypted. */
+  /* Sharing between accounts (src/share/sharedDocs.js). Titles, texts, comments and keys arrive here already encrypted. */
 
   getSharingKey: () => authorized('/sharing/key'),
   createSharingKey: (record) => authorized('/sharing/key', { method: 'POST', body: record }),
@@ -334,12 +334,21 @@ export const api = {
   shareStatus: (id) => authorized(`/shares/${encodeURIComponent(id)}/status`),
   saveShare: (id, change) => authorized(`/shares/${encodeURIComponent(id)}`, { method: 'PUT', body: change }),
   rekeyShare: (id, change) => authorized(`/shares/${encodeURIComponent(id)}/rekey`, { method: 'POST', body: change }),
-  endShare: (id) => authorized(`/shares/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  /** Refused when there are comments, unless `withComments` says to delete them too. */
+  endShare: (id, { withComments = false } = {}) =>
+    authorized(`/shares/${encodeURIComponent(id)}${withComments ? '?comments=delete' : ''}`, { method: 'DELETE' }),
   addSharePerson: (id, person) => authorized(`/shares/${encodeURIComponent(id)}/people`, { method: 'PUT', body: person }),
   setSharePermission: (id, personId, permission) =>
     authorized(`/shares/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, { method: 'PATCH', body: { permission } }),
   removeSharePerson: (id, personId) =>
     authorized(`/shares/${encodeURIComponent(id)}/people/${encodeURIComponent(personId)}`, { method: 'DELETE' }),
+
+  listComments: (id) => authorized(`/shares/${encodeURIComponent(id)}/comments`),
+  addComment: (id, comment) => authorized(`/shares/${encodeURIComponent(id)}/comments`, { method: 'POST', body: comment }),
+  resolveComment: (id, commentId, resolved) =>
+    authorized(`/shares/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'PATCH', body: { resolved } }),
+  deleteComment: (id, commentId) =>
+    authorized(`/shares/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`, { method: 'DELETE' }),
 };
 
 export default api;

@@ -170,6 +170,7 @@ One row per document this account shares. Written only by
 | `remoteRevision`, `remoteBy` | the newest revision on the server, and who made it (`null`: this account) |
 | `pending` | when the text here last changed and was not sent yet, or `0` |
 | `problem` | why the last text could not be sent, or `null` |
+| `comments`, `commentRevision` | how many comments it has, and the server's number that goes up with each change to them |
 | `people` | `[{ id, email, permission, publicKey, code, keyChanged }]`; `code` is the safety code seen when the document was shared |
 
 ### On the server (Prisma)
@@ -177,11 +178,19 @@ One row per document this account shares. Written only by
 | Table | Holds |
 |---|---|
 | `UserKey` | an account's public key, its private key sealed with the vault key, and `discoverable` (Settings → Receive shared documents) |
-| `SharedDocument` | title and text, sealed with the document's own key; `ownerKey`; `keyVersion`, `revision` |
+| `SharedDocument` | title and text, sealed with the document's own key; `ownerKey`; `keyVersion`, `revision`, `commentRevision` |
 | `ShareGrant` | one person's access: `VIEW` or `EDIT`, and the document's key locked with their public key |
+| `SharedComment` | one comment or reply: its words and the words it is about, sealed with the document's key; who wrote it, when, `parentId`, `resolvedAt`, `keyVersion` |
 
-The server can see who shares with whom, the permission, dates and sizes. It
-cannot read titles or text.
+The server can see who shares with whom, the permission, dates and sizes, and
+who commented on which document and when. It cannot read titles, text or
+comments.
+
+A comment is not a mark in the text, so someone who may only view can write one.
+It carries the words it is about and 40 characters from either side
+(`src/share/comments.js`). When the document gets a new key, the owner's browser
+seals every comment again in the same request. A share that has comments is only
+deleted when its owner asks for that, or deletes the document.
 
 What the encryption does and does not promise (`src/share/accountKeys.js`):
 

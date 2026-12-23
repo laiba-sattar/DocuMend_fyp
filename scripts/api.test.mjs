@@ -74,7 +74,8 @@ test('every workspace route refuses a request without an account', async () => {
     'PUT /documents/a', 'DELETE /documents/a', 'GET /vault', 'PUT /vault', 'GET /documents/a/blob', 'PUT /documents/a/blob',
     'DELETE /documents/a/blob', 'GET /sharing/key', 'POST /sharing/key', 'PATCH /sharing/key', 'POST /sharing/lookup', 'POST /shares',
     'GET /shares/mine', 'GET /shares/with-me', 'GET /shares/a', 'GET /shares/a/status', 'PUT /shares/a', 'POST /shares/a/rekey',
-    'DELETE /shares/a', 'PUT /shares/a/people', 'PATCH /shares/a/people/b', 'DELETE /shares/a/people/b'];
+    'DELETE /shares/a', 'PUT /shares/a/people', 'PATCH /shares/a/people/b', 'DELETE /shares/a/people/b',
+    'GET /shares/a/comments', 'POST /shares/a/comments', 'PATCH /shares/a/comments/b', 'DELETE /shares/a/comments/b'];
   for (const route of routes) {
     const [method, path] = route.split(' ');
     assert.equal((await call(method, path)).status, 401, route);
@@ -531,6 +532,141 @@ test('stopping a share, or deleting the document, takes it away from everyone', 
   const second = (await shareWith(me, reader, 'VIEW', 'stop-2')).data.share.id;
   await call('DELETE', '/documents/stop-2', { token: me.token });
   assert.equal((await read(reader, second)).status, 404);
+});
+
+/* ---- Comments on a shared document ---- */
+
+const newComment = (more) => ({ id: randomBytes(12).toString('hex'), keyVersion: 1, body: sealed(), ...more });
+const comment = async (who, id, more) => {
+  const body = newComment(more);
+  return { ...await call('POST', `/shares/${id}/comments`, { token: who.token, body }), id: body.id };
+};
+const commentsOf = (who, id) => call('GET', `/shares/${id}/comments`, { token: who.token });
+const resolve = (who, id, cid, resolved = true) => call('PATCH', `/shares/${id}/comments/${cid}`, { token: who.token, body: { resolved } });
+const uncomment = (who, id, cid) => call('DELETE', `/shares/${id}/comments/${cid}`, { token: who.token });
+const personIdOf = async (owner, someone) => (await call('GET', '/shares/mine', { token: owner.token }))
+  .data.shares[0].people.find(({ email }) => email === someone.email).id;
+
+test('everyone who can read a document can comment and answer; a stranger sees nothing', async () => {
+  const [me, reader, outsider] = [await person('Owner Name'), await receiver(), await person()];
+  const { id } = (await shareWith(me, reader, 'VIEW')).data.share;
+  const first = await comment(reader, id);
+  assert.equal(first.status, 200, 'someone who may only view can comment');
+  assert.equal((await comment(me, id, { parentId: first.id })).status, 200);
+  assert.equal((await comment(me, id, { id: first.id })).data.error, 'comment_exists', 'sent twice, kept once');
+
+  const seen = (await commentsOf(reader, id)).data;
+  assert.deepEqual(seen.comments.map((entry) => [entry.parentId, entry.author.isYou, entry.author.isOwner]), [[null, true, false], [first.id, false, true]]);
+  assert.equal(seen.comments[1].author.name, 'Owner Name');
+  assert.ok(!JSON.stringify(seen).includes('@'), 'a reader is not told any address');
+  assert.equal((await commentsOf(me, id)).data.comments[0].author.email, reader.email);
+
+  for (const answer of [await commentsOf(outsider, id), await comment(outsider, id), await resolve(outsider, id, first.id), await uncomment(outsider, id, first.id)]) {
+    assert.deepEqual([answer.status, answer.data.error], [404, 'not_shared']);
+  }
+  assert.equal((await commentsOf(me, id)).data.comments.length, 2);
+});
+
+test('a comment that is readable, too long, or not in shape is refused', async () => {
+  const [me, reader] = [await person(), await receiver()];
+  const { id } = (await shareWith(me, reader)).data.share;
+  assert.equal((await comment(reader, id, { text: 'readable words' })).data.error, 'content_not_allowed');
+  assert.equal((await comment(reader, id, { body: { ...sealed(), quote: 'readable words' } })).data.error, 'content_not_allowed');
+  assert.equal((await comment(reader, id, { body: 'readable words' })).status, 400);
+  assert.equal((await comment(reader, id, { body: sealed(9000) })).status, 413);
+  assert.equal((await comment(reader, id, { id: 'short' })).status, 400);
+  assert.equal((await comment(reader, id, { parentId: 'no-such-comment-here' })).data.error, 'no_comment');
+  assert.equal((await comment(reader, id, { keyVersion: 2 })).data.error, 'key_changed');
+  const { comments, commentRevision } = (await commentsOf(me, id)).data;
+  assert.deepEqual([comments.length, commentRevision], [0, 0], 'a refused comment changes nothing');
+});
+
+test('anyone may resolve and reopen a thread; only its writer or the owner may delete it', async () => {
+  const [me, reader, other] = [await person(), await receiver(), await receiver()];
+  const { id } = (await shareWith(me, reader)).data.share;
+  await addPerson(me, id, other);
+  const mine = await comment(me, id);
+  const answer = await comment(reader, id, { parentId: mine.id });
+  assert.equal((await comment(other, id, { parentId: answer.id })).data.error, 'no_comment', 'an answer belongs to the first comment');
+
+  assert.equal((await resolve(other, id, mine.id)).status, 200);
+  assert.ok((await commentsOf(me, id)).data.comments[0].resolvedAt);
+  await resolve(reader, id, mine.id, false);
+  assert.equal((await commentsOf(me, id)).data.comments[0].resolvedAt, null);
+  assert.equal((await resolve(me, id, answer.id)).status, 404, 'an answer is not resolved by itself');
+
+  assert.equal((await uncomment(other, id, answer.id)).status, 404);
+  assert.equal((await uncomment(reader, id, mine.id)).status, 404);
+  assert.equal((await uncomment(reader, id, answer.id)).status, 200, 'their own');
+  await comment(reader, id, { parentId: mine.id });
+  assert.equal((await uncomment(me, id, mine.id)).status, 200);
+  assert.deepEqual((await commentsOf(me, id)).data.comments, [], 'the answers go with it');
+});
+
+test('a change to the comments is told to the others, and does not count as a change to the text', async () => {
+  const [me, reader] = [await person(), await receiver()];
+  const { id } = (await shareWith(me, reader)).data.share;
+  const status = async () => (await call('GET', `/shares/${id}/status`, { token: reader.token })).data;
+  const before = await status();
+  const { id: cid } = await comment(me, id);
+  await resolve(me, id, cid);
+  const after = await status();
+  assert.deepEqual([after.commentRevision - before.commentRevision, after.revision - before.revision], [2, 0]);
+  const [row] = (await call('GET', '/shares/mine', { token: me.token })).data.shares;
+  assert.deepEqual([row.comments, row.commentRevision], [1, after.commentRevision]);
+});
+
+test('someone who was removed loses the comments too, and a new key comes with every comment', async () => {
+  const [me, stays, leaves] = [await person(), await receiver(), await receiver()];
+  const { id } = (await shareWith(me, stays)).data.share;
+  await addPerson(me, id, leaves);
+  const first = await comment(leaves, id);
+  const answer = await comment(stays, id, { parentId: first.id });
+  await resolve(me, id, first.id);
+  const before = (await commentsOf(me, id)).data.comments;
+  await call('DELETE', `/shares/${id}/people/${await personIdOf(me, leaves)}`, { token: me.token });
+  assert.equal((await commentsOf(leaves, id)).status, 404);
+  assert.equal((await comment(leaves, id)).status, 404);
+  assert.equal((await comment(stays, id)).data.error, 'rekey_needed');
+
+  const left = [{ id: await personIdOf(me, stays), wrappedKey: lock() }];
+  const rekey = (comments) => call('POST', `/shares/${id}/rekey`, {
+    token: me.token, body: { expectedRevision: 1, keyVersion: 1, ownerKey: base64(60), title: sealed(), text: sealed(), people: left, comments },
+  });
+  assert.equal((await rekey(undefined)).data.error, 'reload_needed', 'a page from before there were comments');
+  assert.equal((await rekey([{ id: first.id, body: sealed() }])).status, 409, 'one is missing');
+  assert.deepEqual((await commentsOf(me, id)).data.comments, before, 'a refused change leaves them as they were');
+
+  const again = sealed();
+  assert.equal((await rekey([{ id: first.id, body: again }, { id: answer.id, body: null }])).status, 200);
+  const { comments, keyVersion } = (await commentsOf(stays, id)).data;
+  assert.equal(keyVersion, 2);
+  assert.deepEqual(comments.map((entry) => entry.keyVersion), [2, 1], 'one that could not be opened stays as it is');
+  assert.deepEqual(comments[0].body, again);
+  assert.deepEqual(comments.map(({ id: cid, parentId, createdAt, resolvedAt }) => [cid, parentId, createdAt, resolvedAt]),
+    before.map(({ id: cid, parentId, createdAt, resolvedAt }) => [cid, parentId, createdAt, resolvedAt]), 'nothing else changes');
+  assert.equal((await comment(stays, id, { keyVersion: 2 })).status, 200);
+});
+
+test('comments are never deleted by accident, and never outlive the document', async () => {
+  const [me, reader] = [await person(), await receiver()];
+  const { id } = (await shareWith(me, reader)).data.share;
+  await comment(reader, id);
+  assert.equal((await call('DELETE', `/shares/${id}`, { token: me.token })).data.error, 'has_comments');
+  await call('DELETE', `/shares/${id}?comments=delete`, { token: reader.token });
+  assert.equal((await commentsOf(me, id)).data.comments.length, 1, 'only the owner can');
+  await call('DELETE', `/shares/${id}?comments=delete`, { token: me.token });
+  assert.ok(!database.rowsOf('SharedComment').some((row) => row.shareId === id));
+});
+
+test('a document can have 300 comments', async () => {
+  const [me, reader] = [await person(), await receiver()];
+  const { id } = (await shareWith(me, reader)).data.share;
+  for (let i = 0; i < 300; i += 1) {
+    await database.sharedComment.create({ data: { id: `made-up-comment-${i}`, shareId: id, authorId: me.id, keyVersion: 1, iv: 'x', body: 'x' } });
+  }
+  const more = await comment(reader, id);
+  assert.deepEqual([more.status, more.data.error], [403, 'too_many']);
 });
 
 test('a document can be shared with 20 people, and an account can share 50 documents', async () => {

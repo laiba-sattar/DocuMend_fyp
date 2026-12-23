@@ -22,6 +22,8 @@
  *   receivedHash   the same, when that text came from somebody else
  *   remoteRevision, remoteBy   the newest one on the server, and who made it
  *   pending        when the text here last changed, until that is sent; or 0
+ *   comments, commentRevision   how many there are, and the number that goes up
+ *                  with each change to them
  */
 import { db, newId } from '../storage/db';
 import { api, cachedUser } from '../api/client';
@@ -37,6 +39,7 @@ import {
   createAccountKey, createDocumentKey, lockFor, openAccountKey, openOwnerKey, openPart, safetyCode, sealOwnerKey,
   sealPart, unlockDocumentKey,
 } from './accountKeys.js';
+import { resealComments } from './comments.js';
 
 const SEND_AFTER_MS = 4000;
 const CHECK_EVERY_MS = 60 * 1000;
@@ -217,6 +220,8 @@ async function send(row) {
 async function replaceKey(row) {
   if (row.people.some((person) => person.keyChanged)) return; // the panel asks the owner to look at it
   const { share, title, html } = await remoteCopy(row);
+  const { comments } = row.comments ? await api.listComments(row.shareId) : { comments: [] };
+  const oldKey = await keyOf({ docId: row.docId, ownerKey: share.wrappedKey });
   const documentKey = await createDocumentKey();
   await api.rekeyShare(row.shareId, {
     expectedRevision: share.revision,
@@ -224,6 +229,7 @@ async function replaceKey(row) {
     ownerKey: await sealOwnerKey(await currentKey({ ask: false }), row.docId, documentKey),
     ...await sealBoth(documentKey, title, html),
     people: await Promise.all(row.people.map(async ({ id, publicKey }) => ({ id, wrappedKey: await lockFor(publicKey, documentKey) }))),
+    comments: await resealComments(oldKey, documentKey, comments),
   });
 }
 
@@ -249,6 +255,8 @@ async function readList() {
       rekeyNeeded: share.rekeyNeeded,
       remoteRevision: share.revision,
       remoteBy: share.updatedBy,
+      comments: share.comments,
+      commentRevision: share.commentRevision,
       people,
     };
     // Updated field by field: the editor may be setting `pending` right now.
@@ -290,12 +298,12 @@ async function settle(docId) {
     row = await getShare(docId);
   }
 
-  if (!isBehind(row) && !row.people.length) {
+  if (!isBehind(row) && !row.people.length && !row.comments) {
     await api.endShare(row.shareId); // the last person is gone, and so is the reason to keep a copy
     await db.shares.delete(docId);
     return;
   }
-  if (row.rekeyNeeded && row.people.length) {
+  if (row.rekeyNeeded) {
     await replaceKey(row);
     await readList();
     row = await getShare(docId);

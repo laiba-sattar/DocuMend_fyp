@@ -13,12 +13,17 @@
  *   GET    /shares/:id/status       has it changed, and is it still shared?
  *   PUT    /shares/:id              save a change (the owner, or someone who may edit)
  *   POST   /shares/:id/rekey        replace the document's key (owner)
- *   DELETE /shares/:id              stop sharing with everyone (owner)
+ *   DELETE /shares/:id              stop sharing with everyone (owner); ?comments=delete when it has comments
  *   PUT    /shares/:id/people       add a person (owner)
  *   PATCH  /shares/:id/people/:pid  change what they may do (owner)
  *   DELETE /shares/:id/people/:pid  remove them, or leave
  *
- * The same rule as vault.js: titles and texts arrive already encrypted, and
+ *   GET    /shares/:id/comments       the comments on it, for everyone who can read it
+ *   POST   /shares/:id/comments       add one, or a reply (everyone who can read it)
+ *   PATCH  /shares/:id/comments/:cid  resolve a thread, or open it again
+ *   DELETE /shares/:id/comments/:cid  delete one (its writer, or the owner)
+ *
+ * The same rule as vault.js: titles, texts and comments arrive already encrypted, and
  * every key arrives locked for one person. Each body is checked strictly, so a
  * request carrying any other field, such as readable text, is refused.
  *
@@ -35,6 +40,11 @@ const MAX_TEXT_BYTES = 5 * 1024 * 1024;
 const MAX_BODY_BYTES = 8 * 1024 * 1024; // the same text in base64, with room for the keys
 const MAX_PEOPLE = 20;
 const MAX_SHARED_DOCUMENTS = 50;
+const MAX_COMMENTS = 300; // on one document, replies included
+const MAX_COMMENT_BYTES = 8 * 1024;
+// A new key comes with the text and every comment, sealed again.
+const MAX_REKEY_BYTES = MAX_BODY_BYTES + MAX_COMMENTS * MAX_COMMENT_BYTES * 1.5;
+const REKEY_TIMEOUT_MS = 30 * 1000; // Prisma's own 5 seconds is short for that much
 
 const LOOKUPS = 30;
 const LOOKUP_WINDOW_MS = 10 * 60 * 1000;
@@ -61,6 +71,8 @@ const version = z.number().int().min(1).max(1_000_000_000);
 const email = z.string().trim().toLowerCase().email('That email address does not look right.').max(200);
 const title = sealed(8 * 1024);
 const text = sealed(MAX_TEXT_BYTES + 16);
+const comment = sealed(MAX_COMMENT_BYTES + 16);
+const commentId = z.string().regex(/^[A-Za-z0-9_-]{16,40}$/);
 
 const keyBody = z.object({
   publicKey: base64(256, 1024),
@@ -91,9 +103,13 @@ const rekeyBody = z.object({
   title,
   text,
   people: z.array(z.object({ id: z.string().max(40), wrappedKey }).strict()).max(MAX_PEOPLE),
+  // null for one the owner's browser could not open: it stays as it is.
+  comments: z.array(z.object({ id: commentId, body: comment.nullable() }).strict()).max(MAX_COMMENTS).optional(),
 }).strict();
 const personBody = person.extend({ keyVersion: version }).strict();
 const permissionBody = z.object({ permission }).strict();
+const commentBody = z.object({ id: commentId, parentId: commentId.optional(), keyVersion: version, body: comment }).strict();
+const resolveBody = z.object({ resolved: z.boolean() }).strict();
 
 /* ---------------------------------------------------------------------------
    Helpers
@@ -111,6 +127,8 @@ function readBody(schema, request, reply) {
     refuse(reply, 400, 'content_not_allowed', `DocuMend's server only takes encrypted text here, so "${issue.keys[0]}" was refused.`);
   } else if (issue?.code === 'too_big' && issue.path[0] === 'text') {
     refuse(reply, 413, 'too_big', 'This document is too large to share (5 MB at most).');
+  } else if (issue?.code === 'too_big' && issue.path[0] === 'body') {
+    refuse(reply, 413, 'too_long', 'This comment is too long.');
   } else {
     refuse(reply, 400, 'invalid', issue?.message ?? 'Check the fields.');
   }
@@ -166,7 +184,7 @@ const bytes = (base64Text) => Buffer.from(base64Text, 'base64');
 /** Everything about a shared copy except its text, which can be megabytes. */
 const ABOUT = {
   id: true, docId: true, ownerId: true, ownerKey: true, keyVersion: true, rekeyNeeded: true,
-  titleIv: true, title: true, revision: true, updatedById: true, createdAt: true, updatedAt: true,
+  titleIv: true, title: true, revision: true, commentRevision: true, updatedById: true, createdAt: true, updatedAt: true,
 };
 
 /** What this account may do with a shared copy: 'OWNER', 'EDIT', 'VIEW', or null. */
@@ -184,6 +202,9 @@ async function accessTo(shareId, account, { withText = false } = {}) {
   const role = !share ? null : share.ownerId === account.id ? 'OWNER' : grant?.permission ?? null;
   return role ? { share, role, grant } : null;
 }
+
+/** Everyone who can read a document: its owner, and the people on the list. */
+const canRead = (userId) => ({ OR: [{ ownerId: userId }, { people: { some: { userId } } }] });
 
 const ownShare = (shareId, account) =>
   prisma.sharedDocument.findFirst({ where: { id: shareId, ownerId: account.id }, select: ABOUT });
@@ -280,6 +301,7 @@ export default async function shareRoutes(app) {
       where: { ownerId: request.account.id },
       select: {
         ...ABOUT,
+        _count: { select: { comments: true } },
         people: {
           orderBy: { createdAt: 'asc' },
           include: { user: { select: { email: true, shareKey: { select: { publicKey: true } } } } },
@@ -294,6 +316,8 @@ export default async function shareRoutes(app) {
         keyVersion: share.keyVersion,
         rekeyNeeded: share.rekeyNeeded,
         revision: share.revision,
+        commentRevision: share.commentRevision,
+        comments: share._count.comments,
         updatedAt: share.updatedAt,
         // Null when it was this account. An address the owner added is no news to them.
         updatedBy: share.updatedById === request.account.id
@@ -353,10 +377,16 @@ export default async function shareRoutes(app) {
     const access = await accessTo(request.params.id, request.account);
     if (!access) return notFound(reply);
     const { share, role } = access;
-    return { role, revision: share.revision, keyVersion: share.keyVersion, changedBy: changedBy(share, request.account) };
+    const { revision, commentRevision, keyVersion } = share;
+    return { role, revision, commentRevision, keyVersion, changedBy: changedBy(share, request.account) };
   });
 
   /* ---- Changing it ---- */
+
+  /** The answer to something sealed with a key that is not the current one. */
+  const wrongKey = (reply, share, now) => (share.rekeyNeeded
+    ? refuse(reply, 409, 'rekey_needed', 'The list of people changed. This can be saved once the owner’s DocuMend has replaced the key.', now)
+    : refuse(reply, 409, 'key_changed', 'This document has a new key.', now));
 
   /** Why a save did not go through. The write itself already refused it. */
   async function explain(request, reply, body) {
@@ -368,10 +398,7 @@ export default async function shareRoutes(app) {
     if (share.revision !== body.expectedRevision) {
       return refuse(reply, 409, 'revision_conflict', 'Someone else changed this document.', now);
     }
-    if (share.rekeyNeeded) {
-      return refuse(reply, 409, 'rekey_needed', 'The list of people changed. This can be saved once the owner’s DocuMend has replaced the key.', now);
-    }
-    return refuse(reply, 409, 'key_changed', 'This document has a new key.', now);
+    return wrongKey(reply, share, now);
   }
 
   app.put('/shares/:id', { bodyLimit: MAX_BODY_BYTES }, async (request, reply) => {
@@ -403,10 +430,10 @@ export default async function shareRoutes(app) {
   });
 
   /**
-   * The same text under a new key, locked again for everyone who still has
-   * access. The revision stays: nothing was edited.
+   * The same text and comments under a new key, locked again for everyone who
+   * still has access. The revision stays: nothing was edited.
    */
-  app.post('/shares/:id/rekey', { bodyLimit: MAX_BODY_BYTES }, async (request, reply) => {
+  app.post('/shares/:id/rekey', { bodyLimit: MAX_REKEY_BYTES }, async (request, reply) => {
     const body = readBody(rekeyBody, request, reply);
     if (!body) return reply;
     const share = await ownShare(request.params.id, request.account);
@@ -431,17 +458,40 @@ export default async function shareRoutes(app) {
       const given = new Map(body.people.map((entry) => [entry.id, entry.wrappedKey]));
       if (given.size !== people.length || people.some(({ id }) => !given.has(id))) throw new Error('people_changed');
       for (const { id } of people) await tx.shareGrant.update({ where: { id }, data: { wrappedKey: given.get(id) } });
+
+      const comments = await tx.sharedComment.findMany({ where: { shareId: share.id } });
+      if (!comments.length) return true;
+      // A tab opened before there were comments. Without them it would leave every one unreadable.
+      if (!body.comments) throw new Error('reload_needed');
+      const resealed = new Map(body.comments.map((entry) => [entry.id, entry.body]));
+      if (comments.some(({ id }) => !resealed.has(id))) throw new Error('comments_changed');
+      // Taken out and put back in two steps: one step for each would take longer than a request may.
+      await tx.sharedComment.deleteMany({ where: { shareId: share.id } });
+      await tx.sharedComment.createMany({
+        data: comments.map((entry) => {
+          const now = resealed.get(entry.id);
+          return now ? { ...entry, iv: now.iv, body: now.ciphertext, keyVersion: body.keyVersion + 1 } : entry;
+        }),
+      });
       return true;
-    }).catch((error) => {
-      if (error.message === 'people_changed') return false;
+    }, { timeout: REKEY_TIMEOUT_MS }).catch((error) => {
+      if (error.message === 'people_changed' || error.message === 'comments_changed') return false;
+      if (error.message === 'reload_needed') return null;
       throw error;
     });
+    if (done === null) return refuse(reply, 400, 'reload_needed', 'This page is out of date. Reload it and try again.');
     if (!done) return refuse(reply, 409, 'revision_conflict', 'This document changed in the meantime. Try again.');
     return { keyVersion: body.keyVersion + 1 };
   });
 
-  app.delete('/shares/:id', async (request) => {
-    await prisma.sharedDocument.deleteMany({ where: { id: request.params.id, ownerId: request.account.id } });
+  // Comments live nowhere else, so ending a share that has some must be asked for by name.
+  app.delete('/shares/:id', async (request, reply) => {
+    const share = await ownShare(request.params.id, request.account);
+    if (!share) return { ok: true };
+    if (request.query.comments !== 'delete' && await prisma.sharedComment.count({ where: { shareId: share.id } })) {
+      return refuse(reply, 400, 'has_comments', 'This document has comments. Reload the page and try again.');
+    }
+    await prisma.sharedDocument.deleteMany({ where: { id: share.id, ownerId: request.account.id } });
     return { ok: true };
   });
 
@@ -490,6 +540,119 @@ export default async function shareRoutes(app) {
       });
       if (count) await tx.sharedDocument.update({ where: { id }, data: { rekeyNeeded: true }, select: { id: true } });
     });
+    return { ok: true };
+  });
+
+  /* ---- Comments ---- */
+
+  const noComment = (reply) => refuse(reply, 404, 'no_comment', 'This comment was deleted.');
+
+  /**
+   * One change to a document's comments. It starts with a write to the
+   * document's own row, which checks the access, makes two changes (or a change
+   * and a new key) wait for each other, and tells everyone's page to look again.
+   * Answers null when done, or the reason it was not. Then nothing was changed.
+   */
+  const changeComments = (request, work, needs = {}) => prisma.$transaction(async (tx) => {
+    const { id } = request.params;
+    const { count } = await tx.sharedDocument.updateMany({
+      where: { id, ...needs, ...canRead(request.account.id) },
+      data: { commentRevision: { increment: 1 } },
+    });
+    const refused = count ? await work(tx, id) : 'refused';
+    if (refused) throw Object.assign(new Error(refused), { refused });
+    return null;
+  }).catch((error) => {
+    if (error.refused) return error.refused;
+    throw error;
+  });
+
+  app.get('/shares/:id/comments', async (request, reply) => {
+    const access = await accessTo(request.params.id, request.account); // its number first, so a comment added now is fetched next time
+    if (!access) return notFound(reply);
+    const { share, role } = access;
+    const comments = await prisma.sharedComment.findMany({
+      where: { shareId: share.id },
+      orderBy: { createdAt: 'asc' },
+      include: { author: { select: { name: true, email: true } } },
+    });
+    return {
+      commentRevision: share.commentRevision,
+      keyVersion: share.keyVersion,
+      comments: comments.map(({ id, parentId, authorId, author, keyVersion, iv: sealedIv, body, resolvedAt, createdAt }) => ({
+        id,
+        parentId,
+        keyVersion,
+        body: { iv: sealedIv, ciphertext: body },
+        resolvedAt,
+        createdAt,
+        author: {
+          name: author.name,
+          isYou: authorId === request.account.id,
+          isOwner: authorId === share.ownerId,
+          // Readers are not told each other's addresses. The owner typed them.
+          ...(role === 'OWNER' ? { email: author.email } : {}),
+        },
+      })),
+    };
+  });
+
+  app.post('/shares/:id/comments', async (request, reply) => {
+    const body = readBody(commentBody, request, reply);
+    if (!body) return reply;
+    const refused = await changeComments(request, async (tx, shareId) => {
+      if (await tx.sharedComment.count({ where: { shareId } }) >= MAX_COMMENTS) return 'too_many';
+      if (body.parentId && !await tx.sharedComment.findFirst({ where: { id: body.parentId, shareId, parentId: null } })) return 'no_comment';
+      await tx.sharedComment.create({
+        data: {
+          id: body.id,
+          shareId,
+          authorId: request.account.id,
+          parentId: body.parentId ?? null,
+          keyVersion: body.keyVersion,
+          iv: body.body.iv,
+          body: body.body.ciphertext,
+        },
+      });
+      return null;
+    }, { keyVersion: body.keyVersion, rekeyNeeded: false }).catch((error) => {
+      if (isDuplicate(error)) return 'exists';
+      throw error;
+    });
+    if (refused === 'too_many') return refuse(reply, 403, 'too_many', `A document can have ${MAX_COMMENTS} comments. Delete some first.`);
+    if (refused === 'no_comment') return noComment(reply);
+    if (refused === 'exists') return refuse(reply, 409, 'comment_exists', 'This comment was already saved.');
+    if (refused) {
+      const access = await accessTo(request.params.id, request.account);
+      return access ? wrongKey(reply, access.share) : notFound(reply);
+    }
+    return { ok: true };
+  });
+
+  app.patch('/shares/:id/comments/:cid', async (request, reply) => {
+    const body = readBody(resolveBody, request, reply);
+    if (!body) return reply;
+    const refused = await changeComments(request, async (tx, shareId) => {
+      const { count } = await tx.sharedComment.updateMany({
+        where: { id: request.params.cid, shareId, parentId: null },
+        data: { resolvedAt: body.resolved ? new Date() : null },
+      });
+      return count ? null : 'no_comment';
+    });
+    if (refused) return refused === 'no_comment' ? noComment(reply) : notFound(reply);
+    return { ok: true };
+  });
+
+  /** A thread's first comment takes the replies with it. */
+  app.delete('/shares/:id/comments/:cid', async (request, reply) => {
+    const me = request.account.id;
+    const refused = await changeComments(request, async (tx, shareId) => {
+      const { count } = await tx.sharedComment.deleteMany({
+        where: { id: request.params.cid, shareId, OR: [{ authorId: me }, { share: { ownerId: me } }] },
+      });
+      return count ? null : 'no_comment';
+    });
+    if (refused) return refused === 'no_comment' ? noComment(reply) : notFound(reply);
     return { ok: true };
   });
 }

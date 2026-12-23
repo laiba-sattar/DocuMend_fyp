@@ -100,7 +100,7 @@ export async function openOwnerKey(vaultKey, docId, ownerKey) {
 
 /* ---- What it seals ---- */
 
-/** `part` is 'title' or 'text'. */
+/** `part` is 'title', 'text', or one comment's own name (see comments.js). */
 export const sealPart = (documentKey, part, text) => seal(documentKey, enc.encode(text), partLabel(part));
 
 export const openPart = async (documentKey, part, sealed) =>
