@@ -51,7 +51,8 @@ export function friendly(error) {
   if (code.includes('invalid-action-code')) return 'That link has already been used. Ask for a new one.';
   if (code.includes('operation-not-allowed')) return 'Email link sign-in is switched off for this project.';
   if (code.includes('network')) return 'No connection. Check your internet and try again.';
-  return error?.message?.replace(/^Firebase:\s*/, '') || 'That did not work. Please try again.';
+  if (code.startsWith('auth/')) return 'Sign-in did not work. Check your connection and try again.';
+  return error?.message || 'That did not work. Please try again.';
 }
 
 /* ---------------------------------------------------------------------------

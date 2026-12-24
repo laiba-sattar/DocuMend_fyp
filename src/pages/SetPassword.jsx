@@ -2,10 +2,9 @@
  * SetPassword.jsx — "choose a new password", at /set-password.
  *
  * This is where "Forgot password?" ends. By the time anyone gets here they are
- * already signed in: the emailed link proved they can read that inbox, and
- * <RequireAccount> would have turned them away otherwise. So there is nothing
- * to prove a second time — unless the account already has a password, in which
- * case the current one is asked for, the way any settings page would.
+ * already signed in: the emailed link proved they can read that inbox, so there
+ * is nothing to prove a second time. Anybody else here, from Settings or in a
+ * session left open, is asked for the current password if there is one.
  *
  * Saving signs every *other* device out. If the password was changed because
  * someone else might have had it, leaving their session alive would make the
@@ -22,7 +21,8 @@ const MINIMUM = 8;
 
 export default function SetPassword() {
   const { user, firstName } = useAuth();
-  const hasPassword = Boolean(user?.hasPassword);
+  const [proved, setProved] = useState(api.mayChoosePassword);
+  const hasPassword = Boolean(user?.hasPassword) && !proved;
 
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
@@ -55,6 +55,7 @@ export default function SetPassword() {
       setDone(true);
       window.setTimeout(() => navigate('/dashboard'), 1400);
     } catch (problem) {
+      if (problem?.code === 'current_password_required') setProved(false); // the link was opened too long ago
       setError(problem?.message ?? 'That did not work. Please try again.');
     } finally {
       setBusy(false);
@@ -99,6 +100,11 @@ export default function SetPassword() {
                 placeholder="Your current password"
               />
             </label>
+          )}
+          {hasPassword && (
+            <button type="button" className="setpw-skip setpw-forgot" onClick={() => navigate('/forgot-password')}>
+              Forgot password?
+            </button>
           )}
 
           <label className="setpw-field">

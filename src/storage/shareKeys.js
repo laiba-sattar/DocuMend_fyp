@@ -14,6 +14,9 @@ import { toBase64, fromBase64 } from './base64';
 
 const RSA_OAEP = { name: 'RSA-OAEP', hash: 'SHA-256' };
 
+/** Whose key it is for somebody who has no document yet, and is about to receive the first one. */
+export const NO_DOCUMENT = 'no-document';
+
 async function generateKeyPair() {
   const { publicKey, privateKey } = await crypto.subtle.generateKey(
     { ...RSA_OAEP, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) },

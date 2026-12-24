@@ -77,11 +77,12 @@ function connect(roomId, isHost, { onConnected, onMessage, onStatus, onError } =
   };
 
   ws.onclose = (event) => {
-    // 4000 room_full, 4001 peer_left, 4002 no_room, 4003 room_expired — see api/src/routes/signal.js
+    // 4000 room_full, 4001 peer_left, 4002 no_room, 4003 room_expired, 4004 slow_down — see api/src/routes/signal.js
     if (event.code === 4000) onError?.(new Error('That code is already in use by two other people.'));
     else if (event.code === 4001) status('disconnected');
     else if (event.code === 4002) onError?.(new Error('No one is sharing with that code. Check it and try again.'));
     else if (event.code === 4003) onError?.(new Error('That code has expired. Create a new one.'));
+    else if (event.code === 4004) onError?.(new Error('Too many tries. Wait ten minutes, then try again.'));
   };
   ws.onerror = () => onError?.(new Error('Could not reach the sync server.'));
 
@@ -111,9 +112,13 @@ export function joinSession(roomId, handlers) {
 
 const ROOM_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L — read aloud or typed by hand
 
-/** A short, human-friendly room code — easy to read out, type or say over a call. */
+/** A short, human-friendly room code — easy to read out, type or say over a call, and impossible to foresee. */
 export function generateRoomCode(length = 6) {
+  const fair = 256 - (256 % ROOM_CHARS.length); // above it, the first letters would come up more often
   let code = '';
-  for (let i = 0; i < length; i += 1) code += ROOM_CHARS[Math.floor(Math.random() * ROOM_CHARS.length)];
+  while (code.length < length) {
+    const [byte] = crypto.getRandomValues(new Uint8Array(1));
+    if (byte < fair) code += ROOM_CHARS[byte % ROOM_CHARS.length];
+  }
   return code;
 }
