@@ -194,6 +194,11 @@ only, and how `src/plans/limits.js` and the API learn about a paid plan.
 - **7d. CI:** (Built 24 Dec 2026, `.github/workflows/tests.yml`.) Build, lint,
   the npm tests, `cargo test`, the engine comparison and the migrations run on
   every pull request.
+- **7f. Tests for everything, and safety:** (Built 24 Dec 2026.) What was still
+  tried by hand is automated where a browser on one computer can do it
+  (`scripts/screens.test.mjs`), the server is attacked by
+  `scripts/security.test.mjs`, and what they found is fixed: see the list in
+  `docs/test-cases.md`.
 - **7e. `npm audit`:** (Built 24 Dec 2026.) Everything that could be reached is
   fixed, without a major-version jump. Before: 21 for the site and 11 for the
   API. Left: 13 and 7, none of which DocuMend's own use of the package reaches:

@@ -53,7 +53,7 @@ Deploying it to Render: see "Deploying" in the main README, and `render.yaml`.
 | GET | `/auth/me` | yes | the signed-in user |
 | GET | `/documents` | yes | metadata for this account |
 | PUT | `/documents/:id` | yes | add/update metadata |
-| DELETE | `/documents/:id` | yes | mark deleted, and end its share |
+| DELETE | `/documents/:id` | yes | mark deleted, remove its encrypted copy, and end its share |
 | GET, PUT | `/vault` | yes | the account's wrapped vault keys, for encrypted sync |
 | GET, PUT, DELETE | `/documents/:id/blob` | yes | one document's encrypted copy, kept in the database; a save names the version it replaces |
 | GET, POST, PATCH | `/sharing/key` | yes | this account's key pair (the private half sealed), and whether others may find it |
@@ -70,8 +70,8 @@ Send the access token as `Authorization: Bearer <token>`.
 
 ## The two tokens
 
-- **access token** — JWT, 15 minutes, sent with every request, checked without
-  touching the database.
+- **access token** — JWT, 15 minutes, sent with every request. It names its
+  session, so it stops working the moment that session ends.
 - **refresh token** — random string, 30 days, stored as a SHA-256 hash in the
   `Session` table. It can be revoked, which is what signing out does.
 
@@ -79,6 +79,14 @@ Send the access token as `Authorization: Bearer <token>`.
 
 `scrypt` from Node's own crypto module, with a random 16-byte salt per user.
 No native packages to compile, and the password itself is never stored.
+
+## Limits
+
+Counted per visitor, in memory (`src/lib/limits.js`): 10 wrong passwords for one
+account and 100 in all in 15 minutes, 60 new accounts an hour, 30 wrong room
+codes in 10 minutes, 20 open rooms. The answer is **429 slow_down** with
+`retry-after`. One account holds 1000 documents (**403 too_many**) and 200 MB of
+encrypted copies (**413 storage_full**).
 
 ## What this server refuses
 

@@ -1006,7 +1006,7 @@
   transition: box-shadow .2s ease;
 }
 .editor-paper.is-wide {
-  width: min(100%, 1020px);
+  width: min(100%, 1400px);
 }
 .editor-paper:focus {
   box-shadow: 0 13px 26px rgba(68, 52, 33, .13), 0 0 0 3px rgba(215, 155, 48, .16);
@@ -2197,6 +2197,8 @@
   padding: 28px clamp(12px, 3vw, 40px) 40px;
   background: #e7e0d4;
 }
+/* Beside the review panel the standard page already fills the space, so the wide one takes the margins too. */
+.editor-main-grid.is-clean .editor-paper-wrap:has(> .editor-paper.is-wide) { padding-inline: 6px; }
 
 /* Status bar under the page */
 .editor-statusbar {
@@ -2267,7 +2269,8 @@
   .editor-main-grid.is-clean { flex: 1; min-height: 0; }
   .editor-main-grid.is-clean .editor-canvas-shell { height: 100%; }
   .editor-main-grid.is-clean .editor-paper-wrap { flex: 1; min-height: 0; overflow: auto; }
-  .editor-main-grid.is-clean .editor-review-panel { min-height: 0; overflow-y: auto; }
+  /* The gutter is always there, or the buttons jump aside the moment the first findings arrive. */
+  .editor-main-grid.is-clean .editor-review-panel { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
 }
 
 @media (max-width: 1100px) {

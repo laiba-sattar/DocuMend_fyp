@@ -58,7 +58,7 @@ jobs:
       - run: npm run lint -- --max-warnings=0
       - run: npm run build
       - name: Every suite that needs no browser
-        run: node --test --test-force-exit $(ls scripts/*.test.mjs | grep -vE '/(app|sharing)\.')
+        run: node --test --test-force-exit $(ls scripts/*.test.mjs | grep -vE '/(app|sharing|screens)\.')
 
   browser:
     name: In the browser (${{ matrix.suite }})
@@ -68,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [app, sharing]
+        suite: [app, screens, sharing]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

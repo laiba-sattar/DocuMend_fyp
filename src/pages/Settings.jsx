@@ -210,11 +210,10 @@ export default function Settings() {
   };
 
   const toggleCheck = (check) => {
-    const muted = mutedChecks.includes(check.id)
-      ? mutedChecks.filter((id) => id !== check.id)
-      : [...mutedChecks, check.id];
-    setMutedChecks(muted);
-    notify(muted.includes(check.id)
+    const mute = !mutedChecks.includes(check.id);
+    // From the stored list: the one on screen may not have the last switch in it yet.
+    setMutedChecks((muted) => [...muted.filter((id) => id !== check.id), ...(mute ? [check.id] : [])]);
+    notify(mute
       ? `The editor will stop flagging "${check.title}".`
       : `"${check.title}" is back on.`);
   };

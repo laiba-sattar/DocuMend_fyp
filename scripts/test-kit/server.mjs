@@ -25,6 +25,7 @@ export async function startApi({ origin, port } = {}) {
     JWT_SECRET: 'only-for-the-automated-tests-0123456789',
     FIREBASE_PROJECT_ID: FIREBASE_PROJECT,
     LOG_LEVEL: 'silent',
+    WEBSITE_SITE_NAME: 'documend-tests', // as on Azure, where the front end says who the visitor is
     DATABASE_URL: 'postgresql://nobody@127.0.0.1:1/none', // never used; a mistake would fail, not reach Neon
   });
   const database = createFakeDatabase();

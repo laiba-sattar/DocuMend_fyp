@@ -35,14 +35,19 @@ import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { createDocument, getDocument, listDocuments, updateDocument } from '../storage/documents';
-import { getOrCreateKeyPair, importPublicKeyBase64, rotateKeyPair } from '../storage/shareKeys';
+import { getOrCreateKeyPair, importPublicKeyBase64, NO_DOCUMENT, rotateKeyPair } from '../storage/shareKeys';
 import { encryptForRecipient, decryptPackage } from '../storage/shareCrypto';
-import { wordsInHtml } from '../storage/html';
+import { sanitizeHtml, wordsInHtml } from '../storage/html';
 import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { createHostSession, generateRoomCode, joinSession } from '../share/p2p';
 import './share.css';
 
+/** Opens what somebody else sent. Their text is cleaned before anything is done with it. */
+async function openPackage(pkg, privateKey) {
+  const html = sanitizeHtml(await decryptPackage(pkg, privateKey));
+  return { title: String(pkg.title || 'Received document').slice(0, 200), html };
+}
 
 export default function Share() {
   // Global Shared Theme Context
@@ -61,6 +66,7 @@ export default function Share() {
   const documents = storedDocuments ?? [];
   const [activeDocId, setActiveDocId] = useState(() => new URLSearchParams(window.location.search).get('doc'));
   const currentDoc = documents.find((doc) => doc.id === activeDocId) ?? null;
+  const keyId = activeDocId ?? NO_DOCUMENT; // nobody needs a document to receive one
 
   if (!currentDoc && documents.length) setActiveDocId(documents[0].id); // none chosen, or a link to one that is not here
 
@@ -98,8 +104,8 @@ export default function Share() {
   // read this ref rather than closing over activeDocId — a plain closure
   // would keep whatever document was selected the moment "Create Secure Sync
   // Bridge" was clicked, even after the reader picked a different one.
-  const activeDocIdRef = useRef(activeDocId);
-  useEffect(() => { activeDocIdRef.current = activeDocId; }, [activeDocId]);
+  const keyIdRef = useRef(keyId);
+  useEffect(() => { keyIdRef.current = keyId; }, [keyId]);
 
   // A link with ?room=CODE opens straight to a one-click join prompt, never
   // an automatic connection to whoever sent it.
@@ -117,10 +123,10 @@ export default function Share() {
     }
     if (message.type === 'package') {
       try {
-        const { privateKey } = await getOrCreateKeyPair(activeDocIdRef.current);
-        const html = await decryptPackage(message, privateKey);
-        setDecrypted({ title: message.title || 'Received document', html, source: 'p2p' });
-        notify(`Received “${message.title}”.`);
+        const { privateKey } = await getOrCreateKeyPair(keyIdRef.current);
+        const received = await openPackage(message, privateKey);
+        setDecrypted({ ...received, source: 'p2p' });
+        notify(`Received “${received.title}”.`);
       } catch {
         notify('That document could not be opened. Ask them to send it again.');
       }
@@ -226,13 +232,14 @@ export default function Share() {
 
   // The active document's real RSA-OAEP keypair, loaded (or generated once) on selection.
   useEffect(() => {
-    if (!activeDocId) return;
+    if (!storedDocuments) return; // still reading: the key of a document may be the one to show
     let alive = true;
-    getOrCreateKeyPair(activeDocId).then(({ publicKeyBase64 }) => {
+    getOrCreateKeyPair(keyId).then(({ publicKeyBase64 }) => {
       if (alive) setMyPublicKey(publicKeyBase64);
     });
     return () => { alive = false; };
-  }, [activeDocId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only whether the list is there, not what is in it
+  }, [keyId, Boolean(storedDocuments)]);
 
   useEffect(() => {
     if (currentDoc) setPackageName(`${currentDoc.title.replace(/\.[^/.]+$/, '')}.documend_secure_package`);
@@ -244,9 +251,8 @@ export default function Share() {
   }, [currentDoc?.id, currentDoc?.title]);
 
   const handleRegenerateKey = async () => {
-    if (!activeDocId) return;
     setKeyRotated(true);
-    const { publicKeyBase64 } = await rotateKeyPair(activeDocId);
+    const { publicKeyBase64 } = await rotateKeyPair(keyId);
     setMyPublicKey(publicKeyBase64);
     notify('New key made. Files locked to the old key can no longer be opened.');
     window.setTimeout(() => setKeyRotated(false), 600);
@@ -313,16 +319,17 @@ export default function Share() {
     setDecrypted(null);
   };
 
-  /** Decrypts a .documend_secure_package against the selected document's private key. */
+  /** Opens a .documend_secure_package with the selected document's private key, or the one from before there was a document. */
   const handleDecryptPackage = async (e) => {
     e.preventDefault();
-    if (!importFile || !activeDocId) return;
+    if (!importFile) return;
     setIsImporting(true);
     try {
       const pkg = JSON.parse(await importFile.text());
-      const { privateKey } = await getOrCreateKeyPair(activeDocId);
-      const html = await decryptPackage(pkg, privateKey);
-      setDecrypted({ title: pkg.title || 'Imported document', html, source: 'file' });
+      const received = await getOrCreateKeyPair(keyId)
+        .then(({ privateKey }) => openPackage(pkg, privateKey))
+        .catch(async () => openPackage(pkg, (await getOrCreateKeyPair(NO_DOCUMENT)).privateKey));
+      setDecrypted({ ...received, source: 'file' });
       notify('File opened.');
     } catch {
       setDecrypted(null);
@@ -445,7 +452,7 @@ export default function Share() {
                   Document key
                 </span>
                 <code className="share-key-code" title={myPublicKey}>
-                  {myPublicKey || 'Choose a document'}
+                  {myPublicKey || '…'}
                 </code>
               </div>
             </div>
@@ -455,7 +462,6 @@ export default function Share() {
                 type="button"
                 className={`share-rotate-key-btn ${keyRotated ? 'is-rotating' : ''}`}
                 onClick={handleRegenerateKey}
-                disabled={!activeDocId}
                 title="Make a new key for this document"
               >
                 <RefreshCw size={14} />
@@ -752,7 +758,7 @@ export default function Share() {
                 <button
                   type="submit"
                   className={`share-action-primary-btn ${isImporting ? 'is-loading' : ''}`}
-                  disabled={isImporting || !importFile || !activeDocId}
+                  disabled={isImporting || !importFile}
                 >
                   {isImporting ? (
                     <>

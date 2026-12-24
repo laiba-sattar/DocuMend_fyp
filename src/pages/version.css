@@ -1873,6 +1873,11 @@ body:has(.dash-dark) {
   padding-bottom: 60px !important;
   color: #e2ece6 !important;
 }
+/* The page itself carries the class too, and would end in an empty strip below the footer. */
+html.dash-dark,
+body.dash-dark {
+  padding-bottom: 0 !important;
+}
 
 .dash-dark .history-hero h1 em { color: #f0a08a !important; }
 .dash-dark .history-document-chip-state { color: #9ec9b1 !important; }

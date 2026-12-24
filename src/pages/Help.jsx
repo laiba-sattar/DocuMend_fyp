@@ -295,14 +295,14 @@ const helpSections = [
         title: 'Ways to sign in',
         tag: 'Account',
         content:
-          'With Google, with a one-time link sent to your email, or with an email address and password. They all reach the same account: if you sign up with a password and later use Google with the same address, it is still you. "Forgot password" sends the same one-time link and lands you on a page where you choose a new password.',
+          'With Google, with a one-time link sent to your email, or with an email address and password. They all reach the same account: if you sign up with a password and later use Google with the same address, it is still you. The first time you do, the old password is removed, because only then is it certain that the address is yours; choose a new one in Settings. "Forgot password" sends the same one-time link and lands you on a page where you choose a new password.',
       },
       {
         id: 'plan-limits',
         title: 'What the plans actually limit',
         tag: 'Plans',
         content:
-          'Basic keeps 10 documents and the last 10 automatic versions of each. Premium removes the document limit and keeps 50 automatic versions; Enterprise keeps 200. Versions you save by hand are never removed, on any plan. These numbers are enforced in the app, not decoration — the eleventh document on Basic is refused with a message saying why. Payments are not connected in this build, so no plan can be bought yet.',
+          'Basic keeps 10 documents and the last 10 automatic versions of each. Premium removes the document limit and keeps 50 automatic versions; Enterprise keeps 200. Versions you save by hand are never removed, on any plan. On every plan, the online space of one account ends at 1000 documents in the list and 200 MB of encrypted copies. These numbers are enforced in the app, not decoration — the eleventh document on Basic is refused with a message saying why. Payments are not connected in this build, so no plan can be bought yet.',
       },
       {
         id: 'sign-out-everywhere',

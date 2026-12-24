@@ -15,7 +15,7 @@
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { verifyFirebaseToken } from '../lib/firebaseToken.js';
-import { ACCESS_TOKEN_LIFETIME, issueRefreshToken, publicUser } from '../lib/tokens.js';
+import { beginSession } from '../lib/tokens.js';
 
 const body = z.object({ idToken: z.string().min(20) });
 
@@ -71,6 +71,17 @@ export default async function firebaseRoutes(app) {
       user = sameEmail;
     }
 
+    // Signing up does not check the address, so an account nobody proved may
+    // have been made by somebody else, waiting for its owner to sign in here.
+    // Its password and its sessions go; the owner can choose a password again.
+    if (user && !user.emailVerified && identity.emailVerified) {
+      const [cleared] = await prisma.$transaction([
+        prisma.user.update({ where: { id: user.id }, data: { passwordHash: null, passwordSalt: null } }),
+        prisma.session.deleteMany({ where: { userId: user.id } }),
+      ]);
+      user = cleared;
+    }
+
     if (user) {
       user = await prisma.user.update({
         where: { id: user.id },
@@ -93,12 +104,9 @@ export default async function firebaseRoutes(app) {
       });
     }
 
-    const refresh = await issueRefreshToken(user.id, request.headers['user-agent']);
     return reply.send({
-      user: publicUser(user),
-      accessToken: app.jwt.sign({ sub: user.id, tier: user.tier }, { expiresIn: ACCESS_TOKEN_LIFETIME }),
-      refreshToken: refresh.token,
-      expiresAt: refresh.expiresAt,
+      ...await beginSession(app, user, request.headers['user-agent'], { proved: true }),
+      mayChoosePassword: true, // without the old one, for as long as this access token lasts
       provider: identity.provider, // 'google.com' or 'password' (the email link)
     });
   });

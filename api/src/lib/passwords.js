@@ -21,8 +21,11 @@ export async function hashPassword(password) {
   return { hash: hash.toString('hex'), salt };
 }
 
-/** Compares in constant time, so the answer's timing never leaks the hash. */
-export async function verifyPassword(password, hash, salt) {
+// Checked when there is no account to check, so that both answers take as long.
+const NOBODY = { hash: '00'.repeat(KEY_BYTES), salt: '00'.repeat(SALT_BYTES) };
+
+/** Compares in constant time, so the answer's timing never leaks the hash, nor whether there is one. */
+export async function verifyPassword(password, hash = NOBODY.hash, salt = NOBODY.salt) {
   const attempt = await derive(password, salt, KEY_BYTES);
   const stored = Buffer.from(hash, 'hex');
   if (stored.length !== attempt.length) return false;

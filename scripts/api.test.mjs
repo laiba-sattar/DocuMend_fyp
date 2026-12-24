@@ -34,7 +34,8 @@ async function call(method, path, { body, token, headers, raw } = {}) {
 async function person(name = 'Sample Writer') {
   people += 1;
   const email = `writer${people}@example.test`;
-  const { data } = await call('POST', '/auth/signup', { body: { email, name, password: PASS } });
+  // From an address of its own, as people are. The server counts what one address does.
+  const { data } = await call('POST', '/auth/signup', { body: { email, name, password: PASS }, headers: { 'x-forwarded-for': `10.8.${people >> 8}.${people & 255}` } });
   return { ...data, id: data.user.id, email, token: data.accessToken };
 }
 

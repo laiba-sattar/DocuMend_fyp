@@ -27,6 +27,7 @@ const SESSION_ONLY_KEY = 'documend.sessionOnly';
 const USER_KEY = 'documend.cachedUser';
 
 let accessToken = null; // memory only: closing the tab forgets it
+let mayChoosePassword = false; // Google or the emailed link proved who this is a moment ago
 
 /* ---------------------------------------------------------------------------
    The refresh token
@@ -180,6 +181,7 @@ async function refreshAccessToken() {
   try {
     const data = await send('/auth/refresh', { method: 'POST', body: { refreshToken } });
     accessToken = data.accessToken;
+    mayChoosePassword = false;
     return 'ok';
   } catch (error) {
     if (unreachable(error)) return 'offline';
@@ -217,6 +219,7 @@ async function authorized(path, options = {}) {
 /** Keeps both tokens, and the profile, after a signup or login. */
 function keepSession(data) {
   accessToken = data.accessToken ?? null;
+  mayChoosePassword = Boolean(data.mayChoosePassword);
   if (data.refreshToken) writeRefreshToken(data.refreshToken);
   return rememberUser(data.user);
 }
@@ -270,20 +273,15 @@ export const api = {
   /**
    * Sets a new password for the signed-in account.
    *
-   * `currentPassword` is only needed when the account already has one — after
-   * arriving by the emailed link there is nothing to type. Our own refresh
-   * token rides along so that this device stays signed in while every other
-   * device is signed out.
+   * `currentPassword` is needed when the account already has one, except right
+   * after arriving by Google or the emailed link: see mayChoosePassword().
+   * This device stays signed in; every other one is signed out.
    */
   setPassword: ({ currentPassword, newPassword }) =>
-    authorized('/auth/password', {
-      method: 'POST',
-      body: {
-        ...(currentPassword ? { currentPassword } : {}),
-        newPassword,
-        refreshToken: readRefreshToken() ?? undefined,
-      },
-    }),
+    authorized('/auth/password', { method: 'POST', body: { ...(currentPassword ? { currentPassword } : {}), newPassword } }),
+
+  /** May this session choose a new password without the old one? */
+  mayChoosePassword: () => mayChoosePassword,
 
   /** Changes the name shown around the app. The email address is fixed. */
   updateProfile: async ({ name }) => rememberUser((await authorized('/auth/me', { method: 'PATCH', body: { name } })).user),

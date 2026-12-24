@@ -10,18 +10,22 @@ import { prisma } from './prisma.js';
 
 const ORDER = { BASIC: 0, PREMIUM: 1, ENTERPRISE: 2 };
 
-/** Fastify hook: rejects with 401 unless the access token is valid. */
+/** What the id of a document may look like. */
+export const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+
+/** Fastify hook: rejects with 401 unless the access token is valid and its session has not ended. */
 export async function requireUser(request, reply) {
   try {
     await request.jwtVerify();
   } catch {
     return reply.code(401).send({ error: 'unauthorized', message: 'Sign in again.' });
   }
-  const user = await prisma.user.findUnique({ where: { id: request.user.sub } });
-  if (!user) {
-    return reply.code(401).send({ error: 'unauthorized', message: 'This account no longer exists.' });
+  const { sid, sub } = request.user;
+  const session = sid ? await prisma.session.findUnique({ where: { id: sid }, include: { user: true } }) : null;
+  if (!session || session.revokedAt || session.userId !== sub) {
+    return reply.code(401).send({ error: 'unauthorized', message: 'Sign in again.' });
   }
-  request.account = user;
+  request.account = session.user;
   return undefined;
 }
 

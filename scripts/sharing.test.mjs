@@ -586,6 +586,63 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     assert.deepEqual([page.errors, guest.errors], [[], []]);
   });
 
+  member('from a phone: the text fits, and a comment in Urdu reads from the right', async (page, open) => {
+    const { address } = await linking(page);
+    const guest = await open('person');
+    await guest.resize(375, 780);
+    await guest.open(address.slice(address.indexOf('/read')));
+    await showsText(guest, 'For your eyes.');
+    const fits = () => guest.run(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(await fits() <= 1, 'the text');
+    await guest.select('your eyes');
+    await guest.click('.shared-comment');
+    await guest.waitFor(() => {
+      const box = document.querySelector('.comment-form textarea')?.getBoundingClientRect();
+      return box && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
+    });
+    const urdu = 'یہ جملہ دوبارہ لکھیں۔';
+    await guest.type(urdu);
+    await guest.click('.comment-send');
+    const right = (who) => who.waitFor((text) => {
+      const node = [...document.querySelectorAll('.comment-text')].find(({ innerText }) => innerText === text);
+      return node && getComputedStyle(node).direction === 'rtl';
+    }, urdu);
+    await right(guest);
+    assert.ok(await fits() <= 1, 'the comment');
+    await page.go('/documents');
+    await page.click('Linked chapter');
+    await page.click('1 comment');
+    await right(page);
+  });
+
+  member('a document with comments is exported without them', async (page, open) => {
+    const { id, address } = await linking(page);
+    const guest = await follow(open, address);
+    await comment(guest, 'your eyes', 'Whose eyes are meant?', '.shared-comment');
+    await page.edit(id);
+    await page.click('Comments');
+    await page.waitFor(() => document.querySelector('.comment-mark'));
+    await page.run(() => {
+      window.printed = [];
+      new MutationObserver((changes) => changes.flatMap(({ addedNodes }) => [...addedNodes]).filter(({ tagName }) => tagName === 'IFRAME').forEach((frame) => {
+        frame.contentWindow.print = () => window.printed.push(frame.contentDocument.documentElement.outerHTML);
+      })).observe(document.body, { childList: true });
+    });
+    await page.click('[title="Download as a Word file"]');
+    const { default: mammoth } = await import('mammoth');
+    const { value } = await mammoth.convertToHtml({ buffer: await page.download('Linked chapter.docx') });
+    assert.match(value, /For your eyes\./);
+    assert.doesNotMatch(value, /Whose eyes|comment/i);
+    await page.click('.editor-file-tab');
+    await page.waitFor(() => document.querySelector('.editor-file-menu'));
+    await page.click('.editor-file-menu [aria-haspopup="menu"]');
+    await page.click('PDF');
+    await page.waitFor(() => window.printed.length === 1);
+    const printed = await page.run(() => window.printed[0]);
+    assert.match(printed, /For your eyes\./);
+    assert.doesNotMatch(printed.slice(printed.indexOf('<body>')), /Whose eyes|comment-mark/);
+  });
+
   member('a deleted link closes at once; another one goes on with the new key, the comments and the changes', async (page, open) => {
     const { id, address } = await linking(page, 'First Reader');
     const second = await makeLink(page, 'Second Reader');
@@ -722,6 +779,51 @@ describe('sending a document directly', { concurrency: 4 }, () => {
     await page.click('Copy link');
     await page.sees('Link copied');
     assert.match(await page.run(() => window.copied[0]), new RegExp(`/share\\?room=${code}$`));
+  });
+
+  member('opened from its link, the Share page holds the code and asks before joining', async (page, open) => {
+    const friend = await open('member', 'Second Person');
+    await page.seed('Sent chapter', '<p>Straight to you.</p>');
+    await page.go('/share');
+    await page.click('Create a code');
+    await page.waitFor(() => document.querySelector('[alt="QR code of the share link"]')?.naturalWidth > 100);
+    const code = await page.run(() => [...document.querySelectorAll('.share-key-code')].at(-1).innerText);
+    await friend.open(`/share?room=${code.toLowerCase()}`);
+    await friend.sees(`Join with code ${code}?`);
+    await page.sees('Waiting');
+    await friend.click('.share-connected-callout .share-copy-key-btn');
+    await page.sees('Ready to send');
+    // This friend has no document of their own yet: the one that arrives is the first.
+    await page.click('Send this document');
+    await friend.sees('Received “Sent chapter”');
+    await friend.click('Save as new document');
+    await friend.at('/editor');
+    await showsText(friend, 'Straight to you.');
+  });
+
+  member('somebody without a document can be sent a locked file, and code in it is taken out', async (page, open) => {
+    const friend = await open('member', 'Second Person');
+    const id = await page.seed('Nasty', '<p>Harmless words.</p>');
+    await page.run(async (doc) => window.parts('storage/documents').updateDocument(doc, { content: '<p>Harmless words.</p><img src="https://tracker.example.test/seen.png" onerror="window.hacked = 1"><script>window.hacked = 1</script><p><a href="javascript:window.hacked=1">press</a></p>' }), id);
+    await friend.go('/share');
+    await friend.waitFor(() => document.querySelector('.share-key-code')?.innerText.startsWith('MIIB'));
+    const key = await friend.run(() => document.querySelector('.share-key-code').innerText);
+    const pkg = await page.run(async (doc, theirs) => {
+      const { content } = await window.parts('storage/documents').getDocument(doc);
+      return JSON.stringify({ documendPackage: 1, title: 'Nasty', ...await window.parts('storage/shareCrypto').encryptForRecipient(content, await window.parts('storage/shareKeys').importPublicKeyBase64(theirs)) });
+    }, id, key);
+    await friend.seed('Made in between'); // the file is still opened, though a document is chosen now
+    await friend.attach('#import-file-input', await app.makeFile('nasty.documend_secure_package', pkg));
+    await friend.click('Open file');
+    await friend.click('Save as new document');
+    await friend.at('/editor');
+    await showsText(friend, 'Harmless words.');
+    const content = await friend.run(async () => {
+      const { getDocument, listDocuments } = window.parts('storage/documents');
+      return (await getDocument((await listDocuments()).find(({ title }) => title === 'Nasty').id)).content;
+    });
+    assert.doesNotMatch(content, /script|onerror|tracker|javascript/);
+    assert.ok(!friend.requests.some(({ url }) => url.includes('tracker.example.test')));
   });
 
   member('offline, Create a code says it cannot reach the server and shows no code', async (page) => {

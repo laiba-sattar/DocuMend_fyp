@@ -1,6 +1,7 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { contentPolicy } from './src/security/contentPolicy.js'
 
 /**
  * A link preview needs the picture as a full address. The site's own address
@@ -23,6 +24,21 @@ function linkPreview() {
   };
 }
 
+/** The rules of src/security/contentPolicy.js, in the built page only: the dev server needs inline code. */
+function pageRules() {
+  let rules;
+  return {
+    name: 'documend-page-rules',
+    apply: 'build',
+    configResolved({ mode, root }) {
+      const env = loadEnv(mode, root, 'VITE_');
+      rules = contentPolicy(env.VITE_API_URL || 'http://localhost:4000', env.VITE_FIREBASE_AUTH_DOMAIN);
+    },
+    // Before anything the page loads, and after the line that names its alphabet.
+    transformIndexHtml: (html) => html.replace(/(<meta charset="[^"]+" \/>)/i, `$1\n    <meta http-equiv="Content-Security-Policy" content="${rules}" />`),
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // The pages are loaded one by one (src/App.jsx). All icons go in one small file, instead of one file for each.
@@ -30,6 +46,7 @@ export default defineConfig({
   plugins: [
     react(),
     linkPreview(),
+    pageRules(),
     // Makes DocuMend installable and lets it open with no connection.
     // The service worker is only built for `npm run build`; the dev server
     // stays as it was. Test it with `npm run build` then `npm run preview`.

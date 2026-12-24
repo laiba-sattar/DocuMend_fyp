@@ -716,6 +716,7 @@ function Editor() {
       if (key === 'f') {
         event.preventDefault();
         setShowFind(true);
+        window.setTimeout(() => document.getElementById('editor-find-input')?.focus(), 0);
       }
       if (key === 'h') {
         event.preventDefault(); // Ctrl+H: find and replace
@@ -1023,7 +1024,11 @@ function Editor() {
 
   const closeFind = () => {
     const match = findQuery ? refreshFind() : null;
-    if (match && canEdit()) editor.chain().focus().setTextSelection(match).run(); // carry on where the search ended
+    if (canEdit()) {
+      const chain = editor.chain().focus(); // carry on writing where the cursor was
+      if (match) chain.setTextSelection(match); // or where the search ended
+      chain.run();
+    }
     updateFind('');
     setReplaceText('');
     setShowFind(false);
