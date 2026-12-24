@@ -181,6 +181,11 @@ password. A row in `db.vaults` means "protected here". `documents.content` and
   `ask: false`.
 - If the account is protected and the key is missing, ask or fail. Never fall
   back to writing plain text.
+- One browser may hold the documents of several accounts. `ownerId` says whose a
+  document or folder is, and `src/storage/owner.js` answers for the account
+  signed in now. **Everything that lists, counts, sends, seals or erases goes
+  through `mineOf()`**; a bare `db.documents.toArray()` shows one person the
+  other's work, and sealing it locks the other one out.
 - `logEvent()` (`src/storage/auditLog.js`) takes a document id and a word like
   `docx`, never text or a title.
 - `npm run test:atrest` covers sealing, the migration being cut off at every
@@ -323,9 +328,11 @@ anything listed here is still live.
   wins and the other text is not kept as a version. A person typing in one tab
   at a time never meets this.
 - **Two accounts in one browser, low:** a document made before 21 Dec 2026 says
-  no account (`ownerId`). If it never reached the server, the first account that
-  signs in after that gets its title in its list. Newer documents go only to the
-  account that made them.
+  no account (`ownerId`). If it never reached the server, it goes to the first
+  account that signs in after that. An empty folder from before 24 Dec 2026 is
+  shown to every account. A text that another account had sealed by mistake
+  before that day is given back when that account unlocks, but not when its
+  owner has set a sync password since.
 - **Track changes, by design:** only words are tracked. Formatting, pictures,
   tables and splitting or joining paragraphs change straight away, and typing
   on `/shared` is not marked (that page has no Track changes button).
