@@ -300,6 +300,7 @@ function Editor() {
   const newerCopy = useLiveQuery(() => newerElsewhere(selectedId), [selectedId]);
   const [loadingChange, setLoadingChange] = useState(false);
   const [reloads, setReloads] = useState(0); // goes up to show the stored text again
+  const [loads, setLoads] = useState(0); // goes up when a text (or an empty page) is put in the editor
 
   const loadedIdRef = useRef(null); // the document currently shown in the editor
   const dirtyIdRef = useRef(null); // set when that document has changes not yet written
@@ -353,6 +354,7 @@ function Editor() {
   const engine = useEngine(editor, {
     enabled: heatmapEnabled,
     docId: selectedId,
+    loads,
     // Read from the record, not from the card. This line has been wrong twice
     // in two different ways — `currentDocument.kind`, then
     // `currentDocument.type` — because the card renames both fields and swaps
@@ -546,6 +548,7 @@ function Editor() {
       loadedIdRef.current = null;
       editor.setEditable(false, false);
       editor.commands.setContent('', { emitUpdate: false });
+      setLoads((count) => count + 1);
       setRemoteNotice(notice);
     };
 
@@ -554,6 +557,7 @@ function Editor() {
       setRemoteNotice(null);
       loadedIdRef.current = null; // loading is not an edit
       editor.commands.setContent(doc.content || '', { emitUpdate: false });
+      setLoads((count) => count + 1);
       // A fresh undo history, so Ctrl+Z can't bring back the previous document.
       editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
       editor.setEditable(true, false);
@@ -603,6 +607,7 @@ function Editor() {
       loadedIdRef.current = null;
       editor.setEditable(false, false);
       editor.commands.setContent('', { emitUpdate: false });
+      setLoads((count) => count + 1);
 
       // With the vault unlocked that text can be fetched right now.
       if (vaultKey) {

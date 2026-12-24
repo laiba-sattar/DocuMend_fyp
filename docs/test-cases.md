@@ -359,7 +359,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 285 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 286 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -543,6 +543,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 | APP-73 | My documents: Recent holds what was changed in the last two days | Pass |
 | APP-74 | Storage is measured when the page opens, and again with Refresh | Pass |
 | APP-75 | a finding that was ignored is back when the document is opened again | Pass |
+| APP-76 | the findings are those of the text on the page, also when it takes long to open or was changed elsewhere | Pass |
 
 ## Sync, sharing, offline
 

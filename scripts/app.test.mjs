@@ -1170,4 +1170,28 @@ describe('what a page begins with', { concurrency: 4 }, () => {
     await page.choose('.editor-document-select select', id);
     await panel('Repeated word', true);
   });
+
+  member('the findings are those of the text on the page, also when it takes long to open or was changed elsewhere', async (page) => {
+    const first = await page.seed('A', '<p>The the same word.</p>', { type: 'Other' });
+    const slow = await page.seed('B', '<p>One , two.</p>', { type: 'Other' });
+    const panel = (words, there) => page.waitFor((text, wanted) => Boolean(document.querySelector('.editor-issues')?.innerText.includes(text)) === wanted, words, there);
+    await page.edit(first);
+    await panel('Repeated word', true);
+    await page.run((late) => {
+      const { documents } = window.parts('storage/db').db;
+      const get = documents.get.bind(documents);
+      documents.get = async (id) => { if (id === late) await new Promise((done) => { setTimeout(done, 1000); }); return get(id); };
+    }, slow);
+    await page.choose('.editor-document-select select', slow);
+    await panel('Space before', true);
+    await panel('Repeated word', false);
+    // Another tab stores a newer text of it.
+    await page.run(async (id) => {
+      const { updateDocument } = window.parts('storage/documents');
+      await updateDocument(id, { content: '<p>Now it says so so.</p>', wordCount: 5 });
+      new BroadcastChannel('documend-documents').postMessage({ type: 'saved', docId: id });
+    }, slow);
+    await panel('Repeated word', true);
+    await panel('Space before', false);
+  });
 });
