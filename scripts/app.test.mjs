@@ -179,6 +179,7 @@ describe('pages', { concurrency: 4 }, () => {
     await page.open('/');
     await page.click('Contact');
     await page.waitFor(() => location.hash === '#contact');
+    assert.deepEqual(await page.run(() => [...document.querySelectorAll('#contact a')].map((link) => link.getAttribute('href'))), ['mailto:documend@gmail.com'], 'only an address that reaches the team');
     assert.equal(await page.run(() => document.querySelectorAll('[role="dialog"], form').length), 0, 'no box that asks for an address and keeps it nowhere');
 
     await page.resize(375, 800);

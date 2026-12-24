@@ -29,13 +29,11 @@ import {
   FilePlus2,
   FileUp,
   FolderPlus,
-  Instagram,
   LockKeyhole,
   Mail,
   Menu,
   MousePointer2,
   PanelRight,
-  Phone,
   ShieldCheck,
   Sparkles,
   Star,
@@ -999,7 +997,7 @@ function LandingPage() {
           </div>
         </section>
 
-        {/* CONTACT — real mailto:/tel: links, so these details are live. */}
+        {/* CONTACT — only what reaches the team. */}
         <section id="contact" className="bg-[#f3eee3] py-24 sm:py-32">
           <div className="container-wide">
             <div className="reveal">
@@ -1007,10 +1005,8 @@ function LandingPage() {
               <p className="mt-4 text-base text-[#53675c] sm:text-lg">Questions about DocuMend or need help getting started?</p>
             </div>
             <div className="mt-12 grid items-center gap-12 lg:grid-cols-[.7fr_1.3fr] lg:gap-16">
-              <div className="reveal space-y-8">
+              <div className="reveal">
                 <div className="flex items-start gap-4"><Mail size={22} className="mt-1 text-[#172d26]" /><div><h3 className="text-base font-semibold text-[#172d26]">Email</h3><p className="mt-1 text-sm text-[#53675c]">Send us a message</p><a href="mailto:documend@gmail.com" className="mt-1 block text-sm font-semibold text-[#172d26] hover:text-[#b67d18]">documend@gmail.com</a></div></div>
-                <div className="flex items-start gap-4"><Phone size={22} className="mt-1 text-[#172d26]" /><div><h3 className="text-base font-semibold text-[#172d26]">Phone</h3><p className="mt-1 text-sm text-[#53675c]">Call our team</p><a href="tel:03001234567" className="mt-1 block text-sm font-semibold text-[#172d26] hover:text-[#b67d18]">0300-1234567</a></div></div>
-                <div className="flex items-start gap-4"><Instagram size={22} className="mt-1 text-[#172d26]" /><div><h3 className="text-base font-semibold text-[#172d26]">Instagram</h3><p className="mt-1 text-sm text-[#53675c]">DM us directly</p><a href="https://instagram.com/documend.support" className="mt-1 block text-sm font-semibold text-[#172d26] hover:text-[#b67d18]">@documend.support</a></div></div>
               </div>
               <div className="reveal reveal-delay-1">
                 <ContactVisual />
