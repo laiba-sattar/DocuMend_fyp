@@ -4,6 +4,8 @@
  * It reads api/prisma/schema.prisma, so it has the same tables, defaults,
  * unique fields and relations as the real one, and it refuses a field the
  * schema does not have. It answers only the Prisma calls the API makes.
+ * What PostgreSQL would not take, it does not take either: a number that is
+ * too big, a date that is none, and the character with code 0.
  *
  * No test ever reaches the team's database: api/src/lib/prisma.js takes the
  * client it finds on `globalThis`, and server.mjs puts this one there first.
@@ -53,6 +55,19 @@ function startingValue(text) {
 
 const value = (item) => (item instanceof Date ? item.getTime() : item);
 
+/** Throws when PostgreSQL would refuse this value in a column of this type. */
+function checkValue(type, item) {
+  if (item === null || item === undefined) return;
+  const right = {
+    String: () => typeof item === 'string' && !item.includes('\0'),
+    Int: () => Number.isInteger(item) && Math.abs(item) < 2 ** 31,
+    Boolean: () => typeof item === 'boolean',
+    DateTime: () => item instanceof Date && item.getUTCFullYear() > 0 && item.getUTCFullYear() < 10000,
+    Bytes: () => item instanceof Uint8Array,
+  }[type];
+  if (right && !right()) throw new Error(`PostgreSQL does not take this ${type}`);
+}
+
 export function createFakeDatabase() {
   const models = readModels();
   const isRelation = (field) => Boolean(models[field?.type]);
@@ -80,8 +95,10 @@ export function createFakeDatabase() {
         const rows = related(model, row, key);
         return rows.some((item) => matches(models[field.type], item, wanted.some ?? wanted));
       }
+      if (typeof wanted === 'string') checkValue(field.type, wanted);
       if (wanted && typeof wanted === 'object' && 'not' in wanted) return value(row[key]) !== value(wanted.not);
       if (wanted && typeof wanted === 'object' && 'gt' in wanted) return value(row[key]) > value(wanted.gt);
+      if (wanted && typeof wanted === 'object' && 'lt' in wanted) return row[key] !== null && value(row[key]) < value(wanted.lt);
       return value(row[key]) === value(wanted);
     });
   }
@@ -130,6 +147,7 @@ export function createFakeDatabase() {
       if (!field) throw new Error(`${model.name} has no field "${key}"`);
       if (isRelation(field) || next === undefined) continue;
       row[key] = next && typeof next === 'object' && 'increment' in next ? row[key] + next.increment : next;
+      checkValue(field.type, row[key]);
     }
     for (const [key, field] of Object.entries(model.fields)) if (field.touched) row[key] = new Date();
   }

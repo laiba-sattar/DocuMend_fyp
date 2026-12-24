@@ -804,6 +804,12 @@ describe('the editor', { concurrency: 4 }, () => {
 
   member('the word count, the zoom and the review panel follow what is done', async (page) => {
     await page.edit(await page.seed('A', `<p>${'word '.repeat(700)}</p>`));
+    // The findings make the panel longer. Its buttons stay where they are, or a click would miss them.
+    const left = () => page.run(() => document.querySelector('.editor-review-collapse').getBoundingClientRect().left);
+    await page.waitFor(() => document.querySelector('.editor-review-collapse')?.getBoundingClientRect().left > 0);
+    const before = await left();
+    await page.waitFor(() => document.querySelectorAll('.editor-heatmap-mark').length > 5);
+    assert.equal(await left(), before);
     await page.sees('700 words');
     await page.click('.editor-zoom [aria-label="Zoom in"]');
     await page.sees('110%');

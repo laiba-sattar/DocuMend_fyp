@@ -170,6 +170,7 @@ async function openPage(browser, home, api, { installed = false, context = null 
   const requests = []; // { method, url, body }
   const errors = []; // what the page's own code complained about
   const questions = []; // confirm() and prompt() texts, answered with `page.answer`: true, false or words
+  const visitors = []; // the made-up sites of standIn()
   const page = {
     requests, errors, questions, answer: true,
 
@@ -291,6 +292,25 @@ async function openPage(browser, home, api, { installed = false, context = null 
       const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector });
       await send('DOM.setFileInputFiles', { nodeId, files: [].concat(files) });
     },
+    /** Drops a file on something, as dragging it from the desktop does. */
+    drop: (selector, name, content, type = '') => page.waitFor((where, title, bytes, kind) => {
+      const target = document.querySelector(where);
+      if (!target) return false;
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File([Uint8Array.from(atob(bytes), (char) => char.charCodeAt(0))], title, { type: kind }));
+      const { x, y, width, height } = target.getBoundingClientRect();
+      for (const event of ['dragenter', 'dragover', 'drop']) target.dispatchEvent(new DragEvent(event, { dataTransfer, bubbles: true, cancelable: true, clientX: x + width / 2, clientY: y + height / 2 }));
+      return true;
+    }, selector, name, Buffer.from(content).toString('base64'), type),
+    /**
+     * Plays the part of another site, such as `https://api.crossref.org/*`:
+     * `answer({ method, url, body })` gives what it says, as JSON or as
+     * { status, json }. Without an answer the site cannot be reached.
+     */
+    async standIn(sites, answer) {
+      visitors.push(answer);
+      await send('Fetch.enable', { patterns: [].concat(sites).map((urlPattern) => ({ urlPattern })) });
+    },
     /** Waits for a file to be saved and gives its bytes. */
     async download(name) {
       await until(async () => (await readdir(downloads)).includes(name), `the file ${name}`);
@@ -312,6 +332,8 @@ async function openPage(browser, home, api, { installed = false, context = null 
       const { data } = await send('Page.captureScreenshot', { format: 'png' });
       await writeFile(file, Buffer.from(data, 'base64'));
     },
+    /** A command of the browser itself, for what has no word here. */
+    command: send,
     /** A second tab of this same browser: the same stored documents and sign-in. */
     tab: () => openPage(browser, home, api, { installed, context: browserContextId }),
     /** Lets the page read and write the clipboard, as a person does by allowing it once. */
@@ -328,6 +350,19 @@ async function openPage(browser, home, api, { installed = false, context = null 
       const { request } = params;
       const body = request.postDataEntries?.map(({ bytes }) => Buffer.from(bytes ?? '', 'base64').toString('latin1')).join('') ?? request.postData ?? '';
       requests.push({ method: request.method, url: request.url, body });
+    }
+    if (method === 'Fetch.requestPaused') {
+      const { requestId, request } = params;
+      const said = request.method === 'OPTIONS' ? {} : visitors.map((answer) => answer({ method: request.method, url: request.url, body: request.postData ?? '' })).find(Boolean);
+      if (!said) send('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' });
+      else {
+        send('Fetch.fulfillRequest', {
+          requestId,
+          responseCode: said.status ?? 200,
+          responseHeaders: Object.entries({ 'access-control-allow-origin': '*', 'access-control-allow-headers': request.headers['Access-Control-Request-Headers'] ?? '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' }).map(([name, value]) => ({ name, value })),
+          body: Buffer.from(JSON.stringify(said.json ?? (said.status ? {} : said))).toString('base64'),
+        });
+      }
     }
     if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
     if (method === 'Runtime.consoleAPICalled' && params.type === 'error') {
@@ -363,8 +398,8 @@ const isFree = (port) => new Promise((resolve) => {
   probe.listen(port, '127.0.0.1');
 });
 
-/** Builds the app, or takes the last build when nothing has changed since. Its API address is part of the build. */
-async function buildApp(name) {
+/** Builds the app, or takes the last build when nothing has changed since. Its API address and `env` are part of the build. */
+async function buildApp(name, env) {
   const outDir = path.join(tmpdir(), `documend-tests-${name}`);
   const note = path.join(outDir, 'built.json');
   const version = Math.max(...['src', 'public', 'index.html', 'vite.config.js', 'package-lock.json', 'scripts/test-kit/browser.mjs'].map((file) => newest(path.join(ROOT, file))));
@@ -372,7 +407,7 @@ async function buildApp(name) {
   if (last.version === version && await isFree(last.apiPort)) return last;
 
   const apiPort = await freePort();
-  process.env.VITE_API_URL = `http://localhost:${apiPort}`;
+  Object.assign(process.env, env, { VITE_API_URL: `http://localhost:${apiPort}` });
   await build({
     root: ROOT,
     logLevel: 'error',
@@ -390,8 +425,8 @@ async function buildApp(name) {
   return made;
 }
 
-export async function startApp(name) {
-  const [{ apiPort, outDir }, port, browser] = await Promise.all([buildApp(name), freePort(), launch()]);
+export async function startApp(name, env = {}) {
+  const [{ apiPort, outDir }, port, browser] = await Promise.all([buildApp(name, env), freePort(), launch()]);
   const home = `http://localhost:${port}`;
   const [api, site] = await Promise.all([
     startApi({ origin: home, port: apiPort }),
@@ -399,11 +434,13 @@ export async function startApp(name) {
   ]);
 
   let members = 0;
-  const ask = (path, body) => fetch(api.url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  // Each account comes from an address of its own, as people do. The server counts what one address does.
+  const ask = (path, body) => fetch(api.url + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': `10.9.${members >> 8}.${members & 255}` }, body: JSON.stringify(body) });
 
   return {
     home,
     api,
+    outDir, // the built site, as it goes live
     /**
      * A kind of test that begins with a page of its own: `app.test('member')` or
      * `app.test('person')`. A test that fails leaves screenshots in PICTURES, when that is a folder.
