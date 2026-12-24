@@ -84,6 +84,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import { askToDelete } from '../components/ask';
 import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
@@ -1219,11 +1220,7 @@ function Editor() {
       announce('Open a document first.');
       return;
     }
-    const sure = window.confirm(
-      `Delete “${currentRecord.title}” and its saved versions?\n\n`
-      + 'The text is stored in this browser only, so this cannot be undone.',
-    );
-    if (!sure) return;
+    if (!await askToDelete(currentRecord)) return;
     try {
       dirtyIdRef.current = null; // the autosave must not write it back
       await deleteDocument(currentRecord.id);

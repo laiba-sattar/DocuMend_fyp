@@ -18,6 +18,7 @@ import { AuthProvider } from './components/AuthContext';    // <-- Who is signed
 import { RequireAccount } from './components/RequireAccount';
 import PwaStatus from './components/PwaStatus';                // <-- Offline / new-version notes
 import UnlockDialog from './components/UnlockDialog';          // <-- Sync password, when text is locked (S3)
+import AskDialog from './components/AskDialog';                // <-- "Are you sure?", before deleting
 
 import { laterPage, loadTheRest } from './components/laterPage';
 
@@ -155,6 +156,7 @@ function App() {
         <AuthProvider>
           <Router />
           <UnlockDialog />
+          <AskDialog />
           <PwaStatus />
         </AuthProvider>
       </ThemeProvider>

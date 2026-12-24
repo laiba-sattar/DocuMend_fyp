@@ -67,9 +67,14 @@ Three layers, in this order:
 
 Page styles are class-prefixed so they cannot collide: `landing-`, `signup-`,
 `login-`, `docs-`, `dash-`, `editor-`, `history-`, `features-`, `upload-`,
-`folder-`, `newdoc-`, `share-`, `people-`, `shared-`, `pricing-`, `reset-`. Pick a new prefix for a new page
+`folder-`, `newdoc-`, `share-`, `people-`, `shared-`, `pricing-`, `reset-`, `ask-`. Pick a new prefix for a new page
 and check it against the others first — `.page-heading`, `.sidebar` and
 `.notice` have all collided across files before.
+
+Before anything is deleted, ask with `ask()` (`src/components/ask.js`), never
+with the browser's `confirm()`, `alert()` or `prompt()`; the linter refuses
+those. A new dialog takes its colours from the `--dash-` palette, so it follows
+dark mode. Add it to `DIALOGS` in `scripts/screens.test.mjs`, which checks that.
 
 The workspace palette is declared on `.dash-shell`, deliberately not on
 `:root`, so it cannot leak into the marketing pages. Dark mode is `.dash-dark`

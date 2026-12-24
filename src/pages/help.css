@@ -549,7 +549,7 @@
 .help-modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(16, 43, 36, .55);
   backdrop-filter: blur(6px);
   display: grid;
   place-items: center;
@@ -564,8 +564,8 @@
 }
 
 .help-article-drawer {
-  background: #ffffff;
-  border: 1px solid #e5dfd5;
+  background: var(--dash-card);
+  border: 1px solid var(--dash-line);
   border-radius: 20px;
   max-width: 600px;
   width: 100%;

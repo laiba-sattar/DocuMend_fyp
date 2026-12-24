@@ -20,7 +20,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
-import useEscapeKey from '../components/useEscapeKey';
+import { ask } from '../components/ask';
 import useToast from '../components/useToast';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
@@ -53,8 +53,6 @@ export default function Storage() {
   const [isRefreshing, setIsRefreshing] = useState(true);
   const [report, setReport] = useState(null);
   const [lastCheck, setLastCheck] = useState(null);
-  const [confirmAction, setConfirmAction] = useState(null);
-  useEscapeKey(confirmAction === 'wipe', () => setConfirmAction(null));
   // S7 — bytes the on-device NLI model is using, read from Cache Storage
   // rather than the Dexie-based report above (see engine/nliModelCache.js).
   const [nliBytes, setNliBytes] = useState(0);
@@ -110,8 +108,17 @@ export default function Storage() {
     runStorageDiagnostics();
   };
 
+  const eraseAll = async () => {
+    const count = report?.documentCount ?? 0;
+    const sure = await ask({
+      title: 'Erase everything in this browser?',
+      text: [`${count} ${count === 1 ? 'document' : 'documents'} and all saved versions will be deleted from this browser.`, 'This cannot be undone.'],
+      action: 'Erase everything',
+    });
+    if (sure) handleRunAction('wipe');
+  };
+
   const handleRunAction = async (actionId) => {
-    setConfirmAction(null);
     try {
       if (actionId === 'cache') {
         const removed = await deleteOldAutoVersions(30 * 24 * 60 * 60 * 1000);
@@ -464,7 +471,7 @@ export default function Storage() {
                       <button
                         type="button"
                         className="stor-run-action-btn stor-btn-danger"
-                        onClick={() => setConfirmAction('wipe')}
+                        onClick={eraseAll}
                         aria-label="Erase everything in this browser"
                       >
                         Erase
@@ -477,42 +484,6 @@ export default function Storage() {
           </section>
         </div>
       </main>
-
-      {/* Confirmation Dialog Modal */}
-      {confirmAction === 'wipe' && (
-        <div className="stor-modal-backdrop" role="presentation">
-          <div className="stor-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="stor-erase-title">
-            <div className="stor-dialog-head">
-              <div className="stor-dialog-icon-danger">
-                <AlertOctagon size={24} />
-              </div>
-              <div>
-                <h2 id="stor-erase-title">Erase everything in this browser?</h2>
-                <p>
-                  This permanently deletes <strong>{report?.documentCount ?? 0} {report?.documentCount === 1 ? 'document' : 'documents'}</strong> and
-                  all saved versions from this browser. This cannot be undone.
-                </p>
-              </div>
-            </div>
-            <div className="stor-dialog-actions">
-              <button
-                type="button"
-                className="stor-btn-quiet"
-                onClick={() => setConfirmAction(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="stor-btn-danger-confirm"
-                onClick={() => handleRunAction('wipe')}
-              >
-                Erase everything
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Workspace Dialog Modal */}
       <WorkspaceModal

@@ -29,6 +29,7 @@ const URDU = 'پانی کے معیار کا جائزہ';
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
 const PAGES = ['/dashboard', '/documents', '/editor', '/version', '/create-document', '/create-folder', '/upload', '/settings', '/storage', '/share', '/set-password', '/features', '/pricing', '/help'];
+const DIALOGS = [['/documents', 'Delete Chapter one'], ['/settings', 'Close account'], ['/version', 'Create snapshot'], ['/share', 'Show QR code'], ['/help', '.help-quick-card'], ['/dashboard', 'Log out']]; // and what opens them
 const stored = (page, id) => page.run(async (doc) => window.parts('storage/documents').getDocument(doc), id);
 const titles = (page) => page.run(async () => (await window.parts('storage/documents').listDocuments()).map(({ title }) => title));
 const openId = (page) => page.run(() => new URLSearchParams(location.search).get('doc'));
@@ -182,12 +183,30 @@ describe('first screens', { concurrency: 4 }, () => {
     await page.seed('Going', '<p>Words.</p>');
     await page.seed('Staying', '<p>Words.</p>');
     await page.go('/documents');
-    page.answer = false;
+    // Only the red button deletes: not the second click of a double click, Enter, Esc or the Back button.
+    const closes = () => page.waitFor(() => !document.querySelector('.ask-dialog'));
+    await page.click('[aria-label="Delete Going"]', { times: 2 });
+    await page.asked(/“Going” and its saved versions/, false);
     await page.click('[aria-label="Delete Going"]');
-    await page.asked(/Delete.*Going/);
+    await page.waitFor(() => document.activeElement?.innerText === 'Cancel');
+    await page.press('Enter');
+    await closes();
+    assert.equal(await page.run(() => document.activeElement?.getAttribute('aria-label')), 'Delete Going', 'back where it was');
+    await page.click('[aria-label="Delete Going"]');
+    await page.waitFor(() => document.querySelector('.ask-dialog'));
+    await page.press('Escape');
+    await closes();
+    await page.go('/dashboard');
+    await page.go('/documents');
+    await page.click('[aria-label="Delete Going"]');
+    await page.waitFor(() => document.querySelector('.ask-dialog'));
+    await page.run(() => history.back());
+    await page.at('/dashboard');
+    await closes();
+    await page.go('/documents');
     assert.equal((await titles(page)).length, 2);
-    page.answer = true;
     await page.click('[aria-label="Delete Going"]');
+    await page.asked(/“Going” and its saved versions/);
     await page.waitFor(() => !document.querySelector('[aria-label="Delete Going"]'));
     await page.reload();
     await page.sees('Staying');
@@ -913,8 +932,9 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
     const faint = [];
     for (const theme of ['dark', 'light']) {
       if (theme === 'light') { await page.go('/dashboard'); await page.click('Dark mode'); }
-      for (const address of PAGES) {
+      for (const [address, opener] of [...PAGES.map((name) => [name]), ...DIALOGS]) {
         await visit(page, address);
+        if (opener) await page.click(opener);
         await page.run(() => new Promise((resolve) => { setTimeout(resolve, 900); })); // until it has come up
         faint.push(...(await page.run(() => {
           const pen = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
@@ -923,6 +943,8 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
           const light = (color) => { const [r, g, b] = color.map((part) => { const c = part / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
           const found = [];
           const seen = new Set();
+          const dialog = document.querySelector('.ask-dialog .dash-modal, [role="dialog"]');
+          if (dialog && (light(read(getComputedStyle(dialog).backgroundColor)) < 0.2) !== Boolean(document.querySelector('.dash-dark'))) found.push('a dialog of the other theme');
           const walker = document.createTreeWalker(document.querySelector('#root'), NodeFilter.SHOW_TEXT);
           while (walker.nextNode()) {
             const node = walker.currentNode.parentElement;
@@ -954,6 +976,7 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
           }
           return found;
         })).map((what) => `${address}, ${theme}: ${what}`));
+        if (opener) await page.press('Escape');
       }
     }
     assert.deepEqual(faint, []);
@@ -1002,6 +1025,7 @@ describe('signing in with a link from an email', { concurrency: 4 }, () => {
     const used = new Set();
     await page.standIn('https://identitytoolkit.googleapis.com/*', ({ url, body }) => {
       const sent = body ? JSON.parse(body) : {};
+      if (url.includes('sendOobCode') && !sent.email.includes('@')) return { status: 400, json: { error: { code: 400, message: 'INVALID_EMAIL' } } };
       if (url.includes('sendOobCode')) { mails.push(sent); return { email: sent.email }; }
       if (url.includes('signInWithEmailLink')) {
         if (sent.email === 'somebody.else@example.test') return { status: 400, json: { error: { code: 400, message: 'INVALID_EMAIL' } } };
@@ -1023,6 +1047,9 @@ describe('signing in with a link from an email', { concurrency: 4 }, () => {
     const mails = await firebase(page);
     await page.open('/login');
     await page.click('Get a sign-in link by email');
+    await page.fill('#social-email', 'not an address');
+    await page.press('Enter');
+    await page.sees('That email address does not look right.');
     await page.fill('#social-email', 'link@example.test');
     await page.press('Enter');
     await page.waitFor(() => localStorage.getItem('documend.signInEmail'));

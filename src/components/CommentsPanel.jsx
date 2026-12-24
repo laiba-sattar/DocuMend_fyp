@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, MessageSquarePlus, MessageSquareText, Reply, RotateCcw, Trash2 } from 'lucide-react';
 import { MAX_COMMENT } from '../share/comments.js';
 import { shareMessage } from '../share/sharedDocs';
+import { ask } from './ask';
 import './comments-panel.css';
 
 const when = (date) => new Date(date).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
@@ -84,9 +85,9 @@ function Thread({ thread, comments, isOwner }) {
       setBusy(false);
     }
   };
-  const remove = (comment) => {
-    const question = comment.replies?.length ? 'Delete this comment and its replies?' : 'Delete this comment?';
-    if (window.confirm(question)) run(() => comments.remove(comment.id), 'It could not be deleted. Try again.');
+  const remove = async (comment) => {
+    const text = `${comment.replies?.length ? 'The comment and its replies' : 'The comment'} will be deleted. This cannot be undone.`;
+    if (await ask({ title: 'Delete comment?', text, action: 'Delete' })) run(() => comments.remove(comment.id), 'It could not be deleted. Try again.');
   };
   const deleteButton = (comment) => (isOwner || comment.author.isYou) && (
     <button type="button" onClick={() => remove(comment)} disabled={busy}><Trash2 size={13} /> Delete</button>

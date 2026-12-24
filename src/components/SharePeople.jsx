@@ -9,6 +9,7 @@ import {
 import ShareLinks from './ShareLinks';
 import { SharingNeeds, ShareState } from './ShareState';
 import { useAction } from './useAction';
+import { ask } from './ask';
 import './share-people.css';
 
 /**
@@ -52,14 +53,16 @@ export default function SharePeople({ docId, title, onNotify }) {
     onNotify(`${entry.email} can now ${value === 'EDIT' ? 'edit it' : 'only read it and comment'}.`);
   }, 'That could not be changed. Try again.');
 
-  const remove = (entry) => {
-    const unread = isBehind(row)
-      ? '\n\nThere is a change you have not loaded yet. Open the document and load it first if you want to keep it.'
-      : '';
-    const sure = window.confirm(
-      `Stop sharing “${title}” with ${entry.email}?\n\n`
-      + `They can no longer open it. This cannot take back what they already read or copied.${unread}`,
-    );
+  const remove = async (entry) => {
+    const sure = await ask({
+      title: 'Stop sharing?',
+      text: [
+        `${entry.email} will no longer be able to open “${title}”.`,
+        'This cannot take back what they already read or copied.',
+        ...(isBehind(row) ? ['There is a change you have not loaded yet. Open the document and load it first if you want to keep it.'] : []),
+      ],
+      action: 'Stop sharing',
+    });
     if (!sure) return;
     run(async () => {
       await removePerson(docId, entry.id);
@@ -67,8 +70,9 @@ export default function SharePeople({ docId, title, onNotify }) {
     }, 'They could not be removed, so they still have access. Try again.');
   };
 
-  const forget = () => {
-    if (!window.confirm(`Delete all comments on “${title}”?\n\nThis cannot be undone.`)) return;
+  const forget = async () => {
+    const text = [`All comments on “${title}” will be deleted.`, 'This cannot be undone.'];
+    if (!await ask({ title: 'Delete comments?', text, action: 'Delete' })) return;
     run(async () => {
       await deleteComments(docId);
       onNotify('The comments were deleted.');
@@ -94,7 +98,7 @@ export default function SharePeople({ docId, title, onNotify }) {
       <div className="share-card-body-panel">
         <SharingNeeds status={status} />
         {status === 'unlocked' && !person && (
-          <form className="people-form" onSubmit={find}>
+          <form className="people-form" onSubmit={find} noValidate>
             <div className="people-field people-field-wide">
               <label htmlFor="people-email">Their email address</label>
               <input id="people-email" type="email" required autoComplete="off" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="name@example.com" />

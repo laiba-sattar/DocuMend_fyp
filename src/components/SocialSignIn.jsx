@@ -103,7 +103,7 @@ export function SocialSignIn({ onMessage = () => {}, buttonClass = 'login-social
       </div>
 
       {asking && (
-        <form className="social-email-form" onSubmit={sendLink}>
+        <form className="social-email-form" onSubmit={sendLink} noValidate>
           <label htmlFor="social-email">
             <span className="dash-sr">Your email address</span>
             <input

@@ -22,6 +22,7 @@ import {
 import { MobileDrawer, MobileTopbar, Sidebar, WorkspaceModal } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import { ask } from '../components/ask';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { buildExtensions } from '../editor/extensions';
@@ -256,13 +257,18 @@ export default function SharedDocument() {
   const comments = useComments(editor, shared ? { id, revision: commentRevision, keyVersion, keyFor } : null, showComments);
 
   const leave = async () => {
-    if (!window.confirm(`Remove “${shared.title}” from your list?\n\nYou can only open it again if its owner shares it once more.`)) return;
+    const sure = await ask({
+      title: 'Remove from your list?',
+      text: `You can open “${shared.title}” again only if its owner shares it once more.`,
+      action: 'Remove',
+    });
+    if (!sure) return;
     try {
       await leaveShared({ id, personId: shared.personId });
       dirtyRef.current = false;
       navigate('/documents?view=shared');
     } catch (error) {
-      window.alert(shareMessage(error, 'It could not be removed. Try again.'));
+      setNotice(shareMessage(error, 'It could not be removed. Try again.'));
     }
   };
 

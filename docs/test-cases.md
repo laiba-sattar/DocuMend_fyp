@@ -362,7 +362,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 390 pass**, in about 13 minutes.
+Run on 25 Dec 2026: **all 390 pass**, in about 13 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -394,7 +394,8 @@ ended both (ten pages, APP-71). All of it is fixed.
 ## What the new tests found
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
-The three rows with SHR-43 to 48 were found by hand that day, on the live site.
+The three rows with SHR-43 to 48 were found by hand that day, on the live site;
+two of the day after say so.
 
 **Safety**
 
@@ -430,6 +431,8 @@ The three rows with SHR-43 to 48 were found by hand that day, on the live site.
 | Leaving a page in the first moments of a first visit could keep the next one waiting for its storage: a sign-in from an email stayed on "Signing you in..." | The browser lets go of the page that was left | SCR-52 |
 | Closing Find with nothing found left the cursor nowhere, so what was typed next was lost; and Ctrl+F did nothing while Find was open | The cursor goes back to the page, or to the Find field | APP-34 |
 | A mistyped address, when an emailed link is opened on another device, ended the sign-in | It is asked for on the page, and can be typed again | SCR-45 |
+| The questions before deleting, and the note about a mistyped address, were the browser's own (25 Dec) | They are DocuMend's own, in light and dark; Enter, Esc, Back and a double click delete nothing | SCR-08, 42, 44 |
+| In dark mode the dialogs of Version history stayed light, and Log out had a button that could not be seen (25 Dec) | Every dialog follows the theme | SCR-42 |
 
 ## The server
 

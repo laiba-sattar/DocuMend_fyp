@@ -46,6 +46,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import { ask, askToDelete } from '../components/ask';
 import SharedWithMe from '../components/SharedWithMe';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
@@ -437,11 +438,7 @@ function MyDocuments() {
    * there is no copy on a server to fetch back.
    */
   const removeDocument = async (doc) => {
-    const sure = window.confirm(
-      `Delete “${doc.title}” and its saved versions?\n\n`
-      + 'This cannot be undone.',
-    );
-    if (!sure) return;
+    if (!await askToDelete(doc)) return;
     try {
       await deleteDocument(doc.id);
       announce(`“${doc.title}” was deleted.`);
@@ -459,9 +456,11 @@ function MyDocuments() {
   const removeFolder = async () => {
     if (!currentFolder) return;
     const up = folderById.get(parentOf(currentFolder))?.name ?? 'the top level';
-    const sure = window.confirm(
-      `Delete the folder “${currentFolder.name}”?\n\nNothing inside it is deleted. Its documents and folders move up to ${up}.`,
-    );
+    const sure = await ask({
+      title: 'Delete folder?',
+      text: `“${currentFolder.name}” will be deleted. Its documents and folders are kept and move up to ${up}.`,
+      action: 'Delete',
+    });
     if (!sure) return;
     try {
       const movedTo = await deleteFolder(currentFolder.id);
