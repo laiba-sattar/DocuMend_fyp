@@ -226,6 +226,27 @@ describe('first screens', { concurrency: 4 }, () => {
     }
   });
 
+  visitor('leaving in the first moments of a first visit does not keep the next page waiting for its storage', async (page) => {
+    await page.open('/login');
+    // Databases that are still being made when the page is left. How far each one gets is chance, so there are many.
+    await page.run(() => {
+      for (let i = 0; i < 40; i += 1) {
+        const making = indexedDB.open(`half-made-${i}`);
+        making.onupgradeneeded = () => { making.result.createObjectStore('rows'); };
+      }
+      location.href = '/signup';
+    });
+    await page.waitFor(() => location.pathname === '/signup' && document.querySelector('#root')?.childElementCount);
+    const held = await page.run(async () => {
+      const names = Array.from({ length: 40 }, (_, i) => `half-made-${i}`);
+      const free = new Set();
+      for (const name of names) indexedDB.open(name).onsuccess = () => free.add(name);
+      for (let i = 0; i < 80 && free.size < names.length; i += 1) await new Promise((resolve) => { setTimeout(resolve, 100); });
+      return names.filter((name) => !free.has(name));
+    });
+    assert.deepEqual(held, []);
+  });
+
   member('the address of a document opens nothing for another account', async (page, open) => {
     const id = await page.seed('Only mine', '<p>The hidden sentence.</p>');
     await page.waitFor(async () => (await window.parts('storage/db').db.syncQueue.count()) === 0);
@@ -720,15 +741,25 @@ describe('settings, plans and storage', { concurrency: 4 }, () => {
     const before = await read();
     // The two that need the network ask for something else first; they have tests of their own.
     const plain = before.map(([name]) => name).filter((name) => !/different words|online/i.test(name));
-    for (const name of plain) await page.run((label) => [...document.querySelectorAll('.set-v2-switch')].find((node) => node.innerText.trim() === label).querySelector('input').click(), name);
+    const changed = before.map(([name, on]) => [name, plain.includes(name) ? !on : on]);
+    const pressAll = async () => {
+      for (const name of plain) await page.run((label) => [...document.querySelectorAll('.set-v2-switch')].find((node) => node.innerText.trim() === label).querySelector('input').click(), name);
+    };
+    /** The screen shows what is stored, a moment after it is. Says which switch is wrong if it never does. */
+    const shows = async (wanted) => {
+      await page.waitFor((all) => JSON.stringify([...document.querySelectorAll('.set-v2-switch')].map((node) => [node.innerText.trim(), node.querySelector('input').checked])) === all, JSON.stringify(wanted)).catch(() => {});
+      assert.deepEqual(await read(), wanted);
+    };
+    await pressAll();
+    await shows(changed);
     await page.reload();
     await open();
-    const after = Object.fromEntries(await read());
-    for (const [name, on] of before) if (plain.includes(name)) assert.equal(after[name], !on, name);
-    for (const name of plain) await page.run((label) => [...document.querySelectorAll('.set-v2-switch')].find((node) => node.innerText.trim() === label).querySelector('input').click(), name);
+    await shows(changed);
+    await pressAll();
+    await shows(before);
     await page.reload();
     await open();
-    assert.deepEqual(await read(), before);
+    await shows(before);
   });
 
   member('Features: the search finds, and a switch there is the switch in Settings', async (page) => {
@@ -972,6 +1003,7 @@ describe('signing in with a link from an email', { concurrency: 4 }, () => {
       const sent = body ? JSON.parse(body) : {};
       if (url.includes('sendOobCode')) { mails.push(sent); return { email: sent.email }; }
       if (url.includes('signInWithEmailLink')) {
+        if (sent.email === 'somebody.else@example.test') return { status: 400, json: { error: { code: 400, message: 'INVALID_EMAIL' } } };
         if (used.has(sent.oobCode)) return { status: 400, json: { error: { code: 400, message: 'INVALID_OOB_CODE' } } };
         used.add(sent.oobCode);
         const now = Math.floor(Date.now() / 1000);
@@ -1007,12 +1039,19 @@ describe('signing in with a link from an email', { concurrency: 4 }, () => {
     await page.click('Back to sign in');
   });
 
-  visitor('opened on another device, it asks which address it was sent to', async (page) => {
+  visitor('opened on another device, it asks which address it was sent to, until it is the right one', async (page) => {
     await firebase(page);
-    page.answer = 'other.device@example.test';
     await page.open('/login');
     await page.open(link('two'));
-    await page.asked(/Which email address/);
+    await page.sees('Confirm your email address');
+    await page.type('not an address'); // the cursor is in the field already
+    await page.press('Enter');
+    await page.sees('does not look like an email address');
+    await page.fill('[type="email"]', 'somebody.else@example.test');
+    await page.press('Enter');
+    await page.sees('sent to another address');
+    await page.fill('[type="email"]', 'other.device@example.test');
+    await page.press('Enter');
     await page.at('/dashboard');
     assert.equal(await page.run(() => window.parts('storage/db') && document.body.innerText.includes('Other')), true, 'the name comes from the address');
   });

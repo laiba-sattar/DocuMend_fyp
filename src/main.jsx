@@ -1,3 +1,4 @@
+import './letGo'; // before anything opens a database
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles';

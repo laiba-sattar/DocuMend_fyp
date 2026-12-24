@@ -359,7 +359,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 373 pass**, in about 12 minutes.
+Run on 24 Dec 2026: **all 374 pass**, in about 12 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -420,6 +420,8 @@ Found on 24 Dec 2026 by SAF, SCR and SHR-39 to 42, and fixed the same day.
 | Somebody without a document could not receive one | They can | SHR-41, 42 |
 | The review panel's buttons jumped aside when the first findings arrived, so a click at that moment missed | They stay in place | APP-44 |
 | In dark mode the front page ended in an empty strip below the footer | It ends at the footer | SCR-01 |
+| Leaving a page in the first moments of a first visit could keep the next one waiting for its storage: a sign-in from an email stayed on "Signing you in..." | The browser lets go of the page that was left | SCR-52 |
+| A mistyped address, when an emailed link is opened on another device, ended the sign-in | It is asked for on the page, and can be typed again | SCR-45 |
 
 ## The server
 
@@ -635,6 +637,7 @@ Found on 24 Dec 2026 by SAF, SCR and SHR-39 to 42, and fixed the same day.
 | SCR-09 | ten documents with long names: no card lies over another, and no word sticks out | Pass |
 | SCR-10 | every page opens by its own address, and again after a reload | Pass |
 | SCR-11 | the address of a document opens nothing for another account | Pass |
+| SCR-52 | leaving in the first moments of a first visit does not keep the next page waiting for its storage | Pass |
 | | **writing** | |
 | SCR-12 | closing the tab right after typing asks first; once saved it does not | Pass |
 | SCR-13 | typing fast loses no letter, and the page answers in between | Pass |
@@ -673,7 +676,7 @@ Found on 24 Dec 2026 by SAF, SCR and SHR-39 to 42, and fixed the same day.
 | SCR-43 | with the Tab key alone, you always see where you are | Pass |
 | | **signing in with a link from an email** | |
 | SCR-44 | asked for on the sign-in page, the link opens the workspace; a second time it says it was used | Pass |
-| SCR-45 | opened on another device, it asks which address it was sent to | Pass |
+| SCR-45 | opened on another device, it asks which address it was sent to, until it is the right one | Pass |
 | SCR-46 | Forgot password: the link leads to a page for a new one, which does not ask for the old | Pass |
 | SCR-47 | when Google cannot be reached, the sign-in page stays and says so | Pass |
 | | **code hidden in what people bring in** | |
