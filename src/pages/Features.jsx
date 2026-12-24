@@ -382,10 +382,8 @@ export default function Features() {
    */
   const toggleCheckFamily = (item) => {
     const allOn = item.checkIds.every((id) => !mutedChecks.includes(id));
-    const muted = allOn
-      ? [...new Set([...mutedChecks, ...item.checkIds])]
-      : mutedChecks.filter((id) => !item.checkIds.includes(id));
-    setMutedChecks(muted);
+    // From the stored list: the one on screen may not have the last switch in it yet.
+    setMutedChecks((muted) => [...muted.filter((id) => !item.checkIds.includes(id)), ...(allOn ? item.checkIds : [])]);
     notify(allOn
       ? `The editor will stop flagging: ${item.title.toLowerCase()}.`
       : `Back on: ${item.title.toLowerCase()}.`);

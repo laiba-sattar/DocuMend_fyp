@@ -40,8 +40,12 @@ export async function getPreference(key) {
   return row?.value ?? DEFAULTS[key];
 }
 
-export async function setPreference(key, value) {
-  await db.settings.put({ key, value });
+/** `next` is the new value, or a function that makes it from the one stored now. */
+export function setPreference(key, next) {
+  return db.transaction('rw', db.settings, async () => {
+    const value = typeof next === 'function' ? next(await getPreference(key)) : next;
+    await db.settings.put({ key, value });
+  });
 }
 
 /** Reads a preference and gives back a setter, like useState but it persists. */
