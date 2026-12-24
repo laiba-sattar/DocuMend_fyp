@@ -467,21 +467,21 @@ describe('documents', { concurrency: 4 }, () => {
     assert.equal((await stored(page, id)).content, '<p>The original.</p>');
   });
 
-  member('the Basic plan stops at ten documents, whichever way one is made', async (page) => {
-    for (let count = 1; count <= 10; count += 1) await page.seed(`Document ${count}`);
+  member('the Basic plan stops at 50 documents, whichever way one is made', async (page) => {
+    for (let count = 1; count <= 50; count += 1) await page.seed(`Document ${count}`);
     await page.go('/create-document');
     await page.fill('#newdoc-name', 'One too many');
     await page.click('.newdoc-primary');
-    await page.sees('The Basic plan keeps 10 documents');
+    await page.sees('The Basic plan keeps 50 documents');
     await page.go('/documents');
     await page.click('[aria-label="Make a copy of Document 1"]');
-    await page.sees('The Basic plan keeps 10 documents');
+    await page.sees('The Basic plan keeps 50 documents');
     await page.go('/upload');
     await page.waitFor(() => document.querySelector('input[type=file]'));
-    await page.attach('input[type=file]', await app.makeFile('eleventh.txt', 'Some text.'));
+    await page.attach('input[type=file]', await app.makeFile('one-more.txt', 'Some text.'));
     await page.click('Import document');
-    await page.sees('The Basic plan keeps 10 documents');
-    assert.equal(await howMany(page), 10);
+    await page.sees('The Basic plan keeps 50 documents');
+    assert.equal(await howMany(page), 50);
   });
 
   member('with the keyboard alone: the name box has the cursor, Enter makes the document, and the page gets the cursor', async (page) => {

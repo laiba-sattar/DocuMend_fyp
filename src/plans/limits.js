@@ -1,7 +1,7 @@
 /**
  * limits.js — where the plan stops being a list and starts being a rule.
  *
- * A pricing page that says "10 documents" and then lets you make a hundred is
+ * A pricing page that says "50 documents" and then lets you make a hundred is
  * decoration. This module is what makes the number true, and it is deliberately
  * small: one place that knows the signed-in plan, and one check that the
  * storage layer calls before creating a document.

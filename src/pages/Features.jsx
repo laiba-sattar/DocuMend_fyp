@@ -312,7 +312,7 @@ const otherCapabilities = [
   {
     id: 'plans',
     title: 'Plans that mean something',
-    description: 'Basic keeps 10 documents and 10 automatic versions each; Premium removes the first limit and raises the second.',
+    description: 'Basic keeps 50 documents and 10 automatic versions each; Premium removes the first limit and raises the second.',
     group: 'Account',
     status: 'now',
     where: 'Pricing',

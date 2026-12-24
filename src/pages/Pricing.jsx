@@ -443,7 +443,7 @@ export default function Pricing() {
                 <>
                   <h2 className="pricing-usage-title">Basic is free, and it is the whole editor.</h2>
                   <p className="pricing-usage-line">
-                    Ten documents, every writing check, import and export, version history.
+                    50 documents, every writing check, import and export, version history.
                     No card, because there is nothing to pay.
                   </p>
                   <div className="pricing-trust-bits">
