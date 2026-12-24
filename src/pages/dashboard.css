@@ -239,6 +239,7 @@
 
 .dash-tool-btn {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 6px;
   border: 0;
@@ -343,7 +344,7 @@
 
 .dash-storage { border: 1px solid var(--dash-line); border-radius: 22px; background: var(--dash-sand); padding: 20px; }
 .dash-storage-head { display: flex; align-items: center; justify-content: space-between; }
-.dash-storage-figures { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 16px; }
+.dash-storage-figures { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 16px; }
 .dash-storage-value { font-size: 30px; line-height: 1; color: var(--dash-ink); }
 .dash-storage-value span { font-size: 17px; }
 .dash-storage-used { font-size: 11px; color: var(--dash-ink-soft); }
@@ -366,6 +367,7 @@
 /* Beside the sidebar a tablet has room for two cards in a row, not four. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .dash-quick-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .dash-storage .dash-link-btn { font-size: 14px; }
 }
 
 @media (min-width: 768px) {

@@ -104,6 +104,7 @@ table { text-indent: 0; border-color: inherit; border-collapse: collapse; }
 ol, ul, menu { list-style: none; }
 img, svg, video, canvas, audio, iframe, embed, object { vertical-align: middle; display: block; }
 img, video { max-width: 100%; height: auto; }
+.lucide { flex-shrink: 0; }
 button, input, select, optgroup, textarea { font: inherit; color: inherit; background-color: transparent; border-radius: 0; }
 ::placeholder { opacity: 1; color: color-mix(in oklab, currentcolor 50%, transparent); }
 textarea { resize: vertical; }

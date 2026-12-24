@@ -860,15 +860,35 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
     return lost.length ? `out of reach: ${lost.map((node) => node.ariaLabel || node.innerText).join(', ')}` : '';
   });
 
-  member('no page is cut off on a small phone, a phone on its side, or with the browser zoomed to 150% and 200%', async (page) => {
+  /** Buttons whose few words break, or whose icon does not stand beside them. Tiles are laid out in a column on purpose. */
+  const inTwoRows = (page) => page.run(() => {
+    const rows = [...document.querySelectorAll('main button, main a')].filter((node) => {
+      const { display, flexDirection } = getComputedStyle(node);
+      const words = node.innerText.trim();
+      if (!words || words.length > 28 || !node.offsetWidth || display === 'grid' || flexDirection === 'column') return false;
+      const lines = [];
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(walker.currentNode);
+        const boxes = [...range.getClientRects()].filter(({ width }) => width > 1);
+        if (boxes.some(({ top }) => top >= boxes[0].bottom)) return true;
+        lines.push(...boxes);
+      }
+      const icon = node.querySelector('svg')?.getBoundingClientRect();
+      return Boolean(icon?.width) && !lines.some(({ top, bottom }) => top < icon.bottom && bottom > icon.top);
+    });
+    return rows.length ? `in two rows: ${rows.map((node) => node.innerText.replace(/\s+/g, ' ')).join(', ')}` : '';
+  });
+
+  member('no page is cut off and no button breaks into two rows, on small screens and with the browser zoomed to 150% and 200%', async (page) => {
     await page.seed(`${LONG_NAME} and on`, '<h1>One</h1><p>Some words.</p>');
     const wrong = [];
-    for (const [what, width, height] of [['small phone', 320, 640], ['phone on its side', 812, 375], ['150%', 960, 600], ['200%', 720, 450]]) {
+    for (const [what, width, height] of [['small phone', 320, 640], ['phone on its side', 812, 375], ['small laptop', 1024, 700], ['150%', 960, 600], ['200%', 720, 450]]) {
       await page.resize(width, height);
       for (const address of PAGES) {
         await visit(page, address);
-        const over = await tooWide(page);
-        if (over) wrong.push(`${address}, ${what}: ${over}`);
+        for (const fault of [await tooWide(page), await inTwoRows(page)]) if (fault) wrong.push(`${address}, ${what}: ${fault}`);
       }
     }
     assert.deepEqual(wrong, []);

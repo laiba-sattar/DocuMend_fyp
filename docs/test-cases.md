@@ -395,7 +395,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 The three rows with SHR-43 to 48 were found by hand that day, on the live site;
-two of the day after say so.
+three of the day after say so.
 
 **Safety**
 
@@ -433,6 +433,7 @@ two of the day after say so.
 | A mistyped address, when an emailed link is opened on another device, ended the sign-in | It is asked for on the page, and can be typed again | SCR-45 |
 | The questions before deleting, and the note about a mistyped address, were the browser's own (25 Dec) | They are DocuMend's own, in light and dark; Enter, Esc, Back and a double click delete nothing | SCR-08, 42, 44 |
 | In dark mode the dialogs of Version history stayed light, and Log out had a button that could not be seen (25 Dec) | Every dialog follows the theme | SCR-42 |
+| The arrow of “Set one” and “See plans” stood below the words, and on narrow windows the words of some buttons broke into two or three lines (25 Dec) | Every button is one row, with its icon beside the words; when there is no room the whole button moves down | SCR-39 |
 
 ## The server
 
@@ -680,7 +681,7 @@ two of the day after say so.
 | SCR-37 | Plans: annual prices differ, and Premium says that payments are not connected | Pass |
 | SCR-38 | Storage: a picture makes the size grow, and Clear takes only automatic versions older than 30 days | Pass |
 | | **phones, zoom, light and dark** | |
-| SCR-39 | no page is cut off on a small phone, a phone on its side, or with the browser zoomed to 150% and 200% | Pass |
+| SCR-39 | no page is cut off and no button breaks into two rows, on small screens and with the browser zoomed to 150% and 200% | Pass |
 | SCR-40 | writing on a phone: every tab can be reached, and the line stays above the keyboard | Pass |
 | SCR-41 | importing a file and adding a photo on a phone | Pass |
 | SCR-42 | all text can be read, on every page, in light and in dark | Pass |

@@ -648,12 +648,14 @@
 
 .stor-header-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
 
 .stor-action-capsule-btn {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   background: var(--dash-gold);

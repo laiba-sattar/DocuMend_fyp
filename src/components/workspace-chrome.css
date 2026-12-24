@@ -539,6 +539,7 @@
   padding: 0;
   color: var(--dash-gold-ink);
   font: 600 10px inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 .dash-link-btn:hover { color: var(--dash-forest); }
