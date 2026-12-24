@@ -820,6 +820,14 @@ describe('the editor', { concurrency: 4 }, () => {
     const shows = (tab, words) => tab.waitFor((wanted) => document.querySelector('.ProseMirror')?.innerText.includes(wanted), words);
     try {
       await second.open('/dashboard');
+      await second.run(() => { // its own saves wait while `held` is set
+        const { setTimeout: later, setInterval: again } = window;
+        window.setTimeout = (work, ms, ...rest) => later(function due() {
+          if (window.held && ms === 1000) later(due, 50);
+          else work(...rest);
+        }, ms);
+        window.setInterval = (work, ms, ...rest) => again(() => { if (!window.held) work(...rest); }, ms);
+      });
       await second.edit(id);
       // Typed in one tab: the other shows it, as nothing of its own waits to be saved.
       await second.click('.ProseMirror');
@@ -830,10 +838,12 @@ describe('the editor', { concurrency: 4 }, () => {
       await page.click('.ProseMirror');
       await page.press('End');
       await second.press('End');
+      await second.run(() => { window.held = true; });
       await second.type(' Two.');
-      // Tab two saves by itself a second after typing: tab one types and saves inside that second.
       await page.type(' One.');
       await page.press('Control+s');
+      await page.waitFor(async (doc) => (await window.parts('storage/documents').getDocument(doc)).content.includes('One.'), id);
+      await second.run(() => { window.held = false; });
       await second.sees('also changed in another tab');
       await shows(page, 'Two.');
       const kept = await page.run(async (doc) => {
