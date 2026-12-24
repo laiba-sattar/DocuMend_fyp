@@ -4,9 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/build-engine.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/build-engine.mjs",
     "build": "vite build",
-    "build:engine": "wasm-pack build engine --target web --out-dir ../src/engine/pkg --release",
+    "build:engine": "node scripts/build-engine.mjs --required",
     "lint": "oxlint",
     "test": "node --test --test-force-exit --test-concurrency=1 \"scripts/*.test.mjs\"",
     "test:accounts": "node --test scripts/account-share.test.mjs",

@@ -3,7 +3,7 @@
  *
  * Analysis runs here, not on the page, so a long document never freezes the
  * cursor. The worker first tries to load the Rust engine (WebAssembly); if that
- * file has not been built yet it quietly uses the JavaScript version instead,
+ * file is not there (no Rust on this computer) it uses the JavaScript version,
  * and tells the page which one is running.
  *
  * Messages in:  { type: 'analyze', id, text, outline, kind, style }
@@ -16,8 +16,7 @@
  *               { type: 'nli-result', id, issues, ms }
  *               { type: 'refcheck-result', id, state, issues, summary, message? }
  *
- * Build the Rust engine with:
- *   wasm-pack build engine --target web --out-dir ../src/engine/pkg
+ * `npm run dev` and `npm run build` build the Rust engine (scripts/build-engine.mjs).
  *
  * The NLI pass (S7, see nli.js) is separate from the engine above on purpose:
  * it is JavaScript-only (a transformer cannot run inside the Rust/WASM

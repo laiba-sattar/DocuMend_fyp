@@ -179,10 +179,11 @@ only, and how `src/plans/limits.js` and the API learn about a paid plan.
 
 ## 7. Quality (any time, each its own small PR)
 
-- **7a. Rust engine in every build:** today `src/engine/pkg` exists only after a
-  manual `wasm-pack build`, so a fresh clone silently uses the JavaScript
-  fallback. Make the build produce it, or decide to commit it.
-  (`npm run test:engine` is part of the checks since 7d.)
+- **7a. Rust engine in every build:** (Built 24 Dec 2026,
+  `scripts/build-engine.mjs`.) `npm run dev` and `npm run build` build it when it
+  is missing or `engine/` has changed. Without the Rust tools they say so and use
+  the JavaScript copy of the checks. It is not committed: 4.5 MB for each change,
+  and it could fall behind its source.
 - **7b. Split the bundle:** (Built 24 Dec 2026.) Every page has a file of its own
   (`src/components/laterPage.jsx`). JavaScript for the front page: 1,461 kB
   before (433 kB compressed), now 452 kB (135 kB compressed).

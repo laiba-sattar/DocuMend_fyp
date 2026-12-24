@@ -18,12 +18,15 @@ The page never calls the engine directly; it uses the hook.
 ## Building the Rust engine
 
 ```
-wasm-pack build engine --target web --out-dir ../src/engine/pkg
+npm run build:engine
 ```
 
-The output lands in `src/engine/pkg/` and is **not** committed (it is rebuilt
-from the Rust source). Without it the worker quietly uses the JavaScript
-fallback, so the app always works.
+`npm run dev` and `npm run build` do the same first (`scripts/build-engine.mjs`).
+It builds only when the output is missing or `engine/` has changed since; the
+value in `src/engine/pkg/built-from.txt` tells. The output lands in
+`src/engine/pkg/` and is **not** committed. Without Rust and wasm-pack the
+terminal says so and the worker uses the JavaScript fallback, so the app always
+works.
 
 Run the engine's own tests (no internet needed):
 

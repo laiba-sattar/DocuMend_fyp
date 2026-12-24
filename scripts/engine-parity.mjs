@@ -8,7 +8,7 @@
  *   npm run test:engine
  *
  * Needs the Rust engine built first:
- *   npx wasm-pack build engine --target web --out-dir ../src/engine/pkg
+ *   npm run build:engine
  *
  * Exit code: 0 all agree, 1 they disagree, 2 the Rust build is missing.
  */
@@ -24,7 +24,7 @@ const binary = path.join(pkg, 'documend_engine_bg.wasm');
 
 if (!fs.existsSync(glue) || !fs.existsSync(binary)) {
   console.error('The Rust engine is not built, so there is nothing to compare.');
-  console.error('Build it with:  npx wasm-pack build engine --target web --out-dir ../src/engine/pkg');
+  console.error('Build it with:  npm run build:engine');
   process.exit(2);
 }
 
