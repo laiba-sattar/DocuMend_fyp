@@ -20,9 +20,11 @@
  * in IndexedDB. The original file's bytes are never stored or uploaded --
  * that is the privacy promise the dialog makes, so keep it that way.
  * The recent-imports list keeps metadata (name, type, size, date, document
- * id) in localStorage.
+ * id, account) in localStorage. Everybody who uses this browser is in it; the
+ * page shows the entries of the account signed in now.
  */
 import { useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import './upload-document.css';
 import {
   ArrowLeft,
@@ -55,7 +57,8 @@ import { useTheme } from '../components/theme';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { IMPORT_ACCEPT, IMPORT_EXTENSIONS, importFile } from '../editor/importers';
-import { createDocument, hasDocument, updateDocument } from '../storage/documents';
+import { createDocument, hasDocument, listDocuments, updateDocument } from '../storage/documents';
+import { accountId } from '../storage/owner';
 
 const RECENT_STORAGE_KEY = 'documend-recent-documents';
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -159,6 +162,10 @@ export default function UploadDocument() {
   const [noticeKind, setNoticeKind] = useState('info');
   const [recentDocuments, setRecentDocuments] = useState(readRecentDocuments);
   const [importedDocId, setImportedDocId] = useState(null);
+  // Entries from before 24 Dec 2026 name no account: their document tells whose they are.
+  const ownIds = useLiveQuery(async () => (await listDocuments()).map((doc) => doc.id), []) ?? [];
+  const isOwn = (entry) => (entry.ownerId ? entry.ownerId === accountId() : ownIds.includes(entry.docId));
+  const ownRecent = recentDocuments.filter(isOwn);
 
   useEffect(() => {
     if (!dialog) return undefined;
@@ -261,9 +268,11 @@ export default function UploadDocument() {
         type: getType(file.name),
         size: file.size,
         importedAt: Date.now(),
+        ownerId: accountId(),
       };
       setRecentDocuments((current) => {
-        const next = [entry, ...current.filter((item) => item.name !== entry.name)].slice(0, 6);
+        const own = current.filter((item) => isOwn(item) && item.name !== entry.name);
+        const next = [entry, ...own.slice(0, 5), ...current.filter((item) => !isOwn(item))];
         writeRecentDocuments(next);
         return next;
       });
@@ -606,9 +615,9 @@ export default function UploadDocument() {
                 </button>
               </div>
 
-              {recentDocuments.length ? (
+              {ownRecent.length ? (
                 <div className="upload-recent-list">
-                  {recentDocuments.map((document) => (
+                  {ownRecent.map((document) => (
                     <div className="upload-recent-item" key={document.id}>
                       <button
                         type="button"

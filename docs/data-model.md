@@ -25,7 +25,7 @@ Indexed: `id` (key), `folderId`, `category`, `updatedAt`
 | `wordCount` | `0` | |
 | `status` | `"draft"` | `draft` / `done` |
 | `syncStatus` | `"local"` | `local` / `queued` / `synced` (S9) |
-| `ownerId` | `"cm4…"` | the account that made it (since 21 Dec 2026). `src/sync/metadata.js` tells no other account about it. Older records have none until the first account sends them. Not indexed |
+| `ownerId` | `"cm4…"` | the account that made it (since 21 Dec 2026). No other account in this browser sees, sends, seals or erases it (`src/storage/owner.js`). Older records have none until an account that has them in its list, or is the first to send them, signs in; `"another-account"` when the server only says it is not this one's. Not indexed |
 | `issueCount` | `0` | set by the engine (S6) |
 | `createdAt`, `updatedAt` | `1789000000000` | |
 
@@ -53,6 +53,7 @@ Indexed: `id` (key), `parentId`, `name`
 | `name` | `"Legal drafts"` | |
 | `color` | `"gold"` | saffron, sage, coral, lavender, sky, gold |
 | `parentId` | `"root"` | |
+| `ownerId` | `"cm4…"` | the account that made it (since 24 Dec 2026). An older folder goes to the account that has something in it; an empty one is shown to everybody |
 | `createdAt` | | |
 
 ### `versions`

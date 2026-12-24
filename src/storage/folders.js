@@ -6,6 +6,7 @@
  */
 import { db, newId } from './db';
 import { queueUpsert } from '../sync/metadata';
+import { accountId, mineOf } from './owner';
 
 export const ROOT_FOLDER = { id: 'root', name: 'Root level', meta: 'Main directory' };
 
@@ -15,15 +16,16 @@ export async function createFolder({ name, color = 'gold', parentId = 'root' }) 
     name: name.trim(),
     color,
     parentId,
+    ownerId: accountId(),
     createdAt: Date.now(),
   };
   await db.folders.add(folder);
   return folder;
 }
 
-/** A–Z by name. */
-export function listFolders() {
-  return db.folders.orderBy('name').toArray();
+/** This account's folders, A–Z by name. */
+export async function listFolders() {
+  return mineOf(await db.folders.orderBy('name').toArray());
 }
 
 /**
@@ -50,7 +52,7 @@ export async function deleteFolder(id) {
 /** Root first, then saved folders, each with a small "n files" line for the pickers. */
 export async function listFolderOptions() {
   const [folders, documents] = await Promise.all([listFolders(), db.documents.toArray()]);
-  const countIn = (id) => documents.filter((doc) => doc.folderId === id).length;
+  const countIn = (id) => mineOf(documents).filter((doc) => doc.folderId === id).length;
   const label = (n) => `${n} ${n === 1 ? 'file' : 'files'}`;
   return [
     ROOT_FOLDER,

@@ -12,6 +12,7 @@
  * signed-in user changes, so every one of those paths gets the same answer.
  */
 import { db } from '../storage/db';
+import { mineOf } from '../storage/owner';
 import { limitsFor } from './plans';
 
 let currentTier = 'BASIC';
@@ -26,7 +27,7 @@ export const getCurrentTier = () => currentTier;
 /** How many documents this plan allows, and how many there are. */
 export async function documentAllowance() {
   const allowed = limitsFor(currentTier).documents;
-  const used = await db.documents.count();
+  const used = mineOf(await db.documents.toArray()).length;
   return { used, allowed, left: allowed === Infinity ? Infinity : Math.max(0, allowed - used) };
 }
 

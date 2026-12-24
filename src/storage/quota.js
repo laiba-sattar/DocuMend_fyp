@@ -6,6 +6,7 @@
  * close estimates rather than exact disk bytes.
  */
 import { db } from './db';
+import { accountId, mineOf } from './owner';
 import { textLength } from './textSeal.js';
 
 export const WARN_AT_PERCENT = 80;
@@ -15,8 +16,25 @@ function sizeOf(records) {
   return records.reduce((sum, record) => sum + new Blob([JSON.stringify(record)]).size, 0);
 }
 
+/** This account's documents, folders and versions. */
+async function ownRecords() {
+  const [documents, folders, versions] = await Promise.all([db.documents.toArray(), db.folders.toArray(), db.versions.toArray()]);
+  const others = new Set(documents.map((doc) => doc.id));
+  const mine = mineOf(documents);
+  mine.forEach((doc) => others.delete(doc.id));
+  const ownFolders = mineOf(folders);
+  return {
+    documents: mine,
+    folders: ownFolders,
+    versions: versions.filter((version) => !others.has(version.docId)),
+    /** Is something here another account's? */
+    shared: others.size > 0 || ownFolders.length < folders.length,
+  };
+}
+
+/** What this account keeps here. `usage`, and with it `otherBytes`, is the whole site: the browser counts no accounts. */
 export async function getStorageReport() {
-  const [documents, versions] = await Promise.all([db.documents.toArray(), db.versions.toArray()]);
+  const { documents, versions } = await ownRecords();
   const withText = [...documents, ...versions].filter((record) => textLength(record) > 0);
   const documentsBytes = sizeOf(documents);
   const versionsBytes = sizeOf(versions);
@@ -67,10 +85,28 @@ export async function requestPersistentStorage() {
   }
 }
 
-/** Deletes every document, folder, version and setting on this device. */
+/**
+ * Deletes every document, folder, version, key and setting of this account
+ * from this browser. When somebody else keeps documents here too, theirs stay,
+ * and so do the settings and the activity log, which everybody here shares.
+ */
 export async function wipeAllData() {
-  await db.delete();
-  await db.open(); // recreates the empty database so the app keeps working
+  const { documents, folders, versions, shared } = await ownRecords();
+  if (!shared) {
+    await db.delete();
+    await db.open(); // recreates the empty database so the app keeps working
+    return;
+  }
+  const ids = documents.map((doc) => doc.id);
+  const byDocument = [db.documents, db.shareKeys, db.blobMeta, db.blobQueue, db.shares, db.syncQueue];
+  await db.transaction('rw', [...byDocument, db.folders, db.versions, db.vaults, db.remoteDocs, db.referenceCache], async () => {
+    for (const table of byDocument) await table.bulkDelete(ids);
+    await db.folders.bulkDelete(folders.map((folder) => folder.id));
+    await db.versions.bulkDelete(versions.map((version) => version.id));
+    if (accountId()) await db.vaults.delete(accountId());
+    await db.remoteDocs.clear(); // the list of the account signed in now
+    await db.referenceCache.clear();
+  });
 }
 
 /** "512 B" · "14.2 KB" · "3.4 MB" · "1.2 GB" */

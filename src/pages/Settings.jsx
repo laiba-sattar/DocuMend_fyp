@@ -192,7 +192,7 @@ export default function Settings() {
    * failed request would leave a browser full of documents with no account.
    */
   const closeAccount = async () => {
-    const typed = window.prompt('This erases your account and every document in this browser. It cannot be undone.\n\nType DELETE to confirm.');
+    const typed = window.prompt('This erases your account and all your documents in this browser. It cannot be undone.\n\nType DELETE to confirm.');
     if (typed !== 'DELETE') return;
     try {
       await wipeAllData();
@@ -204,9 +204,9 @@ export default function Settings() {
   };
 
   const clearThisDevice = async () => {
-    if (!window.confirm('Erase every document stored in this browser? Your account stays, but the text is gone for good.')) return;
+    if (!window.confirm('Erase all your documents from this browser? Your account stays, but the text is gone for good.')) return;
     await eraseDocuments();
-    notify('This browser no longer holds any documents.');
+    notify('Your documents were erased from this browser.');
   };
 
   const toggleCheck = (check) => {
@@ -400,7 +400,7 @@ export default function Settings() {
                     <div className="set-v2-strip-copy">
                       <div className="set-v2-strip-title">
                         <Database size={16} className="set-v2-danger-icon" />
-                        <strong className="set-v2-danger-text">Erase the documents in this browser</strong>
+                        <strong className="set-v2-danger-text">Erase your documents in this browser</strong>
                       </div>
                       <p>
                         Your account and document list stay. This cannot be undone{storage?.usage ? ` (${formatBytes(storage.usage)} stored)` : ''}.
@@ -417,7 +417,7 @@ export default function Settings() {
                         <AlertTriangle size={16} className="set-v2-danger-icon" />
                         <strong className="set-v2-danger-text">Close your account</strong>
                       </div>
-                      <p>Erases the account, the document list on the server, and every document in this browser.</p>
+                      <p>Erases the account, the document list on the server, and all your documents in this browser.</p>
                     </div>
                     <button type="button" className="set-v2-danger-btn" onClick={closeAccount}>
                       <Trash2 size={14} /> <span>Close account</span>

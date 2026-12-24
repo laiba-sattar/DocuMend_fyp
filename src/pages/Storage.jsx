@@ -121,7 +121,7 @@ export default function Storage() {
         runStorageDiagnostics();
       } else if (actionId === 'wipe') {
         await eraseDocuments();
-        notify('Everything in this browser was erased.');
+        notify('Your documents were erased from this browser.');
         window.setTimeout(() => window.location.reload(), 800);
       } else if (actionId === 'nli-model') {
         await deleteNliModels();
@@ -449,7 +449,7 @@ export default function Storage() {
                     <td>
                       <div className="stor-action-cell">
                         <strong>Erase everything in this browser</strong>
-                        <span>All documents, saved versions and keys.</span>
+                        <span>All your documents, saved versions and keys.</span>
                       </div>
                     </td>
                     <td>

@@ -14,7 +14,7 @@ import { queueSharedCopy } from '../share/sharedDocs';
 import { assertCanCreateDocument } from '../plans/limits';
 import { ensureUnlocked, fieldsFor, openRecord } from './atRest';
 import { getVaultKey } from './vaultSession';
-import { cachedUser } from '../api/client';
+import { accountId, isMine, mineOf } from './owner';
 import { announceSaved } from './tabs';
 
 /** The Create document screen asks for a type; My documents filters by category. */
@@ -73,7 +73,7 @@ export async function createDocument({
     wordCount: 0,
     status: 'draft',
     syncStatus: 'local',
-    ownerId: cachedUser()?.id ?? null, // only this account's list is told about it (sync/metadata.js)
+    ownerId: accountId(), // nobody else who uses this browser sees it (owner.js)
     createdAt: now,
     updatedAt: now,
   };
@@ -88,17 +88,18 @@ export async function createDocument({
  * password, and throws `vault_locked` if it is not given.
  */
 export async function getDocument(id) {
-  return openRecord(await db.documents.get(id));
+  const record = await db.documents.get(id);
+  return isMine(record) ? openRecord(record) : undefined;
 }
 
 /** Is this document here? Needs no password. */
 export async function hasDocument(id) {
-  return Boolean(await db.documents.get(id));
+  return isMine(await db.documents.get(id));
 }
 
-/** Newest first, without opening any text. */
-export function listDocuments() {
-  return db.documents.orderBy('updatedAt').reverse().toArray();
+/** This account's documents, newest first, without opening any text. */
+export async function listDocuments() {
+  return mineOf(await db.documents.orderBy('updatedAt').reverse().toArray());
 }
 
 /**
@@ -279,7 +280,7 @@ export async function duplicateDocument(id) {
  */
 async function nextCopyTitle(title) {
   const base = (title ?? 'Untitled').replace(/\s*\(copy(?: \d+)?\)$/i, '').trim() || 'Untitled';
-  const taken = new Set((await db.documents.toArray()).map((doc) => doc.title));
+  const taken = new Set((await listDocuments()).map((doc) => doc.title));
   if (!taken.has(`${base} (copy)`)) return `${base} (copy)`;
   let number = 2;
   while (taken.has(`${base} (copy ${number})`)) number += 1;

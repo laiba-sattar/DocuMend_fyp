@@ -209,14 +209,14 @@ const helpSections = [
         title: 'Is my document encrypted on disk?',
         tag: 'Privacy',
         content:
-          'Yes, once you have a sync password (Settings → Account → Sync across devices). From then on the text of every document and every saved version is encrypted in this browser with AES-256, and what was there before is encrypted the first time you unlock. Without a sync password it is not: the text sits in this browser\u2019s own storage, protected only by your computer\u2019s login, so treat this browser profile as you would a folder on your desktop. Some things stay readable either way, because the library needs them before you unlock: titles, folder names, dates, word counts, and the names and notes you give to versions. One limit worth knowing: right after the first encryption, the browser may keep traces of the old, unencrypted copy on the disk until it tidies up its own files.',
+          'Yes, once you have a sync password (Settings → Account → Sync across devices). From then on the text of every document and every saved version is encrypted in this browser with AES-256, and what was there before is encrypted the first time you unlock. Without a sync password it is not: the text sits in this browser\u2019s own storage, protected only by your computer\u2019s login, so treat this browser profile as you would a folder on your desktop. Another DocuMend account in the same browser does not see your documents, but somebody who knows how to look into the browser\u2019s storage can. Some things stay readable either way, because the library needs them before you unlock: titles, folder names, dates, word counts, and the names and notes you give to versions. One limit worth knowing: right after the first encryption, the browser may keep traces of the old, unencrypted copy on the disk until it tidies up its own files.',
       },
       {
         id: 'sync-password',
         title: 'When DocuMend asks for your sync password',
         tag: 'Privacy',
         content:
-          'When you open, create, import or share a document, or look at a saved version, in a tab that has not been unlocked yet. Type it once and that tab stays open until you close it, leave it untouched for 15 minutes, sign out, or choose Lock this device in Settings → Account; a new tab asks again. Locking hides the text on screen, and nothing typed is lost. It works without the internet. If you forget the password, use the backup code that was shown once when you set it up. If you lose both, the documents cannot be opened any more, not in this browser and not on the server, and nobody at DocuMend can open them for you. So keep the code somewhere safe, and keep an exported copy of anything you cannot afford to lose. If someone else signs in to DocuMend in this same browser, they see your titles but cannot open the text.',
+          'When you open, create, import or share a document, or look at a saved version, in a tab that has not been unlocked yet. Type it once and that tab stays open until you close it, leave it untouched for 15 minutes, sign out, or choose Lock this device in Settings → Account; a new tab asks again. Locking hides the text on screen, and nothing typed is lost. It works without the internet. If you forget the password, use the backup code that was shown once when you set it up. If you lose both, the documents cannot be opened any more, not in this browser and not on the server, and nobody at DocuMend can open them for you. So keep the code somewhere safe, and keep an exported copy of anything you cannot afford to lose. Someone else who signs in to DocuMend in this same browser does not see your documents.',
       },
       {
         id: 'activity-log',
@@ -323,7 +323,7 @@ const helpSections = [
         title: 'Erasing your work, or closing your account',
         tag: 'Account',
         content:
-          'Two separate buttons at the bottom of Settings → Account. "Erase the documents in this browser" removes the text and leaves the account. "Close your account" does both: the account, the document list on the server, and every document here. Neither can be undone, and neither can reach documents on your other computers — those you clear from those computers.',
+          'Two separate buttons at the bottom of Settings → Account. "Erase your documents in this browser" removes the text and leaves the account. "Close your account" does both: the account, the document list on the server, and your documents here. Neither can be undone. Neither touches the documents of another account in this browser, and neither can reach documents on your other computers — those you clear from those computers.',
       },
     ],
   },

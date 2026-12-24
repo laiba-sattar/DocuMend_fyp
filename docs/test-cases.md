@@ -345,7 +345,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | SEC-01 | F12 → Network, write a sentence with a rare word, search the requests for it | It is in none of them | yes | |
 | SEC-02 | The same with sync on | Only unreadable data is sent | yes | |
 | SEC-03 | Privacy mode on, in a room with others | Titles are blurred until you point at them, also after a reload | yes | |
-| SEC-04 | Sign out A, sign in B in the same browser | B cannot read A's text, and A's titles never reach B's list, not even those A made offline | yes | |
+| SEC-04 | Sign out A, sign in B in the same browser | B sees none of A's documents, folders or versions, and nothing B does changes them; A finds everything again | yes | |
 | SEC-05 | Paste `<img src=x onerror=alert(1)>` as text, a title and a folder name | It stays plain letters; no window opens | yes | |
 | SEC-06 | Copy a document's address as A and open it as B | B does not get the document | yes | |
 
@@ -362,7 +362,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 384 pass**, in about 13 minutes.
+Run on 24 Dec 2026: **all 390 pass**, in about 13 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -394,6 +394,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 ## What the new tests found
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
+The three rows with SHR-43 to 48 were found by hand that day, on the live site.
 
 **Safety**
 
@@ -410,6 +411,9 @@ Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 | Some odd requests made the server fail | Each gets a clear answer | SAF-18 to 22 |
 | The pages did not say what they may load, or who may frame them | They do, and the browser refuses the rest | SAF-29 to 31, SCR-49, 50 |
 | A document received by code or as a locked file was saved without being cleaned | It is cleaned first, like every other text from outside | SHR-42 |
+| A second account in the same browser saw the first one's documents and folders, and could open, change and delete them | Each account sees and changes only its own | SHR-43, 47 |
+| Its sync password also sealed the first one's text, which the first account could then not open | It seals its own text only, and gives back what it had sealed before | SHR-44, 45 |
+| Erasing the documents, or closing the account, erased everybody's in that browser; and a document deleted without a connection came back when somebody else signed in next | Only its own are erased, and the deletion waits for its own account | SHR-46, 48 |
 
 **The app**
 
@@ -757,6 +761,13 @@ Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 | SHR-22 | the clean-up removes anything that could run, and leaves honest text the same to the letter | Pass |
 | SHR-23 | a second account in the same browser does not get the first one’s documents in its list | Pass |
 | SHR-24 | nor those the first one made without a connection, which reach the first one when it is back | Pass |
+| | **two accounts in one browser** | |
+| SHR-43 | each account sees only its own documents, folders, versions and imports | Pass |
+| SHR-44 | the sync password of the second account leaves the text of the first one alone | Pass |
+| SHR-45 | text the second account had sealed before this was fixed is given back | Pass |
+| SHR-46 | erasing, and closing the account, leave the other account’s documents | Pass |
+| SHR-47 | a document from before accounts were noted goes to the account that has it in its list | Pass |
+| SHR-48 | a document deleted without a connection is taken off its own account’s list, not lost with the next one | Pass |
 | SHR-27 | with a code nobody is sharing, says so and gives the code back to correct | Pass |
 | SHR-28 | offline, Create a code says it cannot reach the server and shows no code | Pass |
 | SHR-29 | the link to a code can be copied | Pass |

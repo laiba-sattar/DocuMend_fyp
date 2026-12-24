@@ -964,3 +964,167 @@ describe('text from outside', { concurrency: 4 }, () => {
     assert.deepEqual(titles(), ['Made offline by the first account']);
   });
 });
+
+describe('two accounts in one browser', { concurrency: 4 }, () => {
+  /** Signs out and signs in as `account`, without leaving the browser. Waits until its list has been compared. */
+  async function change(page, account) {
+    await page.click('Log out');
+    await page.sees('Take a quiet exit?');
+    await page.click('.dash-modal-actions button', { nth: 1 });
+    await page.waitFor(() => !document.querySelector('.dash-shell'));
+    await app.signIn(page, account);
+    await page.run(() => window.parts('sync/metadata').remoteListAsked());
+    await listed(page);
+  }
+  const second = async (open) => (await open('member', 'Second Account')).account;
+  const titles = (page) => page.run(async () => (await window.parts('storage/documents').listDocuments()).map(({ title }) => title));
+  const read = (page, id) => page.run(async (doc) => (await window.parts('storage/documents').getDocument(doc))?.content ?? null, id);
+  /** The record as it stands in the database, whoever it belongs to. */
+  const record = (page, id) => page.run((doc) => window.parts('storage/db').db.documents.get(doc), id);
+
+  member('each account sees only its own documents, folders, versions and imports', async (page, open) => {
+    const first = page.account;
+    const folder = await page.run(async () => (await window.parts('storage/folders').createFolder({ name: 'Zebra folder' })).id);
+    const id = await page.seed('Zebra thesis', '<p>The zebra sentence.</p>', { folderId: folder });
+    await page.run((doc) => window.parts('storage/versions').createVersion(doc, { label: 'Zebra snapshot' }), id);
+    await page.open('/upload');
+    await page.attach('input[type="file"]', await app.makeFile('zebra-import.txt', 'Words from a file.'));
+    await page.click('Import document');
+    await page.sees('Imported 4 words');
+    await listed(page);
+
+    await change(page, await second(open));
+    for (const address of ['/dashboard', '/documents', `/editor?doc=${id}`, '/edit', `/version?doc=${id}`, `/share?doc=${id}`, '/upload', '/create-document', '/storage']) {
+      await page.open(address);
+      await page.waitFor(() => document.querySelector('main, .editor-workspace'));
+      await page.run(() => new Promise((resolve) => { setTimeout(resolve, 500); }));
+      const seen = await page.run(() => document.documentElement.innerText + [...document.querySelectorAll('option, input, [title], [aria-label]')].map((node) => [node.text, node.value, node.title, node.ariaLabel].join()).join());
+      assert.ok(!/zebra/i.test(seen), `${address} shows the first account's work: ${seen.match(/.{0,30}zebra.{0,30}/is)?.[0]}`);
+    }
+    assert.deepEqual(await page.run(async (doc) => [
+      (await window.parts('plans/limits').documentAllowance()).used,
+      (await window.parts('storage/quota').getStorageReport()).documentCount,
+      (await window.parts('storage/versions').listVersions(doc)).length,
+    ], id), [0, 0, 0], 'they do not count for the plan either');
+
+    await change(page, first);
+    assert.deepEqual((await titles(page)).sort(), ['Zebra thesis', 'zebra-import']);
+    assert.match(await read(page, id), /The zebra sentence/);
+    await page.open('/documents');
+    await page.sees('Zebra folder');
+    await page.open('/upload');
+    await page.sees('zebra-import.txt');
+  }, { timeout: 240000 }); // it opens a dozen pages
+
+  member('the sync password of the second account leaves the text of the first one alone', async (page, open) => {
+    const first = page.account;
+    const id = await page.seed('Without a password', '<p>Still readable.</p>');
+    await page.run((doc) => window.parts('storage/versions').createVersion(doc), id);
+    await listed(page);
+    await change(page, await second(open));
+    const own = await page.seed('With a password', '<p>To be sealed.</p>');
+    await protect(page);
+    await page.waitFor(async (doc) => Boolean((await window.parts('storage/db').db.documents.get(doc)).sealed), own);
+    await page.run(() => window.parts('storage/atRest').sealStoredText());
+    assert.equal((await record(page, id)).content, '<p>Still readable.</p>');
+    await change(page, first);
+    assert.equal(await allText(page, id), '<p>Still readable.</p> <p>Still readable.</p>');
+  });
+
+  member('text the second account had sealed before this was fixed is given back', async (page, open) => {
+    const first = page.account;
+    const id = await page.seed('Taken by mistake', '<p>Give this back.</p>');
+    await page.run((doc) => window.parts('storage/versions').createVersion(doc), id);
+    await listed(page);
+    await change(page, await second(open));
+    await protect(page);
+    await page.run(async (doc) => {
+      const { db } = window.parts('storage/db');
+      const { sealFields } = window.parts('storage/textSeal');
+      const sealed = await sealFields(window.parts('storage/vaultSession').peekVaultKey(), '<p>Give this back.</p>');
+      await db.documents.update(doc, sealed);
+      await db.versions.where('docId').equals(doc).modify(sealed);
+    }, id);
+    await page.reload(); // the tab opens the vault again by itself
+    await page.waitFor(async (doc) => {
+      const { db } = window.parts('storage/db');
+      return [await db.documents.get(doc), ...await db.versions.where('docId').equals(doc).toArray()].every(({ content, sealed }) => content && !sealed);
+    }, id);
+    await change(page, first);
+    assert.equal(await allText(page, id), '<p>Give this back.</p> <p>Give this back.</p>');
+  });
+
+  member('erasing, and closing the account, leave the other account’s documents', async (page, open) => {
+    const first = page.account;
+    const folder = await page.run(async () => (await window.parts('storage/folders').createFolder({ name: 'Stays too' })).id);
+    const id = await page.seed('Stays', '<p>Not yours to erase.</p>', { folderId: folder });
+    await page.run((doc) => window.parts('storage/versions').createVersion(doc), id);
+    await listed(page);
+    await change(page, await second(open));
+    const own = await page.seed('Goes', '<p>Words.</p>');
+    await page.run((doc) => window.parts('storage/versions').createVersion(doc), own);
+    await page.open('/storage');
+    await page.click('Erase everything in this browser');
+    await page.sees('1 document');
+    await page.run(() => { window.beforeErasing = true; });
+    await page.click('.stor-btn-danger-confirm');
+    await page.waitFor(() => !window.beforeErasing && document.querySelector('.stor-btn-danger')); // the page loads itself again
+    assert.deepEqual([await record(page, own) ?? null, (await record(page, id)).title], [null, 'Stays']);
+    assert.equal(await page.run((doc) => window.parts('storage/db').db.versions.where('docId').equals(doc).count(), own), 0);
+
+    await page.open('/settings');
+    page.answer = 'DELETE';
+    await page.click('Close account');
+    await page.at('/');
+    page.answer = true;
+    await app.signIn(page, first);
+    assert.equal(await allText(page, id), '<p>Not yours to erase.</p> <p>Not yours to erase.</p>');
+    await page.open('/documents');
+    await page.sees('Stays too');
+  });
+
+  member('a document from before accounts were noted goes to the account that has it in its list', async (page, open) => {
+    const first = page.account;
+    const folder = await page.run(async () => (await window.parts('storage/folders').createFolder({ name: 'Old folder' })).id);
+    const id = await page.seed('Old document', '<p>From November.</p>', { folderId: folder });
+    await listed(page);
+    /** As records looked before 21 Dec 2026. */
+    const forget = () => page.run(async () => {
+      const { db } = window.parts('storage/db');
+      for (const table of [db.documents, db.folders]) await table.toCollection().modify((row) => { delete row.ownerId; });
+    });
+    await forget();
+    await change(page, await second(open));
+    await page.waitFor(async () => (await window.parts('storage/documents').listDocuments()).length === 0);
+    await page.waitFor(async () => (await window.parts('storage/folders').listFolders()).length === 0);
+    await change(page, first);
+    await page.waitFor(async () => (await window.parts('storage/documents').listDocuments()).length === 1);
+    await page.waitFor(async () => (await window.parts('storage/folders').listFolders()).length === 1);
+    assert.match(await read(page, id), /From November/);
+  });
+
+  member('a document deleted without a connection is taken off its own account’s list, not lost with the next one', async (page, open) => {
+    const first = page.account;
+    const id = await page.seed('Deleted on the train', '<p>Words.</p>');
+    await listed(page);
+    const other = await second(open);
+    await page.cutOff(true);
+    await page.run((doc) => window.parts('storage/documents').deleteDocument(doc), id);
+    await page.click('Log out');
+    await page.sees('Take a quiet exit?');
+    await page.click('.dash-modal-actions button', { nth: 1 });
+    await page.waitFor(() => !document.querySelector('.dash-shell'));
+    await page.cutOff(false);
+    await app.signIn(page, other);
+    await page.run(() => window.parts('sync/metadata').remoteListAsked());
+    await page.run(() => new Promise((resolve) => { setTimeout(resolve, 800); }));
+    await page.click('Log out');
+    await page.sees('Take a quiet exit?');
+    await page.click('.dash-modal-actions button', { nth: 1 });
+    await page.waitFor(() => !document.querySelector('.dash-shell'));
+    await app.signIn(page, first);
+    const row = () => app.api.database.rowsOf('DocumentMeta').find((entry) => entry.id === id);
+    for (let tries = 0; tries < 40 && !row().deletedAt; tries += 1) await new Promise((resolve) => { setTimeout(resolve, 250); });
+    assert.ok(row().deletedAt, 'the first account’s list still has it');
+  });
+});
