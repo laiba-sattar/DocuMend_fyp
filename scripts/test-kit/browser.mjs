@@ -264,14 +264,20 @@ async function openPage(browser, home, api, { installed = false, context = null 
       }
     },
     /** Selects words in the editor, as dragging over them does. */
-    select: (words) => page.waitFor((wanted) => {
+    select: (words) => page.waitFor(async (wanted) => {
+      // After a menu or a field the editor takes the cursor back one frame later, with the old selection.
+      await new Promise((resolve) => { requestAnimationFrame(resolve); });
       const walker = document.createTreeWalker(document.querySelector('.ProseMirror'), NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {
         const at = walker.currentNode.data.indexOf(wanted);
         if (at < 0) continue;
         document.querySelector('.ProseMirror').focus();
         getSelection().setBaseAndExtent(walker.currentNode, at, walker.currentNode, at + wanted.length);
-        return new Promise((resolve) => { setTimeout(() => resolve(true), 60); }); // the editor hears of it a moment later
+        await new Promise((resolve) => { setTimeout(resolve, 60); }); // the editor hears of it a moment later
+        const { doc, selection } = document.querySelector('.ProseMirror').editor.state;
+        if (doc.textBetween(selection.from, selection.to) === wanted) return true;
+        getSelection().collapse(walker.currentNode, 0); // the same words chosen again are no news to it: from another place, once more
+        return false;
       }
       return false;
     }, words),

@@ -314,7 +314,7 @@ describe('writing', { concurrency: 4 }, () => {
     await page.edit(await page.seed('A', '<p>alpha beta gamma delta</p>'));
     await page.select('alpha');
     await page.click('[title="Font"]');
-    await page.click('Georgia');
+    await page.click('Verdana');
     await page.select('beta');
     await page.fill('#hr-font-size', '22');
     await page.press('Enter');
@@ -333,7 +333,8 @@ describe('writing', { concurrency: 4 }, () => {
       return ['alpha', 'beta', 'gamma', 'delta'].map(of);
     });
     const [alpha, beta, gamma, delta] = await looks();
-    assert.match(alpha.fontFamily, /Georgia/);
+    assert.match(alpha.fontFamily, /^Verdana/);
+    assert.doesNotMatch(beta.fontFamily, /^Verdana/);
     assert.notEqual(beta.fontSize, alpha.fontSize);
     assert.notEqual(gamma.color, alpha.color);
     assert.notEqual(delta.backgroundColor, alpha.backgroundColor);
