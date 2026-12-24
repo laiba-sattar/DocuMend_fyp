@@ -240,6 +240,13 @@ const helpSections = [
           'Everything except signing in, sync, Share and the optional online reference check works offline: writing, importing, exporting, version history and every other check. Changes to your document list, and documents waiting to sync, wait in a queue and go up the next time you are online.',
       },
       {
+        id: 'install',
+        title: 'Installing DocuMend as an app',
+        tag: 'App',
+        content:
+          'In Chrome and Edge, on a computer or an Android phone, press Install app in the sidebar. On an iPhone or iPad, open DocuMend in Safari, tap Share, then Add to Home Screen. The app has its own window and icon, opens without the internet, and holds the same documents as the browser it was installed from; on an iPhone or iPad it starts empty, and encrypted sync brings your documents over. On a computer you can also open a .docx, .txt or .md file with DocuMend from the file\u2019s own menu.',
+      },
+      {
         id: 'sharing',
         title: 'Sharing a document with someone',
         tag: 'Sharing',

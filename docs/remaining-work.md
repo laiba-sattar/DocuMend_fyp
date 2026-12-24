@@ -199,6 +199,9 @@ only, and how `src/plans/limits.js` and the API learn about a paid plan.
   (`scripts/screens.test.mjs`), the server is attacked by
   `scripts/security.test.mjs`, and what they found is fixed: see the list in
   `docs/test-cases.md`.
+- **7g. An app that can be installed (PWA):** (Built 24 Dec 2026.) Install app in
+  the sidebar, shortcuts, "Open with DocuMend", every page without a connection,
+  and an update that loses nothing (`scripts/pwa.test.mjs`).
 - **7e. `npm audit`:** (Built 24 Dec 2026.) Everything that could be reached is
   fixed, without a major-version jump. Before: 21 for the site and 11 for the
   API. Left: 13 and 7, none of which DocuMend's own use of the package reaches:

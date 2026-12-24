@@ -238,6 +238,20 @@ Found by trying to break it (24 Dec 2026). `npm run test:security` keeps it so.
   from, or sent to, another address must be added there**, or it works in
   `npm run dev` and fails on the live site. Workers are not covered by it.
 
+## The installed app (PWA)
+
+`vite.config.js` holds the manifest and what is kept for use without a
+connection; `src/components/install.js` the Install app button;
+`PwaStatus.jsx` the notes. The service worker exists only in a build: test with
+`npm run test:pwa`, or `npm run build` and `npm run preview`.
+
+- Never change `id` in the manifest: installed apps are known by it.
+- A new version waits for Reload, which first lets every page save
+  (`everythingSaved()` asks through `beforeunload`). A page that can hold unsaved
+  text therefore needs a `beforeunload` that starts saving.
+- `public/screenshots/` is only for the browser's install question, and is not
+  kept for offline use.
+
 ## Git
 
 - Commits are made by whoever is working (Laiba, Umair or Mahnoor). **Never
@@ -261,7 +275,7 @@ Found by trying to break it (24 Dec 2026). `npm run test:security` keeps it so.
 
 ## Tests
 
-`npm test` runs everything except the engine, in about 12 minutes.
+`npm test` runs everything except the engine, in about 13 minutes.
 `scripts/test-kit/` drives the installed Chrome or Edge against a real build and
 the real API code over a database in memory, so no test touches Neon or the live
 site. A test marked `todo` is a known bug: it fails without stopping the run.

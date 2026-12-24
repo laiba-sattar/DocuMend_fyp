@@ -310,11 +310,14 @@ text and wait a second. Empty the page before the next one. In the examples
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
 | OFF-01 | Visit once, turn the Wi-Fi off, reload | The app opens and says you are offline | yes | |
-| OFF-02 | Write, check, export and look at versions while offline | All work | part | |
+| OFF-02 | Write, check, export and look at versions while offline | All work | yes | |
 | OFF-03 | Sign in, sync and share while offline | A clear message, no endless spinner | yes | |
 | OFF-04 | Turn the Wi-Fi on | Titles changed meanwhile reach the account | yes | |
-| OFF-05 | Install the app from the address bar (Chrome) and open it | Its own window, with the right name and icon | no | |
-| OFF-06 | Open the site after a new version went live | "A new version of DocuMend is ready."; nothing typed is lost | no | |
+| OFF-05 | Press Install app in the sidebar (Chrome or Edge), and open DocuMend from the desktop or the phone's home screen | Its own window, with the right name and icon | part | |
+| OFF-06 | Open the site after a new version went live | "A new version of DocuMend is ready."; nothing typed is lost | yes | |
+| OFF-07 | iPhone: open the site in Safari, press Install app and follow it | DocuMend is on the home screen and opens in its own window | part | |
+| OFF-08 | Installed on Windows: right-click a `.docx`, Open with, DocuMend | The import page opens with that file | part | |
+| OFF-09 | Installed: right-click the icon (hold it on a phone) | New document, My documents and Upload are there, and work | part | |
 
 ## 18. Phone, tablet, browsers
 
@@ -359,7 +362,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 373 pass**, in about 12 minutes.
+Run on 24 Dec 2026: **all 383 pass**, in about 13 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -390,7 +393,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 ## What the new tests found
 
-Found on 24 Dec 2026 by SAF, SCR and SHR-39 to 42, and fixed the same day.
+Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 
 **Safety**
 
@@ -681,6 +684,26 @@ Found on 24 Dec 2026 by SAF, SCR and SHR-39 to 42, and fixed the same day.
 | SCR-49 | the page itself refuses code and addresses that are not DocuMend’s own | Pass |
 | SCR-50 | no page of DocuMend breaks its own rules | Pass |
 | SCR-51 | the built site names no place in the source that only the makers should see | Pass |
+
+## The installed app
+
+`npm run test:pwa` · A real build with its service worker, with the connection cut.
+
+| ID | What must be true | Result |
+|---|---|---|
+| | **installing** | |
+| PWA-01 | Chrome finds nothing that stands in the way of installing it | Pass |
+| PWA-02 | the name, the start page, the pictures and the menu of the icon are all there | Pass |
+| PWA-03 | Install app is in the sidebar when the browser allows it, asks once, and goes when it is done | Pass |
+| PWA-04 | on a phone it is in the menu | Pass |
+| PWA-05 | an iPhone, where Safari asks nothing, says how to do it | Pass |
+| | **without a connection** | |
+| PWA-06 | everything the app is made of is kept, and nothing that only the install question needs | Pass |
+| PWA-07 | every page opens, by its address and after a reload | Pass |
+| PWA-08 | a day’s work: make a document, write, check, export, import, and go back to an old version | Pass |
+| PWA-09 | a file opened with DocuMend is ready to import | Pass |
+| | **a new version** | |
+| PWA-10 | says so while somebody writes, waits for Reload, and loses not one letter | Pass |
 
 ## Sync, sharing, offline
 

@@ -20,6 +20,7 @@
     "test:logic": "node --test scripts/logic.test.mjs",
     "test:nli": "node --test scripts/nli-candidates.test.mjs",
     "test:refs": "node --test scripts/reference-lookup.test.mjs",
+    "test:pwa": "node --test --test-force-exit scripts/pwa.test.mjs",
     "test:screens": "node --test --test-force-exit scripts/screens.test.mjs",
     "test:security": "node --test --test-force-exit scripts/security.test.mjs",
     "test:share": "node --test scripts/share-crypto.test.mjs",
