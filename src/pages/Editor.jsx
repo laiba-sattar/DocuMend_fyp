@@ -15,7 +15,7 @@
  * The review panel shows real findings from the ODIE engine (src/engine),
  * which runs in a Web Worker and highlights what it finds on the page.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { EditorState } from '@tiptap/pm/state';
 import './editor.css';
@@ -84,7 +84,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
-import { useAuth } from '../components/AuthContext';
+import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -131,7 +131,8 @@ import FileDialog from '../editor/FileDialog';
 import CitationDialog from '../editor/CitationDialog';
 import InsertDialog from '../editor/InsertDialog';
 import PrivacyPanel from '../editor/PrivacyPanel';
-import IssueHoverCard, { useIssueHover } from '../editor/IssueHoverCard';
+import IssueHoverCard from '../editor/IssueHoverCard';
+import { useIssueHover } from '../editor/useIssueHover';
 import HomeRibbon from '../editor/HomeRibbon';
 import { useEngine } from '../engine/useEngine';
 import { buildTextMap } from '../engine/textmap';
@@ -299,6 +300,7 @@ function Editor() {
   const newerCopy = useLiveQuery(() => newerElsewhere(selectedId), [selectedId]);
   const [loadingChange, setLoadingChange] = useState(false);
   const [reloads, setReloads] = useState(0); // goes up to show the stored text again
+  const [loads, setLoads] = useState(0); // goes up when a text (or an empty page) is put in the editor
 
   const loadedIdRef = useRef(null); // the document currently shown in the editor
   const dirtyIdRef = useRef(null); // set when that document has changes not yet written
@@ -343,15 +345,16 @@ function Editor() {
       attributes: { class: 'editor-prose', 'aria-label': 'Document editor', spellcheck: 'true' },
     },
     onUpdate: ({ editor: instance }) => onEditorUpdateRef.current(instance),
-  }), []);
+  }), [hover.handleHover]);
   const editor = useEditor(editorOptions);
-  editorRef.current = editor;
+  useLayoutEffect(() => { editorRef.current = editor; }, [editor]);
 
   // The ODIE engine (Rust → WebAssembly, in a Web Worker): it re-reads the
   // document about a second after typing stops and reports what it finds.
   const engine = useEngine(editor, {
     enabled: heatmapEnabled,
     docId: selectedId,
+    loads,
     // Read from the record, not from the card. This line has been wrong twice
     // in two different ways — `currentDocument.kind`, then
     // `currentDocument.type` — because the card renames both fields and swaps
@@ -511,17 +514,21 @@ function Editor() {
   }, []);
 
   // Every edit: mark the document dirty, save it once the typing pauses, and keep find matches current.
-  onEditorUpdateRef.current = () => {
-    if (!loadedIdRef.current) return;
-    dirtyIdRef.current = loadedIdRef.current;
-    setIsSaved(false);
-    window.clearTimeout(typingTimerRef.current);
-    typingTimerRef.current = window.setTimeout(saveNow, SAVE_AFTER_TYPING_MS);
-    if (findQueryRef.current) window.requestAnimationFrame(() => refreshFind());
-  };
+  useLayoutEffect(() => {
+    onEditorUpdateRef.current = () => {
+      if (!loadedIdRef.current) return;
+      dirtyIdRef.current = loadedIdRef.current;
+      setIsSaved(false);
+      window.clearTimeout(typingTimerRef.current);
+      typingTimerRef.current = window.setTimeout(saveNow, SAVE_AFTER_TYPING_MS);
+      if (findQueryRef.current) window.requestAnimationFrame(() => refreshFind());
+    };
+  });
 
-  // No document chosen yet: open the most recent one.
+  // No document chosen yet: open the most recent one. An effect on purpose: a document that was
+  // not found sets this to null first, so even the same one is then loaded again.
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- see above
     if (!selectedId && storedDocuments?.length) setSelectedId(storedDocuments[0].id);
   }, [selectedId, storedDocuments]);
 
@@ -541,6 +548,7 @@ function Editor() {
       loadedIdRef.current = null;
       editor.setEditable(false, false);
       editor.commands.setContent('', { emitUpdate: false });
+      setLoads((count) => count + 1);
       setRemoteNotice(notice);
     };
 
@@ -549,6 +557,7 @@ function Editor() {
       setRemoteNotice(null);
       loadedIdRef.current = null; // loading is not an edit
       editor.commands.setContent(doc.content || '', { emitUpdate: false });
+      setLoads((count) => count + 1);
       // A fresh undo history, so Ctrl+Z can't bring back the previous document.
       editor.view.updateState(EditorState.create({ doc: editor.state.doc, plugins: editor.state.plugins }));
       editor.setEditable(true, false);
@@ -598,6 +607,7 @@ function Editor() {
       loadedIdRef.current = null;
       editor.setEditable(false, false);
       editor.commands.setContent('', { emitUpdate: false });
+      setLoads((count) => count + 1);
 
       // With the vault unlocked that text can be fetched right now.
       if (vaultKey) {
@@ -1400,7 +1410,7 @@ function Editor() {
     setDocumentIssues(currentRecord.id, issueCount, engine.counts).catch((error) => {
       console.error('The issue count could not be saved', error);
     });
-  }, [currentRecord, issueCount, engine.status, engine.analyzing, engine.stats]);
+  }, [currentRecord, issueCount, engine.status, engine.analyzing, engine.stats, engine.counts]);
 
   const engineLabel = engine.status === 'ready'
     ? (engine.engineName === 'wasm' ? 'Engine ready' : 'Engine ready (JavaScript)')

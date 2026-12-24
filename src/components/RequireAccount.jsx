@@ -10,7 +10,7 @@
  * the login page flash for a moment on every reload.
  */
 import { useEffect } from 'react';
-import { useAuth } from './AuthContext';
+import { useAuth } from './useAuth';
 import { navigate } from '../router';
 import Waiting from './Waiting';
 

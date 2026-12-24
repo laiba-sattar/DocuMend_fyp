@@ -62,9 +62,7 @@ export default function Share() {
   const [activeDocId, setActiveDocId] = useState(() => new URLSearchParams(window.location.search).get('doc'));
   const currentDoc = documents.find((doc) => doc.id === activeDocId) ?? null;
 
-  useEffect(() => {
-    if (!currentDoc && documents.length) setActiveDocId(documents[0].id); // none chosen, or a link to one that is not here
-  }, [documents, currentDoc]);
+  if (!currentDoc && documents.length) setActiveDocId(documents[0].id); // none chosen, or a link to one that is not here
 
   const [myPublicKey, setMyPublicKey] = useState('');
   const [keyRotated, setKeyRotated] = useState(false);

@@ -65,22 +65,23 @@ export default function Storage() {
   };
   useEffect(() => { refreshNliBytes(); }, []);
 
-  const runStorageDiagnostics = useCallback(async () => {
-    setIsRefreshing(true);
-    try {
-      setReport(await getStorageReport());
+  const measure = useCallback(() => getStorageReport()
+    .then((found) => {
+      setReport(found);
       setLastCheck(Date.now());
-    } catch (error) {
+    })
+    .catch((error) => {
       console.error(error);
       notify('Storage could not be measured in this browser.');
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [notify]);
+    })
+    .finally(() => setIsRefreshing(false)), [notify]);
 
-  useEffect(() => {
-    runStorageDiagnostics();
-  }, [runStorageDiagnostics]);
+  useEffect(() => { measure(); }, [measure]);
+
+  const runStorageDiagnostics = () => {
+    setIsRefreshing(true);
+    measure();
+  };
 
   // Bar widths are a share of the browser quota; tiny non-zero parts stay visible.
   const share = (bytes) => {

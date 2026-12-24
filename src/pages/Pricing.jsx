@@ -41,7 +41,7 @@ import { navigate, usePathname } from '../router';
 import { usePreference } from '../settings/preferences';
 
 // Custom CSS for pricing tier cards, illustrations, and dark mode overrides
-import { useAuth } from '../components/AuthContext';
+import { useAuth } from '../components/useAuth';
 import useToast from "../components/useToast";
 import { PLANS, limitsFor } from '../plans/plans';
 import { documentAllowance } from '../plans/limits';

@@ -248,8 +248,9 @@ hand, are in `docs/test-cases.md`.
 
 `.github/workflows/tests.yml` runs all of it on every pull request and on
 `main`, on Linux. It also applies every migration to an empty PostgreSQL and
-compares the result with `schema.prisma`, and fails above 21 lint warnings:
-lower that number in the file when warnings are fixed, never raise it. A new
+compares the result with `schema.prisma`, and fails on any lint warning. Where a
+warning has to stay, say why on the line above it: `oxlint-disable-next-line
+rule -- reason`. A new
 `scripts/*.test.mjs` is picked up by itself; one that needs a browser has to be
 added to the `browser` job and left out of the `code` job.
 
@@ -258,11 +259,6 @@ added to the `browser` job and left out of the `code` job.
 Verified 21 Dec 2026. Fixed items are removed rather than annotated, so
 anything listed here is still live.
 
-- 21 lint warnings, all React rules: 8 `exhaustive-deps`, 7
-  `set-state-in-effect`, 3 `only-export-components` (`AuthContext.jsx`,
-  `IssueHoverCard.jsx`), 2 `refs` (`Editor.jsx`) and 1 `purity`
-  (`MyDocuments.jsx`). Bringing them down is one of the quality tasks in
-  `docs/remaining-work.md`.
 - **S8 online reference check, low:** Semantic Scholar's keyless tier answers
   most requests with 429, and that 429 has no CORS header, so title lookups
   usually end at CrossRef ("Semantic Scholar did not answer" in the panel). A

@@ -71,6 +71,7 @@ import { formatModified, pageLabel, pagesFor } from '../storage/format';
  * everything, what you touched this week, and what came in from a file.
  */
 const RECENT_WINDOW_MS = 2 * 24 * 60 * 60 * 1000; // "the last day or two"
+const isRecent = (doc) => (doc.updatedAt ?? 0) >= Date.now() - RECENT_WINDOW_MS;
 
 const VIEWS = [
   { id: 'home', label: 'Home', empty: 'No documents yet.' },
@@ -382,11 +383,10 @@ function MyDocuments() {
 
   const filteredDocuments = useMemo(() => {
     const normalized = search.trim().toLowerCase();
-    const freshAfter = Date.now() - RECENT_WINDOW_MS;
 
     const matching = documents.filter((doc) => {
       // The tab comes first: it decides which documents are on the page at all.
-      if (view === 'recent' && (doc.updatedAt ?? 0) < freshAfter) return false;
+      if (view === 'recent' && !isRecent(doc)) return false;
       if (view === 'insert' && !isImported(doc)) return false;
       if (activeType !== 'All' && doc.kind !== activeType) return false;
       if (browsing && folderOf(doc) !== currentId) return false;

@@ -187,7 +187,10 @@ only, and how `src/plans/limits.js` and the API learn about a paid plan.
 - **7b. Split the bundle:** (Built 24 Dec 2026.) Every page has a file of its own
   (`src/components/laterPage.jsx`). JavaScript for the front page: 1,461 kB
   before (433 kB compressed), now 452 kB (135 kB compressed).
-- **7c. Lint:** bring the 21 warnings down without changing behaviour.
+- **7c. Lint:** (Built 24 Dec 2026.) No warnings, and GitHub fails on a new one.
+  19 of the 21 are fixed. Two stay on purpose, with the reason above the line: the
+  editor opens the newest document from an effect (`Editor.jsx`), and an engine
+  that cannot start is reported from one (`useEngine.js`).
 - **7d. CI:** (Built 24 Dec 2026, `.github/workflows/tests.yml`.) Build, lint,
   the npm tests, `cargo test`, the engine comparison and the migrations run on
   every pull request.

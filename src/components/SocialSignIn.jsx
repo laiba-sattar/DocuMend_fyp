@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Mail } from 'lucide-react';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { firebaseAuth, isFirebaseConfigured } from '../firebase';
-import { useAuth } from './AuthContext';
+import { useAuth } from './useAuth';
 import { navigate } from '../router';
 import { LINK_LANDING_PATH, friendly, isEmailLink, sendLinkTo } from '../auth/emailLink';
 import './social-sign-in.css';

@@ -1,7 +1,7 @@
 /**
  * AuthContext.jsx — who is signed in, for the whole app.
  *
- *   const { user, status, signUp, signIn, signOut } = useAuth();
+ * The pages read it with useAuth(), from useAuth.js.
  *
  * status: 'checking' while the stored session is being verified,
  *         'signed-in' | 'signed-out' after that.
@@ -10,7 +10,7 @@
  * good?"). While that is happening the workspace shows a small waiting screen
  * rather than flashing the login page at someone who is in fact signed in.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, cachedUser, hasStoredSession } from '../api/client';
 import { startSync, stopSync } from '../sync/metadata';
 import { clearVaultKey, restoreVaultKey } from '../storage/vaultSession';
@@ -18,8 +18,7 @@ import { afterUnlock } from '../sync/vaultSetup';
 import { stopSharing } from '../share/sharedDocs';
 import { logEvent } from '../storage/auditLog';
 import { setCurrentTier } from '../plans/limits';
-
-const AuthContext = createContext(null);
+import AuthContext from './useAuth';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -185,18 +184,3 @@ export function AuthProvider({ children }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
-
-export function useAuth() {
-  const value = useContext(AuthContext);
-  if (!value) throw new Error('useAuth must be used inside <AuthProvider>.');
-  return value;
-}
-
-/** Is this plan at least `minimum`? `useFeature('PREMIUM')` in a page. */
-const TIER_ORDER = { BASIC: 0, PREMIUM: 1, ENTERPRISE: 2 };
-export function useFeature(minimum) {
-  const { tier } = useAuth();
-  return (TIER_ORDER[tier] ?? 0) >= (TIER_ORDER[minimum] ?? 0);
-}
-
-export default AuthContext;

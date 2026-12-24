@@ -18,7 +18,7 @@ ask the person before writing code.
 4. **Baseline.** Run these and write the results down in the chat, so they can
    be compared afterwards:
    - `npm run build` (must pass)
-   - `npm run lint` (record the warning count; it was 21 on 13 Dec 2026)
+   - `npm run lint` (no warnings since 24 Dec 2026)
    - `npm run test:vault`, `npm run test:share`, `npm run test:nli`,
      `npm run test:refs`, `npm run test:atrest`, `npm run test:accounts`
    - `cargo test` inside `engine/`, if Rust is installed (133 tests passed on
@@ -147,7 +147,7 @@ offline use.
 4. **S10:** Android app with Capacitor.
 5. Images in the editor.
 6. Split the 1.3 MB main bundle with dynamic `import()`.
-7. Bring the 21 lint warnings down.
+7. Bring the 21 lint warnings down. (Done 24 Dec 2026.)
 8. Payments, only if the project scope asks for it.
 
 One item per branch and per pull request. Ask before starting the next one.

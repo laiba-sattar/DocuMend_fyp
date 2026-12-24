@@ -55,8 +55,7 @@ jobs:
           cache-dependency-path: '**/package-lock.json'
       - run: npm ci
       - run: npm ci --prefix api && npm run build --prefix api
-      # Lower the number when warnings are fixed. It never goes up.
-      - run: npm run lint -- --max-warnings=21
+      - run: npm run lint -- --max-warnings=0
       - run: npm run build
       - name: Every suite that needs no browser
         run: node --test --test-force-exit $(ls scripts/*.test.mjs | grep -vE '/(app|sharing)\.')

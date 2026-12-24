@@ -35,7 +35,7 @@ import { usePreference } from '../settings/preferences';
 /** How long to wait after the last keystroke before analysing again. */
 const IDLE_MS = 1200;
 
-export function useEngine(editor, { enabled = true, docId = null, kind = 'Other', style = '' } = {}) {
+export function useEngine(editor, { enabled = true, docId = null, loads = 0, kind = 'Other', style = '' } = {}) {
   const [status, setStatus] = useState('starting');
   // Why the engine is off, or why it fell back to JavaScript. Shown to the reader.
   const [engineReason, setEngineReason] = useState('');
@@ -81,6 +81,7 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
       worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     } catch (error) {
       console.error('The analysis engine could not start', error);
+      // oxlint-disable-next-line react/set-state-in-effect -- the reader has to be told, and there is no worker to report it
       setEngineReason(error?.message ?? String(error));
       setStatus('off');
       return undefined;
@@ -206,10 +207,17 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
 
   useEffect(() => {
     if (!editor || status !== 'ready') return undefined;
-    setDismissed({}); // a new document starts with a clean slate
-    const timer = window.setTimeout(runNow, 150); // let the content load first
+    const timer = window.setTimeout(() => setDismissed({}), 150); // a new document starts with a clean slate
     return () => window.clearTimeout(timer);
   }, [docId, editor, runNow, status]);
+
+  // `loads` goes up when a text is put in the editor: later than the choice of
+  // the document when it takes long to open, and again when it was changed elsewhere.
+  useEffect(() => {
+    if (!editor || status !== 'ready') return undefined;
+    const timer = window.setTimeout(runNow, 150);
+    return () => window.clearTimeout(timer);
+  }, [docId, loads, editor, runNow, status]);
 
   useEffect(() => () => window.clearTimeout(timerRef.current), []);
 

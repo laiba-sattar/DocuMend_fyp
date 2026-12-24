@@ -820,6 +820,14 @@ describe('the editor', { concurrency: 4 }, () => {
     const shows = (tab, words) => tab.waitFor((wanted) => document.querySelector('.ProseMirror')?.innerText.includes(wanted), words);
     try {
       await second.open('/dashboard');
+      await second.run(() => { // its own saves wait while `held` is set
+        const { setTimeout: later, setInterval: again } = window;
+        window.setTimeout = (work, ms, ...rest) => later(function due() {
+          if (window.held && ms === 1000) later(due, 50);
+          else work(...rest);
+        }, ms);
+        window.setInterval = (work, ms, ...rest) => again(() => { if (!window.held) work(...rest); }, ms);
+      });
       await second.edit(id);
       // Typed in one tab: the other shows it, as nothing of its own waits to be saved.
       await second.click('.ProseMirror');
@@ -830,10 +838,12 @@ describe('the editor', { concurrency: 4 }, () => {
       await page.click('.ProseMirror');
       await page.press('End');
       await second.press('End');
+      await second.run(() => { window.held = true; });
       await second.type(' Two.');
-      // Tab two saves by itself a second after typing: tab one types and saves inside that second.
       await page.type(' One.');
       await page.press('Control+s');
+      await page.waitFor(async (doc) => (await window.parts('storage/documents').getDocument(doc)).content.includes('One.'), id);
+      await second.run(() => { window.held = false; });
       await second.sees('also changed in another tab');
       await shows(page, 'Two.');
       const kept = await page.run(async (doc) => {
@@ -1115,5 +1125,83 @@ describe('short messages', () => {
     });
     assert.match(shown.words, /stop flagging/);
     assert.ok(shown.time > 2500 && shown.time < 9000, `it was there for ${Math.round(shown.time)} ms`);
+  });
+});
+
+describe('what a page begins with', { concurrency: 4 }, () => {
+  member('Version history and Share begin with the newest document, also when the link names one that is gone', async (page) => {
+    await page.seed('The older one', '<p>Words.</p>');
+    await page.seed('The newer one', '<p>Words.</p>');
+    const chosen = () => page.waitFor(() => [document.querySelector('h2 bdi'), ...[...document.querySelectorAll('select')].map((list) => list.selectedOptions[0])].some((node) => node?.textContent.includes('The newer one')));
+    for (const address of ['/version', '/version?doc=gone', '/share', '/share?doc=gone']) {
+      await page.go('/dashboard');
+      await page.go(address);
+      await chosen();
+    }
+  });
+
+  member('My documents: Recent holds what was changed in the last two days', async (page) => {
+    const old = await page.seed('From last week');
+    await page.seed('From today');
+    await page.run((id) => window.parts('storage/db').db.documents.update(id, { updatedAt: Date.now() - 3 * 24 * 60 * 60 * 1000 }), old);
+    await page.go('/documents');
+    await page.sees('From last week');
+    await page.click('.docs-tab:nth-of-type(2)');
+    await page.loses('From last week');
+    await page.sees('From today');
+  });
+
+  member('Storage is measured when the page opens, and again with Refresh', async (page) => {
+    await page.go('/storage');
+    const button = '.stor-refresh-btn';
+    await page.waitFor((where) => document.querySelector(where)?.innerText.trim() === 'Refresh', button);
+    const words = await page.run(async (where) => {
+      const node = document.querySelector(where);
+      const seen = [];
+      const watch = new MutationObserver(() => seen.push(node.innerText.trim()));
+      watch.observe(node, { childList: true, subtree: true, characterData: true });
+      node.click();
+      for (let i = 0; i < 300 && seen.at(-1) !== 'Refresh'; i += 1) await new Promise((done) => { setTimeout(done, 20); });
+      return seen;
+    }, button);
+    assert.deepEqual([words[0], words.at(-1)], ['Refreshing…', 'Refresh']);
+  });
+
+  member('a finding that was ignored is back when the document is opened again', async (page) => {
+    const id = await page.seed('A', '<p>The the same word.</p>', { type: 'Other' });
+    const other = await page.seed('B', '<p>One , two.</p>', { type: 'Other' });
+    const panel = (words, there) => page.waitFor((text, wanted) => Boolean(document.querySelector('.editor-issues')?.innerText.includes(text)) === wanted, words, there);
+    await page.edit(id);
+    await panel('Repeated word', true);
+    await page.run(() => [...document.querySelectorAll('.editor-issues > *')].find((node) => node.innerText.includes('Repeated word')).querySelector('.action-ignore').click());
+    await panel('Repeated word', false);
+    await page.choose('.editor-document-select select', other);
+    await panel('Space before', true);
+    await page.choose('.editor-document-select select', id);
+    await panel('Repeated word', true);
+  });
+
+  member('the findings are those of the text on the page, also when it takes long to open or was changed elsewhere', async (page) => {
+    const first = await page.seed('A', '<p>The the same word.</p>', { type: 'Other' });
+    const slow = await page.seed('B', '<p>One , two.</p>', { type: 'Other' });
+    const panel = (words, there) => page.waitFor((text, wanted) => Boolean(document.querySelector('.editor-issues')?.innerText.includes(text)) === wanted, words, there);
+    await page.edit(first);
+    await panel('Repeated word', true);
+    await page.run((late) => {
+      const { documents } = window.parts('storage/db').db;
+      const get = documents.get.bind(documents);
+      documents.get = async (id) => { if (id === late) await new Promise((done) => { setTimeout(done, 1000); }); return get(id); };
+    }, slow);
+    await page.choose('.editor-document-select select', slow);
+    await panel('Space before', true);
+    await panel('Repeated word', false);
+    // Another tab stores a newer text of it.
+    await page.run(async (id) => {
+      const { updateDocument } = window.parts('storage/documents');
+      await updateDocument(id, { content: '<p>Now it says so so.</p>', wordCount: 5 });
+      new BroadcastChannel('documend-documents').postMessage({ type: 'saved', docId: id });
+    }, slow);
+    await panel('Repeated word', true);
+    await panel('Space before', false);
   });
 });

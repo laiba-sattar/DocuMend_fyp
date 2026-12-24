@@ -28,7 +28,7 @@ import {
   Sidebar,
   WorkspaceModal,
 } from '../components/WorkspaceChrome';
-import { useAuth } from '../components/AuthContext';
+import { useAuth } from '../components/useAuth';
 import { BrandMark } from '../components/BrandMark';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
@@ -258,12 +258,16 @@ function CompareModal({ versions, onClose, onRestore }) {
   );
 }
 
+const NO_VERSIONS = []; // until they have been read
+
 export default function VersionHistory() {
   // Real documents and their saved versions, from IndexedDB.
   const storedDocuments = useLiveQuery(listDocuments, []);
   const [selectedDocId, setSelectedDocId] = useState(docIdFromUrl);
   const doc = storedDocuments?.find((item) => item.id === selectedDocId) ?? null;
-  const storedVersions = useLiveQuery(() => listVersions(selectedDocId), [selectedDocId]) ?? [];
+  // Opened without ?doc= (or with a deleted one): show the most recent document.
+  if (!doc && storedDocuments?.length) setSelectedDocId(storedDocuments[0].id);
+  const storedVersions = useLiveQuery(() => listVersions(selectedDocId), [selectedDocId]) ?? NO_VERSIONS;
   const versions = useMemo(() => {
     const cards = storedVersions.map((version, index) => toCard(version, storedVersions[index + 1]));
     return doc ? [currentCard(doc, storedVersions[0]), ...cards] : cards;
@@ -344,14 +348,6 @@ export default function VersionHistory() {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  // Opened without ?doc= (or with a deleted one): show the most recent document.
-  useEffect(() => {
-    if (!storedDocuments?.length) return;
-    if (!selectedDocId || !storedDocuments.some((item) => item.id === selectedDocId)) {
-      setSelectedDocId(storedDocuments[0].id);
-    }
-  }, [storedDocuments, selectedDocId]);
 
   const chooseDocument = (id) => {
     setSelectedDocId(id);

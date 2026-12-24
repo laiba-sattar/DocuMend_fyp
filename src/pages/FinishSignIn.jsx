@@ -16,7 +16,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { MailCheck, MailX } from 'lucide-react';
-import { useAuth } from '../components/AuthContext';
+import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import {
   cleanUrl,

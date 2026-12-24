@@ -10,7 +10,7 @@
  * `continueWith` to a real API / OAuth provider when the backend exists.
  */
 import { useState } from "react";
-import { useAuth } from "../components/AuthContext";
+import { useAuth } from "../components/useAuth";
 import { SocialSignIn } from "../components/SocialSignIn";
 import {
   ArrowLeft,

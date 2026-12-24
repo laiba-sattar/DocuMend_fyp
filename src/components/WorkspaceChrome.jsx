@@ -19,7 +19,7 @@
  * stay in each page's own stylesheet.
  */
 import { useEffect, useRef, useState } from 'react';
-import { useAuth } from './AuthContext';
+import { useAuth } from './useAuth';
 import { navigate, usePathname } from '../router';
 import './workspace-chrome.css';
 import {

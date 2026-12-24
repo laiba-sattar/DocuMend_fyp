@@ -226,7 +226,7 @@ src/
 │   ├── WorkspaceChrome.jsx  sidebar, header, drawer, modal
 │   ├── workspace-nav.js     sidebar navigation data
 │   ├── ThemeContext.jsx     dark mode, persisted to localStorage (hook: theme.js)
-│   ├── AuthContext.jsx      the signed-in user and their plan
+│   ├── AuthContext.jsx      the signed-in user and their plan (hook: useAuth.js)
 │   ├── EncryptedSyncCard.jsx  Settings → Account → Sync across devices
 │   ├── ActivityCard.jsx     Settings → Account → Recent activity
 │   ├── UnlockDialog.jsx     asks for the sync password when text is locked
