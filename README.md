@@ -55,9 +55,11 @@ Then open **http://localhost:5173**.
 | `npm run build:engine` | build the Rust engine into `src/engine/pkg`, if it is missing or `engine/` has changed |
 | `npm run preview` | serve the built `dist/` locally |
 | `npm run lint` | run oxlint over the project |
-| `npm test` | run every test (about 5 minutes; needs Chrome or Edge) |
+| `npm test` | run every test (about 12 minutes; needs Chrome or Edge) |
 | `npm run test:api` | test the server over a database in memory |
+| `npm run test:security` | attack that server: guessed passwords, forged tokens, odd requests, full storage |
 | `npm run test:app` | test the pages and the editor in a real browser |
+| `npm run test:screens` | go through every screen and button, also on a phone, in light and dark |
 | `npm run test:sharing` | test sync, sharing and offline use with two browsers |
 | `npm run test:logic` | test plans, citations and the list of checks |
 | `npm run test:editor` | test Word, text and Markdown files, track changes, contents |
@@ -241,6 +243,7 @@ src/
 │                            export, highlights
 ├── engine/                  the analysis worker, its JavaScript fallback, the check list
 ├── plans/                   the plans, and the limits they enforce
+├── security/                what the pages may load and talk to (Content-Security-Policy)
 ├── settings/                stored preferences
 ├── share/                   browser-to-browser sharing (WebRTC), sharing between accounts
 ├── storage/                 IndexedDB (Dexie), the vault key, encryption at rest, the

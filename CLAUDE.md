@@ -216,6 +216,28 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
   and keeps only the token's hash. That page stores nothing in the browser.
 - `npm run test:accounts` covers the keys, the comments and the clean-up rules.
 
+## Safety
+
+Found by trying to break it (24 Dec 2026). `npm run test:security` keeps it so.
+
+- `api/src/lib/limits.js` counts tries per visitor: wrong passwords, new
+  accounts, room codes. The visitor is `addressOf(request)`: on Azure the *last*
+  entry of `X-Forwarded-For`; whatever stands before it, anybody can make up.
+- An access token names its session (`sid`), and `requireUser` looks it up, so
+  signing out works at once. Every way of signing in ends in `beginSession()`.
+- Signing up does not prove an address. The first time Google or an emailed link
+  does, the password and the sessions from before are removed
+  (`routes/firebase.js`), or somebody could wait in an account made with your
+  address.
+- A new password needs the old one, unless the token says the address was proved
+  a moment ago (`proved`, in no token after that one).
+- One account holds 1000 documents and 200 MB of encrypted copies. A new list or
+  a new kind of stored data needs an end like these.
+- `src/security/contentPolicy.js` says what the pages may load and talk to, and
+  goes into `index.html` when the site is built. **Something new that is loaded
+  from, or sent to, another address must be added there**, or it works in
+  `npm run dev` and fails on the live site. Workers are not covered by it.
+
 ## Git
 
 - Commits are made by whoever is working (Laiba, Umair or Mahnoor). **Never
@@ -239,7 +261,7 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 
 ## Tests
 
-`npm test` runs everything except the engine, in about 9 minutes.
+`npm test` runs everything except the engine, in about 12 minutes.
 `scripts/test-kit/` drives the installed Chrome or Edge against a real build and
 the real API code over a database in memory, so no test touches Neon or the live
 site. A test marked `todo` is a known bug: it fails without stopping the run.
@@ -252,7 +274,8 @@ compares the result with `schema.prisma`, and fails on any lint warning. Where a
 warning has to stay, say why on the line above it: `oxlint-disable-next-line
 rule -- reason`. A new
 `scripts/*.test.mjs` is picked up by itself; one that needs a browser has to be
-added to the `browser` job and left out of the `code` job.
+added to the `browser` job and left out of the `code` job. `page.standIn()` plays
+the part of another site (Firebase, CrossRef), so no test ever reaches a real one.
 
 ## Known open issues
 

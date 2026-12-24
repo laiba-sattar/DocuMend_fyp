@@ -37,7 +37,7 @@ time is short.
 | PUB-03 | Open Features, Plans and Help from the landing page | All three open without signing in | yes | |
 | PUB-04 | Type `/dashboard` in the address bar while signed out | The sign-in page opens | yes | |
 | PUB-05 | Type `/nothing-here` | A page that says it was not found, with a way back | yes | |
-| PUB-06 | Scroll the landing page slowly to the end | Sections appear smoothly, nothing overlaps | no | |
+| PUB-06 | Scroll the landing page slowly to the end | Sections appear smoothly, nothing overlaps | yes | |
 | PUB-07 | Read every figure and claim on the landing page | Nothing is claimed that the app cannot do | no | |
 
 ## 2. Sign up, sign in, password
@@ -53,11 +53,11 @@ time is short.
 | ACC-07 | Sign in with "Remember me", close the browser, open the site | You are still signed in | yes | |
 | ACC-08 | Continue with Google, with a new address | The account is made and the dashboard opens | no | |
 | ACC-09 | Continue with Google, with the address of an account made by password | The same account opens, with the same documents | no | |
-| ACC-10 | Close the Google window without choosing | The sign-in page stays, with a clear message | no | |
-| ACC-11 | Ask for a sign-in link by email and open it | The email arrives (look in Spam too) and the link signs you in | no | |
-| ACC-12 | Open the same email link a second time | "That link did not work", with a way to ask for another | no | |
-| ACC-13 | Open the email link on a different device | It asks for the email address, then signs in | no | |
-| ACC-14 | Forgot password → open the link → set a new password | You land on the new-password page; the new password works and the old one does not | no | |
+| ACC-10 | Close the Google window without choosing | The sign-in page stays, with a clear message | part | |
+| ACC-11 | Ask for a sign-in link by email and open it | The email arrives (look in Spam too) and the link signs you in | part | |
+| ACC-12 | Open the same email link a second time | "That link did not work", with a way to ask for another | yes | |
+| ACC-13 | Open the email link on a different device | It asks for the email address, then signs in | yes | |
+| ACC-14 | Forgot password → open the link → set a new password | You land on the new-password page; the new password works and the old one does not | yes | |
 | ACC-15 | Forgot password with `abc` | "That does not look like an email address." | yes | |
 | ACC-16 | Change the password in Settings with a wrong current password | Refused | yes | |
 | ACC-17 | Sign in on two browsers, change the password in one | The other browser is signed out | yes | |
@@ -68,24 +68,24 @@ time is short.
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
 | DASH-01 | Open the dashboard of a new account | "No documents yet", all counts are 00 | yes | |
-| DASH-02 | Press Create document, Upload / drop, Create folder, Edit document | Each opens its own page | no | |
-| DASH-03 | Drag a `.docx` from the desktop onto the Upload / drop tile | The import page opens with that file | no | |
+| DASH-02 | Press Create document, Upload / drop, Create folder, Edit document | Each opens its own page | yes | |
+| DASH-03 | Drag a `.docx` from the desktop onto the Upload / drop tile | The import page opens with that file | yes | |
 | DASH-04 | Make two documents and come back | Both are under Recent uploads, newest first, with the right time | yes | |
 | DASH-05 | Press the arrow on a row | That document opens in the editor | yes | |
 | DASH-06 | Press the bin on a row, then Cancel | The document stays | yes | |
 | DASH-07 | Press the bin again and confirm | The row is gone and the counts change | yes | |
 | DASH-08 | Mark a document as done, then put it back | The ring and the numbers follow both times | yes | |
-| DASH-09 | Press Filter and View all | Filter changes the list; View all opens My documents | no | |
-| DASH-10 | Look at the storage card, then press Manage storage | A sensible size; the Storage page opens | no | |
+| DASH-09 | Press Filter and View all | Filter changes the list; View all opens My documents | yes | |
+| DASH-10 | Look at the storage card, then press Manage storage | A sensible size; the Storage page opens | yes | |
 
 ## 4. New document and new folder
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| NEW-01 | Open Create document and leave the name empty | The Create button is off | no | |
+| NEW-01 | Open Create document and leave the name empty | The Create button is off | yes | |
 | NEW-02 | Give a name, choose a type and a folder, create | The editor opens with that name; the document is in that folder | yes | |
-| NEW-03 | Use a very long name, and one in Urdu | Both are kept and shown without breaking the page | no | |
-| NEW-04 | Use a name such as `<b>Test</b>` | It is shown as plain letters | no | |
+| NEW-03 | Use a very long name, and one in Urdu | Both are kept and shown without breaking the page | yes | |
+| NEW-04 | Use a name such as `<b>Test</b>` | It is shown as plain letters | yes | |
 | NEW-05 | Create a folder with a colour | It appears in My documents with that colour | yes | |
 | NEW-06 | Create a folder inside that folder | It is found inside the first one | yes | |
 | NEW-07 | Choose another type in Settings → Document types, then Create document | The new type is already chosen | yes | |
@@ -95,14 +95,14 @@ time is short.
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| IMP-01 | Import your `.docx` | Headings, lists, the table, links and the picture are there | part | |
+| IMP-01 | Import your `.docx` | Headings, lists, the table, links and the picture are there | yes | |
 | IMP-02 | Import a `.txt` and a `.md` file | The words are right; Markdown headings and lists are real headings and lists | yes | |
 | IMP-03 | Choose a `.pdf` | Refused, and it says to save it as .docx first | yes | |
 | IMP-04 | Choose a photo, or a file over 20 MB | Refused, with the reason | yes | |
 | IMP-05 | Choose an empty `.docx` or a broken one | A clear message; nothing half-made is left behind | yes | |
-| IMP-06 | Import a file whose name is in Urdu | The document has that name and the text reads correctly | no | |
-| IMP-07 | Import the same file twice | Two separate documents | no | |
-| IMP-08 | Import a real thesis of 80 pages or more | It opens; typing in it is not slow | no | |
+| IMP-06 | Import a file whose name is in Urdu | The document has that name and the text reads correctly | yes | |
+| IMP-07 | Import the same file twice | Two separate documents | yes | |
+| IMP-08 | Import a real thesis of 80 pages or more | It opens; typing in it is not slow | yes | |
 
 ## 6. My documents
 
@@ -115,8 +115,8 @@ time is short.
 | DOC-05 | Open a folder, then a folder inside it, and go back by the path at the top | The right documents every time | yes | |
 | DOC-06 | Make a copy, change the copy | "Chapter one (copy)"; the original is unchanged | yes | |
 | DOC-07 | Delete a folder that has documents in it | It asks; the documents move up and are not deleted | yes | |
-| DOC-08 | Delete a document | It asks first, and it is gone after a reload | part | |
-| DOC-09 | Look at the list with 10 documents with long names | Nothing overlaps or is cut off badly | no | |
+| DOC-08 | Delete a document | It asks first, and it is gone after a reload | yes | |
+| DOC-09 | Look at the list with 10 documents with long names | Nothing overlaps or is cut off badly | yes | |
 
 ## 7. Editor: writing and saving
 
@@ -124,37 +124,37 @@ time is short.
 |---|---|---|---|---|
 | ED-01 | Type a paragraph and wait a second | "Saved on this device" with the time | yes | |
 | ED-02 | Reload the page | Everything is there | yes | |
-| ED-03 | Type and close the tab at once | The browser asks before closing | no | |
-| ED-04 | Type fast for a minute | No letter is lost and the page does not stutter | no | |
-| ED-05 | Bold, italic, underline, strikethrough, subscript, superscript | Each works, and its button looks pressed while the cursor is in it | part | |
-| ED-06 | Change font, size, text colour and highlight | The page changes and it is the same after a reload | no | |
+| ED-03 | Type and close the tab at once | The browser asks before closing | yes | |
+| ED-04 | Type fast for a minute | No letter is lost and the page does not stutter | yes | |
+| ED-05 | Bold, italic, underline, strikethrough, subscript, superscript | Each works, and its button looks pressed while the cursor is in it | yes | |
+| ED-06 | Change font, size, text colour and highlight | The page changes and it is the same after a reload | yes | |
 | ED-07 | Heading 1, 2 and 3, bullets, numbers, checklist | Each changes only its own paragraph | yes | |
-| ED-08 | Align left, centre, right, justify; change line spacing and indent | Each works | part | |
-| ED-09 | Format Painter: copy the look of one word to another | The second word takes the same look | no | |
-| ED-10 | Ctrl+Z and Ctrl+Y several times | Changes go back and come again in order | no | |
+| ED-08 | Align left, centre, right, justify; change line spacing and indent | Each works | yes | |
+| ED-09 | Format Painter: copy the look of one word to another | The second word takes the same look | yes | |
+| ED-10 | Ctrl+Z and Ctrl+Y several times | Changes go back and come again in order | yes | |
 | ED-11 | Open document 2 from the list at the top and press Ctrl+Z | Nothing from document 1 appears | yes | |
 | ED-12 | Copy a page from Word and paste it | Text, basic formatting and lists come in, without rubbish | part | |
 | ED-13 | Copy part of a website and paste it | Text comes in; pictures from the web do not | yes | |
 | ED-14 | Paste, and Paste text only, from the ribbon | The first keeps the formatting and tidies a Word list, the second brings plain text | yes | |
 | ED-15 | Type a paragraph in Urdu | The letters join correctly and it is saved; the paragraph sits on the right, also in the Word file, and its words are not marked as misspelled | part | |
 | ED-16 | Ctrl+F: find a word, Enter, Shift+Enter, Replace all | The count is right and it moves between matches | yes | |
-| ED-17 | Zoom in, zoom out, Focus mode, layout guides, standard and wide page | The page follows; the text itself does not change | no | |
+| ED-17 | Zoom in, zoom out, Focus mode, layout guides, standard and wide page | The page follows; the text itself does not change | yes | |
 | ED-18 | File → Rename, Move to folder, Details, Delete | Each works, and the name changes everywhere | yes | |
 | ED-19 | Open the same document in two tabs and type in both | No tab goes blank; a tab with nothing unsaved shows the newer text; a text that is replaced is in Version history | yes | |
-| ED-20 | Press every button of every tab once | None is dead or gives an error | no | |
+| ED-20 | Press every button of every tab once | None is dead or gives an error | yes | |
 
 ## 8. Editor: pictures, tables, links, references, track changes
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| INS-01 | Insert → Add a picture (a phone photo) | It appears quickly; a Picture tab opens | no | |
-| INS-02 | Drop a picture on the page, and paste a screenshot | Both are added | part | |
-| INS-03 | Change its width, describe it, remove it | Each works | no | |
+| INS-01 | Insert → Add a picture (a phone photo) | It appears quickly; a Picture tab opens | yes | |
+| INS-02 | Drop a picture on the page, and paste a screenshot | Both are added | yes | |
+| INS-03 | Change its width, describe it, remove it | Each works | yes | |
 | INS-04 | Insert a 2 by 2 table, add and delete a row and a column, make a header row | The table follows | yes | |
-| INS-05 | Press Tab in the last cell | A new row is added | no | |
+| INS-05 | Press Tab in the last cell | A new row is added | yes | |
 | INS-06 | Add a link to `example.com`, then click it | It becomes `https://example.com` and opens in a new tab | yes | |
 | INS-07 | Add a link to `javascript:alert(1)` | Refused: "That is not a web address" | yes | |
-| INS-08 | Add a bookmark, then a cross-reference to it | A link with its name; a click goes there | no | |
+| INS-08 | Add a bookmark, then a cross-reference to it | A link with its name; a click goes there | yes | |
 | INS-09 | References → Table of contents with 4 headings | All are listed; a click goes to the heading | yes | |
 | INS-10 | Rename a heading and press Table of contents again | The list and the cross-references follow | yes | |
 | INS-11 | Insert citation, once in each style: APA, MLA, IEEE | The citation is in the sentence and its source in the list, in that style | yes | |
@@ -196,14 +196,14 @@ text and wait a second. Empty the page before the next one. In the examples
 | CHK-23 | The the survey ended early. | Repeated word | yes | |
 | CHK-24 | The colour of the cover was red. The color of the page was white. | Spelling is inconsistent | yes | |
 | CHK-25 | The parcel was recieved by them. | Misspelled word, with “received” to choose | yes | |
-| CHK-26 | A correct paragraph from a published paper | Few or no findings. Write down every wrong one | no | |
+| CHK-26 | A correct paragraph from a published paper | Few or no findings. Write down every wrong one | part | |
 | CHK-27 | Press "Show me" on a card, then the fix button | It goes to the sentence, in the middle of the page area; the fix is right and the card goes | yes | |
 | CHK-28 | Press Ignore on a card, then reload | It goes at once and is back after the reload | yes | |
 | CHK-29 | Settings → Checks & storage: switch off Extra space | It is not reported any more, also after a reload | yes | |
 | CHK-30 | Settings: turn on "Find contradictions in different words", then use two sentences that disagree without the same words | A download the first time; then "Claims may disagree" can appear, never on a heading or the reference list. It is a small model and misses some | part | |
-| CHK-31 | Settings: turn on "Check references online", with one real DOI and one invented title | The real one is quiet; the invented one says "Reference not found online" | part | |
+| CHK-31 | Settings: turn on "Check references online", with one real DOI and one invented title | The real one is quiet; the invented one says "Reference not found online" | yes | |
 | CHK-32 | AI Tools → Privacy scan, with an email, a phone number and a CNIC in the text | All three are listed; a click goes to each | yes | |
-| CHK-33 | Structure tab | The outline follows the headings; a click goes there | part | |
+| CHK-33 | Structure tab | The outline follows the headings; a click goes there | yes | |
 
 ## 10. Getting a document out
 
@@ -212,9 +212,9 @@ text and wait a second. Empty the page before the next one. In the examples
 | EXP-01 | Export → Word, open it in Microsoft Word | No repair message; headings, lists, table, picture, colours and contents are right | part | |
 | EXP-02 | The same file in Google Docs or WPS | It opens correctly | no | |
 | EXP-03 | Export a document with tracked changes to Word | Word shows them as its own, to accept or reject | part | |
-| EXP-04 | Export → PDF | The print window shows only the document, without menus; pages break well | no | |
+| EXP-04 | Export → PDF | The print window shows only the document, without menus; pages break well | part | |
 | EXP-05 | Export → Plain text | All the words, in order | yes | |
-| EXP-06 | Export a document called `A/B: draft?` | The file downloads with a safe name; Rename selects the old name | part | |
+| EXP-06 | Export a document called `A/B: draft?` | The file downloads with a safe name; Rename selects the old name | yes | |
 
 ## 11. Version history
 
@@ -222,11 +222,11 @@ text and wait a second. Empty the page before the next one. In the examples
 |---|---|---|---|---|
 | VER-01 | Create a snapshot with a name and a note | It is in the list | yes | |
 | VER-02 | Change the text, then Compare changes | Added and removed words are marked correctly | yes | |
-| VER-03 | Preview an old version | It can be read and cannot be changed | no | |
+| VER-03 | Preview an old version | It can be read and cannot be changed | yes | |
 | VER-04 | Restore it | It asks first; the old text is back and the newer one is kept as a version | yes | |
-| VER-05 | Download a version | A text file with that version's words | no | |
+| VER-05 | Download a version | A text file with that version's words | yes | |
 | VER-06 | Delete a version | Only that one goes; the document stays | yes | |
-| VER-07 | Write for more than 20 minutes | Automatic versions appear, about one every 10 minutes | no | |
+| VER-07 | Write for more than 20 minutes | Automatic versions appear, about one every 10 minutes | yes | |
 | VER-08 | Search, and each filter button | The list follows, the Filter menu ticks its choice, a time can be searched; Clear filters brings everything back | yes | |
 
 ## 12. Sync between two devices
@@ -261,20 +261,20 @@ text and wait a second. Empty the page before the next one. In the examples
 | SHA-10 | Share with an address that has no account, and with your own | Refused; it does not reveal who has an account | yes | |
 | SHA-11 | Create a code in Browser 1, enter it in Browser 2 on the **same** Wi-Fi, send | "Received", and it can be saved as a new document | yes | |
 | SHA-12 | The same with the phone on mobile data | Note whether it connects. Some networks block direct connections | no | |
-| SHA-13 | Open the shared link, and scan the QR code with a phone | The Share page opens with the code ready; Copy link copies it | part | |
+| SHA-13 | Open the shared link, and scan the QR code with a phone | The Share page opens with the code ready; Copy link copies it | yes | |
 | SHA-14 | Enter a wrong code, and a code whose owner has ended the session | A clear message both times | yes | |
 | SHA-15 | Export an encrypted file for B's key; open it as B and as someone else | B can open it; the other cannot | yes | |
 | SHA-16 | B (**View**) selects words, presses Comment and writes | The words turn blue and the comment is beside the page; A sees it in the editor within about a minute, under Review panel → Comments | yes | |
 | SHA-17 | A replies, then presses Resolve; B presses Reopen | Both see the same; a resolved comment is under "Show resolved" and its words are no longer blue | yes | |
 | SHA-18 | A corrects words near the comment, then deletes the words themselves | The comment stays with its words, then says "This text has changed." | yes | |
-| SHA-19 | A exports the document with comments to Word and PDF | No comment and no blue in the file | no | |
+| SHA-19 | A exports the document with comments to Word and PDF | No comment and no blue in the file | yes | |
 | SHA-20 | A stops sharing with everyone | The comments are kept until A presses Delete comments on the Share page | yes | |
-| SHA-21 | Write a comment in Urdu, and one on a phone | It reads from the right; the phone shows the box to write in | part | |
+| SHA-21 | Write a comment in Urdu, and one on a phone | It reads from the right; the phone shows the box to write in | yes | |
 | SHA-22 | Share page → Share with a link: type a name, press Create link and Copy link, and open it in a private window | The document opens without signing in, with its title, that name and the last day; the text cannot be changed | yes | |
 | SHA-23 | Comment through the link; A replies in the editor | A sees the name with "Link" beside it; the reply appears on the other page | yes | |
 | SHA-24 | A makes a second link and deletes the first while both are open | The first page closes within about 20 seconds; the second goes on, with the comments | yes | |
 | SHA-25 | Send a link through WhatsApp and by email, and open it from there | The whole link opens the document | no | |
-| SHA-26 | Open a link on a phone, select words and comment | It fits the screen; the box to write in is shown | part | |
+| SHA-26 | Open a link on a phone, select words and comment | It fits the screen; the box to write in is shown | yes | |
 | SHA-27 | Open a link after its last day | "This link does not work any more."; A's list says "Expired on" | yes | |
 
 ## 14. Settings
@@ -284,7 +284,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | SET-01 | Change your name | It changes in the menu and on the dashboard | yes | |
 | SET-02 | Sign out everywhere, with two browsers signed in | It asks; both are signed out | yes | |
 | SET-03 | Recent activity after signing in, exporting and sharing | All are listed, with no title and no text | yes | |
-| SET-04 | Turn every switch on and off, then reload | Each one is as you left it | no | |
+| SET-04 | Turn every switch on and off, then reload | Each one is as you left it | yes | |
 | SET-05 | Close account with a wrong word, then with DELETE | Refused; then the account and its documents are gone | yes | |
 | SET-06 | Sign in with the closed account | Refused | yes | |
 
@@ -292,17 +292,17 @@ text and wait a second. Empty the page before the next one. In the examples
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| STO-01 | Compare the sizes before and after adding a picture | They grow | no | |
-| STO-02 | Clear old automatic saves | Only automatic versions older than 30 days go | no | |
+| STO-01 | Compare the sizes before and after adding a picture | They grow | yes | |
+| STO-02 | Clear old automatic saves | Only automatic versions older than 30 days go | yes | |
 | STO-03 | Erase everything in this browser, Cancel, then confirm | It asks first; then no document is left and you are still signed in | yes | |
 
 ## 16. Plans, Features, Help
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| PLN-01 | Open Plans | Your plan is marked; monthly and annual prices change | part | |
-| PLN-02 | Choose Premium | It says payments are not connected. No card is asked for | no | |
-| PLN-03 | Features: search, and switch one check off | The same switch is off in Settings | no | |
+| PLN-01 | Open Plans | Your plan is marked; monthly and annual prices change | yes | |
+| PLN-02 | Choose Premium | It says payments are not connected. No card is asked for | yes | |
+| PLN-03 | Features: search, and switch one check off | The same switch is off in Settings | yes | |
 | PLN-04 | Help: search "tables", open three articles | The right article is found; what it says is what the app does | yes | |
 
 ## 17. Offline and installed app
@@ -320,18 +320,18 @@ text and wait a second. Empty the page before the next one. In the examples
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| DEV-01 | Open every page on a phone, upright and sideways | No sideways scrolling, nothing cut off | part | |
-| DEV-02 | Write in the editor on a phone | The keyboard does not cover the line; the toolbar can be used | no | |
-| DEV-03 | Import a file and add a camera photo on a phone | Both work | no | |
+| DEV-01 | Open every page on a phone, upright and sideways | No sideways scrolling, nothing cut off | yes | |
+| DEV-02 | Write in the editor on a phone | The keyboard does not cover the line; the toolbar can be used | part | |
+| DEV-03 | Import a file and add a camera photo on a phone | Both work | part | |
 | DEV-04 | The main path (sign in, write, export) in Chrome, Edge, Firefox and Safari | It works in each | no | |
-| DEV-05 | Browser zoom at 150% and 200% | Still usable | no | |
-| DEV-06 | Every page in light and in dark | All text is easy to read | no | |
+| DEV-05 | Browser zoom at 150% and 200% | Still usable | yes | |
+| DEV-06 | Every page in light and in dark | All text is easy to read | yes | |
 
 ## 19. Keyboard and reading aid
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
-| KEY-01 | Sign in and make a document with Tab, Enter and the arrows only | Possible, and you always see where you are; the name box and then the page get the cursor, and Enter makes the document | part | |
+| KEY-01 | Sign in and make a document with Tab, Enter and the arrows only | Possible, and you always see where you are; the name box and then the page get the cursor, and Enter makes the document | yes | |
 | KEY-02 | Open each dialog and press Esc | It closes, and you are back where you were | yes | |
 | KEY-03 | Turn on the screen reader (Windows: Ctrl+Win+Enter) on the sign-in page | Every field and button says its name | yes | |
 
@@ -343,23 +343,23 @@ text and wait a second. Empty the page before the next one. In the examples
 | SEC-02 | The same with sync on | Only unreadable data is sent | yes | |
 | SEC-03 | Privacy mode on, in a room with others | Titles are blurred until you point at them, also after a reload | yes | |
 | SEC-04 | Sign out A, sign in B in the same browser | B cannot read A's text, and A's titles never reach B's list, not even those A made offline | yes | |
-| SEC-05 | Paste `<img src=x onerror=alert(1)>` as text, a title and a folder name | It stays plain letters; no window opens | part | |
-| SEC-06 | Copy a document's address as A and open it as B | B does not get the document | no | |
+| SEC-05 | Paste `<img src=x onerror=alert(1)>` as text, a title and a folder name | It stays plain letters; no window opens | yes | |
+| SEC-06 | Copy a document's address as A and open it as B | B does not get the document | yes | |
 
 ## 21. The live site
 
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
 | LIVE-01 | Open the site after an hour without visitors and sign in | It works, though the first time is slow | no | |
-| LIVE-02 | Reload on every page, for example on `/documents` | The same page opens, not an error | no | |
+| LIVE-02 | Reload on every page, for example on `/documents` | The same page opens, not an error | part | |
 | LIVE-03 | Open a page and wait 5 minutes with F12 open | No red errors, no endless requests | no | |
-| LIVE-04 | Two or three people use the site at once | Nobody sees another person's documents | no | |
+| LIVE-04 | Two or three people use the site at once | Nobody sees another person's documents | part | |
 | LIVE-05 | Send the link in WhatsApp | The preview shows the right name and picture | part | |
 
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 286 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 373 pass**, in about 12 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -387,6 +387,39 @@ looked before the page's own file had arrived, and SHR-28 took another message
 for the one it waits for. Running everything as on a processor four times slower
 then showed that a short message could disappear early, because the one before it
 ended both (ten pages, APP-71). All of it is fixed.
+
+## What the new tests found
+
+Found on 24 Dec 2026 by SAF, SCR and SHR-39 to 42, and fixed the same day.
+
+**Safety**
+
+| What was wrong | Now | Test |
+|---|---|---|
+| Passwords and room codes could be tried without end | A wait after 10 wrong passwords, or 30 wrong codes | SAF-01 to 05, 26 |
+| Accounts, documents, copies and rooms had no upper limit | 60 new accounts an hour from one address, 1000 documents and 200 MB of copies for one account, 20 open rooms | SAF-06, 23, 27 |
+| Somebody could sign up with your address first, and still get in after you came with Google | The first proof of the address removes the old password and its sessions | SAF-08 |
+| The time an answer took told whether an address has an account | It takes as long either way | SAF-07 |
+| Signing out left the short-lived token working for some minutes | It ends at once | SAF-12 |
+| A new password could leave another session alive | Every other session ends | SAF-11 |
+| Deleting a document could leave its encrypted copy on the server | Both go | SAF-24 |
+| Room codes came from `Math.random` | They come from the browser's safe source | SAF-28 |
+| Some odd requests made the server fail | Each gets a clear answer | SAF-18 to 22 |
+| The pages did not say what they may load, or who may frame them | They do, and the browser refuses the rest | SAF-29 to 31, SCR-49, 50 |
+| A document received by code or as a locked file was saved without being cleaned | It is cleaned first, like every other text from outside | SHR-42 |
+
+**The app**
+
+| What was wrong | Now | Test |
+|---|---|---|
+| "Forgot password" asked for the forgotten password | It asks only for the new one | SCR-46 |
+| Two switches pressed quickly: the first was lost | Both are kept | SCR-35 |
+| View, Wide page changed nothing beside the review panel | The page is wider | SCR-19 |
+| Faint text on the page for a new password | Darker | SCR-42 |
+| A sign-in that did not work showed the raw message of Firebase | A clear sentence | SCR-44, 47 |
+| Somebody without a document could not receive one | They can | SHR-41, 42 |
+| The review panel's buttons jumped aside when the first findings arrived, so a click at that moment missed | They stay in place | APP-44 |
+| In dark mode the front page ended in an empty strip below the footer | It ends at the footer | SCR-01 |
 
 ## The server
 
@@ -453,6 +486,45 @@ ended both (ten pages, APP-71). All of it is fixed.
 | API-57 | a list that is far too long is refused without going through it | Pass |
 | API-58 | a sharing code takes no message larger than a browser sends, and ends when the other side does not read | Pass |
 | API-59 | a visitor who only asks for answers, and reads none, is cut off | Pass |
+
+## Trying to break the server
+
+`npm run test:security` · What somebody would try who means harm. Never against the live site.
+
+| ID | What must be true | Result |
+|---|---|---|
+| SAF-01 | ten wrong passwords for one account, and that visitor has to wait; nobody else does | Pass |
+| SAF-02 | signing in the right way is never counted | Pass |
+| SAF-03 | one password tried on account after account is stopped too | Pass |
+| SAF-04 | a visitor cannot make up an address to begin again | Pass |
+| SAF-05 | the old password cannot be guessed from a session that was left open | Pass |
+| SAF-06 | one visitor cannot make accounts without end | Pass |
+| SAF-07 | an address without an account takes as long to refuse as a wrong password | Pass |
+| SAF-08 | an account somebody made with your address is yours alone once you prove the address | Pass |
+| SAF-09 | an address that was proved before keeps its password when it signs in with a link | Pass |
+| SAF-10 | a forgotten password: the link from the email is enough to choose a new one | Pass |
+| SAF-11 | a new password ends every other session, whatever else is sent along | Pass |
+| SAF-12 | signing out ends the access token too, not only the session behind it | Pass |
+| SAF-13 | a token that was made up, changed, or signed by somebody else opens nothing | Pass |
+| SAF-14 | every address of the server needs an account, except the few that cannot | Pass |
+| SAF-15 | nobody can give themselves a plan, an account id or a proved address | Pass |
+| SAF-16 | another account cannot see, change or delete a document or its encrypted copy | Pass |
+| SAF-17 | no answer ever holds a password hash, a salt or the hash of a token | Pass |
+| SAF-18 | no body makes the server fail: it says what is wrong with it | Pass |
+| SAF-19 | no address makes the server fail either | Pass |
+| SAF-20 | a document in the list has a proper id, and sizes and dates that can be true | Pass |
+| SAF-21 | a name of only spaces is no name | Pass |
+| SAF-22 | an address longer than any real one is refused | Pass |
+| SAF-23 | one account cannot fill the database: a thousand documents, and 200 MB of encrypted copies | Pass |
+| SAF-24 | deleting a document takes its encrypted copy along, also when only the list was told | Pass |
+| SAF-25 | sessions that ended long ago are not kept | Pass |
+| SAF-26 | trying room codes one after another is stopped | Pass |
+| SAF-27 | one visitor cannot fill the server with rooms, or with names that are no code | Pass |
+| SAF-28 | a room code comes from the safe source of chance, not from Math.random | Pass |
+| SAF-29 | an answer of the server is not kept in a browser, guessed at, or put in a frame | Pass |
+| SAF-30 | the site tells the browser not to frame it, guess at files, or pass its addresses on | Pass |
+| SAF-31 | the pages may only run the code of DocuMend itself | Pass |
+| SAF-32 | no key, password or database address is written in the repository | Pass |
 
 ## The app in a real browser
 
@@ -545,6 +617,71 @@ ended both (ten pages, APP-71). All of it is fixed.
 | APP-75 | a finding that was ignored is back when the document is opened again | Pass |
 | APP-76 | the findings are those of the text on the page, also when it takes long to open or was changed elsewhere | Pass |
 
+## Every screen
+
+`npm run test:screens` · What was tried by hand before: each button, long and Urdu names, phones, zoom, light and dark, the emailed link.
+
+| ID | What must be true | Result |
+|---|---|---|
+| | **first screens** | |
+| SCR-01 | scrolling the front page shows every part, and no part lies over another | Pass |
+| SCR-02 | each tile of the dashboard opens its own page | Pass |
+| SCR-03 | a file dropped on the dashboard opens as a document | Pass |
+| SCR-04 | the dashboard list: Filter goes through the stages, View all shows the rest | Pass |
+| SCR-05 | the storage card shows a real size and opens the Storage page | Pass |
+| SCR-06 | a document or a folder without a name cannot be made | Pass |
+| SCR-07 | long, Urdu and code-like names are kept, and shown as plain letters everywhere | Pass |
+| SCR-08 | deleting a document asks first, and it is still gone after a reload | Pass |
+| SCR-09 | ten documents with long names: no card lies over another, and no word sticks out | Pass |
+| SCR-10 | every page opens by its own address, and again after a reload | Pass |
+| SCR-11 | the address of a document opens nothing for another account | Pass |
+| | **writing** | |
+| SCR-12 | closing the tab right after typing asks first; once saved it does not | Pass |
+| SCR-13 | typing fast loses no letter, and the page answers in between | Pass |
+| SCR-14 | the letter buttons work, and look pressed while the cursor is in such a word | Pass |
+| SCR-15 | font, size, colour and highlight are the same after a reload | Pass |
+| SCR-16 | all four alignments, line spacing and both indents | Pass |
+| SCR-17 | Format Painter gives one word the look of another | Pass |
+| SCR-18 | Ctrl+Z goes back step by step, and Ctrl+Y forward again in the same order | Pass |
+| SCR-19 | zoom, Focus mode, guides and the wide page change the view and not the text | Pass |
+| SCR-20 | every button of every tab can be pressed, and none gives an error | Pass |
+| SCR-21 | every line of the File menu does something | Pass |
+| SCR-22 | a picture: added, dropped and pasted, then made smaller, described and removed | Pass |
+| SCR-23 | Tab in the last cell of a table adds a row | Pass |
+| SCR-24 | a cross-reference to a bookmark shows its name, and a click goes there | Pass |
+| SCR-25 | a correct piece of academic writing gets no finding | Pass |
+| SCR-26 | a heading in the Structure tab brings that heading into view | Pass |
+| SCR-27 | the online reference check: a real DOI is quiet, an invented title is reported, and only the reference is sent | Pass |
+| | **files and versions** | |
+| SCR-28 | a Word file keeps its headings, lists, table, link and picture | Pass |
+| SCR-29 | a file with an Urdu name, and the same file twice | Pass |
+| SCR-30 | a thesis of more than eighty pages opens, and typing in it stays quick | Pass |
+| SCR-31 | the print window holds the document and nothing of the page around it | Pass |
+| SCR-32 | a name with signs no file may have is saved under a safe one | Pass |
+| SCR-33 | an old version can be read but not changed, and saved as a text file | Pass |
+| SCR-34 | while writing, an automatic version is kept about every ten minutes | Pass |
+| | **settings, plans and storage** | |
+| SCR-35 | every switch in Settings is as it was left, after a reload | Pass |
+| SCR-36 | Features: the search finds, and a switch there is the switch in Settings | Pass |
+| SCR-37 | Plans: annual prices differ, and Premium says that payments are not connected | Pass |
+| SCR-38 | Storage: a picture makes the size grow, and Clear takes only automatic versions older than 30 days | Pass |
+| | **phones, zoom, light and dark** | |
+| SCR-39 | no page is cut off on a small phone, a phone on its side, or with the browser zoomed to 150% and 200% | Pass |
+| SCR-40 | writing on a phone: every tab can be reached, and the line stays above the keyboard | Pass |
+| SCR-41 | importing a file and adding a photo on a phone | Pass |
+| SCR-42 | all text can be read, on every page, in light and in dark | Pass |
+| SCR-43 | with the Tab key alone, you always see where you are | Pass |
+| | **signing in with a link from an email** | |
+| SCR-44 | asked for on the sign-in page, the link opens the workspace; a second time it says it was used | Pass |
+| SCR-45 | opened on another device, it asks which address it was sent to | Pass |
+| SCR-46 | Forgot password: the link leads to a page for a new one, which does not ask for the old | Pass |
+| SCR-47 | when Google cannot be reached, the sign-in page stays and says so | Pass |
+| | **code hidden in what people bring in** | |
+| SCR-48 | a Word, text or Markdown file with code in it brings only words | Pass |
+| SCR-49 | the page itself refuses code and addresses that are not DocuMend’s own | Pass |
+| SCR-50 | no page of DocuMend breaks its own rules | Pass |
+| SCR-51 | the built site names no place in the source that only the makers should see | Pass |
+
 ## Sync, sharing, offline
 
 `npm run test:sharing` · Two browsers at once, as two devices or two people.
@@ -578,9 +715,13 @@ ended both (ten pages, APP-71). All of it is fixed.
 | SHR-36 | a deleted link closes at once; another one goes on with the new key, the comments and the changes | Pass |
 | SHR-37 | a link that is over, cut off or without a connection says so | Pass |
 | SHR-38 | a document with only a link: the Privacy tab counts it, and deleting it leaves nothing on the server | Pass |
+| SHR-39 | from a phone: the text fits, and a comment in Urdu reads from the right | Pass |
+| SHR-40 | a document with comments is exported without them | Pass |
 | | **sending a document directly** | |
 | SHR-17 | with a room code, from one browser to the other, and the server sees none of it | Pass |
 | SHR-18 | in a locked file, which only the person it is for can open | Pass |
+| SHR-41 | opened from its link, the Share page holds the code and asks before joining | Pass |
+| SHR-42 | somebody without a document can be sent a locked file, and code in it is taken out | Pass |
 | | **without a connection** | |
 | SHR-19 | with the server down, writing and saving go on, and the list follows when it is back | Pass |
 | SHR-20 | signing in without a connection says why it does not work | Pass |
