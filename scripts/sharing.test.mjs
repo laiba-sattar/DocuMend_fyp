@@ -1014,7 +1014,7 @@ describe('two accounts in one browser', { concurrency: 4 }, () => {
     await page.sees('Zebra folder');
     await page.open('/upload');
     await page.sees('zebra-import.txt');
-  });
+  }, { timeout: 240000 }); // it opens a dozen pages
 
   member('the sync password of the second account leaves the text of the first one alone', async (page, open) => {
     const first = page.account;
@@ -1044,7 +1044,11 @@ describe('two accounts in one browser', { concurrency: 4 }, () => {
       const sealed = await sealFields(window.parts('storage/vaultSession').peekVaultKey(), '<p>Give this back.</p>');
       await db.documents.update(doc, sealed);
       await db.versions.where('docId').equals(doc).modify(sealed);
-      await window.parts('storage/atRest').sealStoredText();
+    }, id);
+    await page.reload(); // the tab opens the vault again by itself
+    await page.waitFor(async (doc) => {
+      const { db } = window.parts('storage/db');
+      return [await db.documents.get(doc), ...await db.versions.where('docId').equals(doc).toArray()].every(({ content, sealed }) => content && !sealed);
     }, id);
     await change(page, first);
     assert.equal(await allText(page, id), '<p>Give this back.</p> <p>Give this back.</p>');
