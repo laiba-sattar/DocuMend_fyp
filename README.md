@@ -233,6 +233,7 @@ src/
 │   ├── EncryptedSyncCard.jsx  Settings → Account → Sync across devices
 │   ├── ActivityCard.jsx     Settings → Account → Recent activity
 │   ├── UnlockDialog.jsx     asks for the sync password when text is locked
+│   ├── AskDialog.jsx        the question before deleting; ask.js opens it
 │   ├── SharePeople.jsx      Share page → Share with a DocuMend account
 │   ├── SharedWithMe.jsx     My documents → Shared with me
 │   ├── ReceiveSharesCard.jsx  Settings → Account → Receive shared documents

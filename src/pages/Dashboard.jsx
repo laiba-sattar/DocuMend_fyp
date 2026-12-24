@@ -31,6 +31,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import { askToDelete } from '../components/ask';
 import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import { usePreference } from '../settings/preferences';
@@ -334,7 +335,7 @@ function Dashboard() {
 
   /** Asks first: the document and its saved versions go together, for good. */
   const removeDocument = async (doc) => {
-    if (!window.confirm(`Delete “${doc.title}” and its saved versions?\n\nThis cannot be undone.`)) return;
+    if (!await askToDelete(doc)) return;
     try {
       await deleteDocument(doc.id);
       announce(`“${doc.title}” was deleted.`);

@@ -176,13 +176,19 @@ async function openPage(browser, home, api, { installed = false, context = null 
 
   const requests = []; // { method, url, body }
   const errors = []; // what the page's own code complained about
-  const questions = []; // confirm() and prompt() texts, answered with `page.answer`: true, false or words
+  const questions = []; // “Leave site?”, the only question the browser itself may ask
   const visitors = []; // the made-up sites of standIn()
   const page = {
-    requests, errors, questions, answer: true,
+    requests, errors, questions,
 
-    /** Waits until the page has asked something like `pattern` in a confirm() or prompt(). */
-    asked: (pattern) => until(() => questions.some((text) => pattern.test(text)), `the question ${pattern}`),
+    /** Waits for a question of the app (components/ask.js) like `pattern` and answers it: true, false, or the word to type first. */
+    async asked(pattern, answer = true) {
+      const question = () => page.run(() => document.querySelector('.ask-dialog[open]')?.innerText.replace(/\s+/g, ' ') ?? '');
+      await until(async () => pattern.test(await question()), `the question ${pattern}`);
+      if (typeof answer === 'string') await page.fill('#ask-word', answer);
+      await page.click(answer ? '.ask-dialog [type=submit]' : '.ask-dialog [type=button]');
+      await until(async () => !pattern.test(await question()), `an end to the question ${pattern}`);
+    },
     /** Saves a document through the app's own storage and gives its id. Quicker than typing it. */
     seed: (title, html = '', more = {}) => page.run(async (name, content, rest) => {
       const { createDocument, updateDocument } = window.parts('storage/documents');
@@ -382,8 +388,9 @@ async function openPage(browser, home, api, { installed = false, context = null 
       errors.push(params.args.map((arg) => arg.value ?? arg.description ?? '').join(' '));
     }
     if (method === 'Page.javascriptDialogOpening') {
-      questions.push(params.message);
-      send('Page.handleJavaScriptDialog', { accept: Boolean(page.answer) || params.type === 'beforeunload', promptText: String(page.answer) });
+      if (params.type === 'beforeunload') questions.push(params.message);
+      else errors.push(`The browser's own ${params.type}(): ${params.message}`);
+      send('Page.handleJavaScriptDialog', { accept: true });
     }
   });
   await Promise.all(['Page', 'Runtime', 'Network', 'DOM'].map((part) => send(`${part}.enable`)));

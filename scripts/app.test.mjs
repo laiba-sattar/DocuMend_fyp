@@ -35,9 +35,9 @@ async function visit(page, address, name) {
 }
 /** Waits for a dialog, presses Esc, and waits until no dialog is left. `which` names it if it stays. */
 async function escCloses(page, which) {
-  await page.waitFor((_which) => document.querySelector('[role="dialog"]'), which);
+  await page.waitFor((_which) => document.querySelector('[role$="dialog"]'), which);
   await page.press('Escape');
-  await page.waitFor((_which) => !document.querySelector('[role="dialog"]'), which);
+  await page.waitFor((_which) => !document.querySelector('[role$="dialog"]'), which);
 }
 
 describe('pages', { concurrency: 4 }, () => {
@@ -265,8 +265,8 @@ describe('accounts', { concurrency: 4 }, () => {
     const id = await phone.seed('Still here', '<p>Words.</p>');
     await page.go('/settings');
     await page.click('Sign out everywhere');
-    await page.at('/login');
     await page.asked(/every device/);
+    await page.at('/login');
     await phone.reload();
     await phone.at('/login');
     assert.equal((await stored(phone, id)).content, '<p>Words.</p>');
@@ -303,12 +303,12 @@ describe('accounts', { concurrency: 4 }, () => {
   member('closing the account needs the word DELETE, then removes everything', async (page) => {
     await page.seed('Private thesis', '<p>Words.</p>');
     await page.go('/settings');
-    page.answer = 'delete';
     await page.click('Close account');
-    await page.asked(/Type DELETE/);
+    await page.fill('#ask-word', 'delete');
+    await page.press('Enter');
+    assert.ok(await page.run(() => document.querySelector('.ask-danger').disabled), 'the wrong word');
     assert.equal(await howMany(page), 1);
-    page.answer = 'DELETE';
-    await page.click('Close account');
+    await page.asked(/Type DELETE/i, 'DELETE');
     await page.waitFor(() => location.pathname !== '/settings' && !localStorage.getItem('documend.refreshToken'));
     assert.ok(!app.api.database.rowsOf('User').some(({ email }) => email === page.account.email));
     assert.equal(await howMany(page), 0);
@@ -380,12 +380,11 @@ describe('documents', { concurrency: 4 }, () => {
     const id = await page.seed('One', '<p>Four words in here.</p>');
     await page.seed('Two');
     await page.sees('4 words across');
-    page.answer = false;
     await page.click('Delete One');
-    await page.asked(/Delete “One”/);
+    await page.asked(/“One” and its saved versions/, false);
     assert.ok(await stored(page, id), 'answering no keeps it');
-    page.answer = true;
     await page.click('Delete One');
+    await page.asked(/“One” and its saved versions/);
     await page.sees('“One” was deleted.');
     assert.equal(await howMany(page), 1);
     await page.click('[aria-label="Open Two"]');
@@ -446,6 +445,7 @@ describe('documents', { concurrency: 4 }, () => {
     await page.sees('In the inner folder');
     assert.equal(await page.run(() => document.querySelector('.docs-title').innerText), 'Drafts');
     await page.click('Delete folder');
+    await page.asked(/“Drafts” will be deleted.*move up to Thesis parts/);
     await page.sees('Its contents moved up to Thesis parts');
     assert.equal((await stored(page, id)).folderId, outer);
   });
@@ -515,6 +515,7 @@ describe('documents', { concurrency: 4 }, () => {
     const doc = await stored(page, id);
     assert.deepEqual([doc.title, doc.folderId], ['New name', folder]);
     await file('.editor-file-menu-danger');
+    await page.asked(/“New name” and its saved versions/);
     await page.waitFor(async (gone) => !(await window.parts('storage/documents').hasDocument(gone)), id);
   });
 });
@@ -707,7 +708,7 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.waitFor(() => /here \(Khan, 2018\)\.[\s\S]*Khan, A\. \(2018\)/.test(document.querySelector('.ProseMirror').innerText));
     await page.click('Manage sources');
     await page.click('Remove this source');
-    await page.asked(/^Remove this source and its citations/);
+    await page.asked(/The source and its citations/);
     await page.waitFor(() => document.querySelector('.ProseMirror p').innerText === 'Water boils at a lower temperature here.' && !document.querySelector('.ProseMirror').innerText.includes('Khan'));
   });
 
@@ -960,12 +961,11 @@ describe('versions', { concurrency: 4 }, () => {
     await page.click('Compare changes');
     await page.waitFor(() => ['first', 'second'].every((word) => document.querySelector('[role=dialog]')?.innerText.includes(word)));
     await page.click('Close comparison');
-    page.answer = false; // "Restore v1?" — No changes nothing
     await card(page, 'Before review', '[title^="Restore"]');
-    await page.asked(/^Restore v1\?/);
+    await page.asked(/Restore v1\?/, false);
     assert.equal((await stored(page, id)).content, '<p>The second text.</p>');
-    page.answer = true;
     await card(page, 'Before review', '[title^="Restore"]');
+    await page.asked(/Restore v1\?/);
     await page.sees('The text it replaced was kept as a version');
     assert.equal((await stored(page, id)).content, '<p>The first text.</p>');
   });
@@ -993,6 +993,7 @@ describe('versions', { concurrency: 4 }, () => {
     await page.run(async (doc) => { await window.parts('storage/versions').createVersion(doc, { label: 'Not needed' }); }, id);
     await page.go(`/version?doc=${id}`);
     await page.click('Delete v1');
+    await page.asked(/Delete v1\?/);
     await page.loses('Not needed');
     assert.equal((await stored(page, id)).content, '<p>Words.</p>');
   });
@@ -1066,11 +1067,10 @@ describe('settings and storage', { concurrency: 4 }, () => {
     await page.seed('One', '<p>Words.</p>');
     await page.go('/storage');
     await page.click('Erase everything in this browser');
-    await page.sees('Erase everything in this browser?');
-    await page.click('.stor-btn-quiet');
+    await page.asked(/1 document and all saved versions/, false);
     assert.equal(await howMany(page), 1);
     await page.click('Erase everything in this browser');
-    await page.click('.stor-btn-danger-confirm');
+    await page.asked(/1 document and all saved versions/);
     await page.sees('were erased');
     assert.equal(await howMany(page), 0);
     assert.ok(await page.run(() => localStorage.getItem('documend.refreshToken')));

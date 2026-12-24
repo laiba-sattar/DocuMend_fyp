@@ -11,6 +11,7 @@ import './components/require-account.css';
 import './components/pwa-status.css';
 import './components/workspace-chrome.css';
 import './components/unlock-dialog.css';
+import './components/ask-dialog.css';
 import './pages/dashboard.css';
 import './components/brand-mark.css';
 import './pages/editor.css';

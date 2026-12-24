@@ -1,0 +1,45 @@
+/* AskDialog — built from the workspace modal; only what that lacks is here. */
+
+/* Borrows .dash-shell for its colours only: it takes no room on the page. */
+.ask-shell.dash-shell { display: contents; }
+.ask-shell.dash-shell::after { content: none; }
+
+.ask-dialog {
+  width: min(420px, 100vw - 40px);
+  max-width: none;
+  max-height: none;
+  margin: auto; /* the reset in index.css takes this away */
+  overflow: visible; /* for the shadow */
+  background: transparent;
+}
+.ask-dialog::backdrop {
+  background: rgba(16, 43, 36, .55);
+  backdrop-filter: blur(4px);
+  animation: dash-soft .18s ease-out both;
+}
+.ask-dialog .dash-modal { max-height: calc(100dvh - 40px); overflow-y: auto; }
+.ask-dialog .dash-modal-title { margin-top: 16px; font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
+.ask-dialog .dash-modal-text { margin-top: 10px; font-size: 13px; overflow-wrap: anywhere; }
+
+.ask-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--dash-raised);
+  color: var(--dash-gold-ink);
+}
+.ask-icon.is-danger { background: rgba(200, 111, 82, .16); color: var(--dash-danger-ink); }
+
+.ask-dialog .ask-danger { background: #a8412b; color: #fff; }
+.ask-dialog .ask-danger:hover { background: #93361f; }
+.ask-dialog .dash-btn-primary:disabled { opacity: .5; cursor: default; }
+
+/* The second click of a double click may land on a button here: too early to be meant. */
+.ask-dialog .dash-modal-actions { animation: ask-wait .5s; }
+@keyframes ask-wait { from, to { pointer-events: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ask-dialog::backdrop { animation: none; }
+}

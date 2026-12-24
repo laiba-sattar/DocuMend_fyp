@@ -5,6 +5,7 @@ import { createLink, getShare, readLinks, removeLink } from '../share/sharedDocs
 import { MAX_NAME } from '../share/linkKeys.js';
 import { SharingNeeds, ShareState } from './ShareState';
 import { useAction } from './useAction';
+import { ask } from './ask';
 
 const day = (date) => new Date(date).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -34,11 +35,12 @@ export default function ShareLinks({ docId, title, row, status, vaultKey, onNoti
   const copy = (link) => navigator.clipboard.writeText(link.address)
     .then(() => onNotify('Link copied.'), () => onNotify('The link could not be copied. Try again.'));
 
-  const remove = (link) => {
-    const sure = window.confirm(
-      `Delete the link for ${link.name ?? 'this person'}?\n\n`
-      + `It no longer opens “${title}”. This cannot take back what they already read or copied.`,
-    );
+  const remove = async (link) => {
+    const sure = await ask({
+      title: 'Delete link?',
+      text: [`The link for ${link.name ?? 'this person'} will no longer open “${title}”.`, 'This cannot take back what they already read or copied.'],
+      action: 'Delete',
+    });
     if (!sure) return;
     run(async () => {
       await removeLink(docId, link.id);

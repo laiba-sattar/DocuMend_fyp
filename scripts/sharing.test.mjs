@@ -445,7 +445,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     await reader.click('Reopen');
     await reader.waitFor(() => document.querySelector('.comment-mark'));
     await reader.click('Delete');
-    await reader.asked(/Delete this comment and its replies/);
+    await reader.asked(/The comment and its replies/);
     await reader.sees('No comments yet');
     assert.deepEqual(storedComments(id), []);
     assert.deepEqual([page.errors, reader.errors], [[], []]);
@@ -490,6 +490,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelectorAll('.people-remove').length === 2);
     const nth = await page.run((email) => [...document.querySelectorAll('.people-list li')].findIndex((row) => row.innerText.includes(email)), other.account.email);
     await page.click('.people-remove', { nth });
+    await page.asked(/Stop sharing/);
     await page.waitFor(async (doc) => { const row = await window.parts('storage/db').db.shares.get(doc); return row.keyVersion === 2 && !row.rekeyNeeded; }, id);
     await look(other);
     await other.sees('not shared with you any more');
@@ -500,6 +501,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     assert.deepEqual(storedComments(id).map(({ keyVersion }) => keyVersion), [2, 2]);
 
     await page.click('.people-remove');
+    await page.asked(/Stop sharing/);
     await page.sees('2 comments are kept');
     await page.edit(id);
     await page.click('2 comments');
@@ -508,7 +510,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
 
     await page.go(`/share?doc=${id}`);
     await page.click('Delete comments');
-    await page.asked(/Delete all comments on “Shared chapter”/);
+    await page.asked(/All comments on “Shared chapter”/);
     await page.loses('comments are kept');
     assert.equal(app.api.database.rowsOf('SharedDocument').filter(({ docId }) => docId === id).length, 0, 'nothing is left on the server');
   });
@@ -650,7 +652,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     await comment(ends, 'eyes', 'Or ears?', '.shared-comment');
 
     await page.click('[aria-label="Delete the link for First Reader"]');
-    await page.asked(/Delete the link for First Reader\?/);
+    await page.asked(/The link for First Reader/);
     await page.waitFor(async (doc) => { const row = await window.parts('storage/db').db.shares.get(doc); return row.keyVersion === 2 && !row.rekeyNeeded; }, id);
     await look(ends);
     await ends.sees('This link does not work any more.');
@@ -703,7 +705,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     assert.deepEqual(page.errors, []);
     await page.go(`/share?doc=${id}`);
     await page.click('[aria-label="Delete the link for Dr. Ahmed"]');
-    await page.asked(/Delete the link/);
+    await page.asked(/The link for Dr\. Ahmed/);
     await page.loses('Works until');
     await page.waitFor(async (doc) => !(await window.parts('storage/db').db.shares.get(doc)), id);
     assert.equal(app.api.database.rowsOf('SharedDocument').filter(({ docId }) => docId === id).length, 0);
@@ -721,7 +723,7 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     const { reader } = await sharing(page, open, 'VIEW');
     await openShared(reader);
     await reader.click('Remove from my list');
-    await reader.asked(/Remove “Shared chapter”/);
+    await reader.asked(/Remove from your list/);
     await reader.at('/documents');
     await reader.waitFor(() => !document.querySelector('.shared-row'));
   });
@@ -737,8 +739,10 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     };
     const other = await open('member', 'Quiet Person');
     await page.waitFor(() => document.querySelector('#people-email'));
+    await find('not an address');
+    await page.sees('That email address does not look right.');
     await find(other.account.email);
-    await page.waitFor(() => document.querySelector('.people-message')?.innerText.trim());
+    await page.waitFor(() => { const said = document.querySelector('.people-message')?.innerText; return said && !said.includes('look right'); });
     const refusal = await page.run(() => document.querySelector('.people-message').innerText);
     await find('nobody@example.test');
     await page.waitFor(() => document.querySelector('.people-message')?.innerText.trim());
@@ -1064,19 +1068,17 @@ describe('two accounts in one browser', { concurrency: 4 }, () => {
     const own = await page.seed('Goes', '<p>Words.</p>');
     await page.run((doc) => window.parts('storage/versions').createVersion(doc), own);
     await page.open('/storage');
-    await page.click('Erase everything in this browser');
-    await page.sees('1 document');
     await page.run(() => { window.beforeErasing = true; });
-    await page.click('.stor-btn-danger-confirm');
+    await page.click('Erase everything in this browser');
+    await page.asked(/1 document and/);
     await page.waitFor(() => !window.beforeErasing && document.querySelector('.stor-btn-danger')); // the page loads itself again
     assert.deepEqual([await record(page, own) ?? null, (await record(page, id)).title], [null, 'Stays']);
     assert.equal(await page.run((doc) => window.parts('storage/db').db.versions.where('docId').equals(doc).count(), own), 0);
 
     await page.open('/settings');
-    page.answer = 'DELETE';
     await page.click('Close account');
+    await page.asked(/Close your account/, 'DELETE');
     await page.at('/');
-    page.answer = true;
     await app.signIn(page, first);
     assert.equal(await allText(page, id), '<p>Not yours to erase.</p> <p>Not yours to erase.</p>');
     await page.open('/documents');

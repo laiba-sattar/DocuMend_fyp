@@ -648,6 +648,8 @@
   transition: background-color .2s ease;
 }
 .dash-btn-dark:hover { background: #285b4b; }
+.dash-dark .dash-btn-dark { background: var(--dash-raised); }
+.dash-dark .dash-btn-dark:hover { background: var(--dash-line-soft); }
 
 /* ==========================================================================
    Toast

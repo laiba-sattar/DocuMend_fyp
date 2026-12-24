@@ -1,10 +1,7 @@
 /* UnlockDialog — built from the workspace modal; only what that lacks is here. */
 
-/* Borrows .dash-shell for its colours, not for its full-page height. */
-.unlock-shell.dash-shell {
-  min-height: 0;
-  background: transparent;
-}
+/* Borrows .dash-shell for its colours only: it takes no room on the page. */
+.unlock-shell.dash-shell { display: contents; }
 .unlock-shell.dash-shell::after { content: none; }
 
 /* Above the page's own dialogs (50) and the offline notes. */

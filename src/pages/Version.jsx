@@ -32,6 +32,7 @@ import { useAuth } from '../components/useAuth';
 import { BrandMark } from '../components/BrandMark';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import { ask } from '../components/ask';
 import useEscapeKey from '../components/useEscapeKey';
 import useToast from "../components/useToast";
 import { navigate } from '../router';
@@ -401,7 +402,8 @@ export default function VersionHistory() {
       notify("This is already the current version.");
       return;
     }
-    if (!window.confirm(`Restore ${version.version}? The current text is kept as a version.`)) return;
+    const text = 'The current text is kept as a version.';
+    if (!await ask({ title: `Restore ${version.version}?`, text, action: 'Restore', danger: false })) return;
     try {
       await restoreVersion(version.raw);
       setCompareIds([]);
@@ -456,11 +458,12 @@ export default function VersionHistory() {
    * removes a point in its history, not the writing.
    */
   const handleDelete = async (version) => {
-    const confirmed = window.confirm(
-      `Delete ${version.version}?\n\nThis removes that point in the history for good. `
-      + 'Your document, and every other version, stay exactly as they are.',
-    );
-    if (!confirmed) return;
+    const sure = await ask({
+      title: `Delete ${version.version}?`,
+      text: ['Your document and its other versions stay as they are.', 'This cannot be undone.'],
+      action: 'Delete',
+    });
+    if (!sure) return;
     try {
       await deleteVersion(version.id);
       // The list is a live query, so it redraws itself; nothing to update here.

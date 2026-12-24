@@ -46,6 +46,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
+import { ask } from '../components/ask';
 import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import { TEMPLATES } from '../engine/fallback';
@@ -177,7 +178,8 @@ export default function Settings() {
   };
 
   const endEverySession = async () => {
-    if (!window.confirm('Sign out of DocuMend on every device, including this one?')) return;
+    const text = 'You will be signed out of DocuMend on every device, including this one.';
+    if (!await ask({ title: 'Sign out everywhere?', text, action: 'Sign out', danger: false })) return;
     try {
       await signOutEverywhere();
       navigate('/login');
@@ -192,8 +194,13 @@ export default function Settings() {
    * failed request would leave a browser full of documents with no account.
    */
   const closeAccount = async () => {
-    const typed = window.prompt('This erases your account and all your documents in this browser. It cannot be undone.\n\nType DELETE to confirm.');
-    if (typed !== 'DELETE') return;
+    const sure = await ask({
+      title: 'Close your account?',
+      text: ['Your account and all your documents in this browser will be erased.', 'This cannot be undone.'],
+      word: 'DELETE',
+      action: 'Close account',
+    });
+    if (!sure) return;
     try {
       await wipeAllData();
       await deleteAccount();
@@ -204,7 +211,12 @@ export default function Settings() {
   };
 
   const clearThisDevice = async () => {
-    if (!window.confirm('Erase all your documents from this browser? Your account stays, but the text is gone for good.')) return;
+    const sure = await ask({
+      title: 'Erase your documents?',
+      text: ['All your documents will be erased from this browser. Your account stays.', 'This cannot be undone.'],
+      action: 'Erase',
+    });
+    if (!sure) return;
     await eraseDocuments();
     notify('Your documents were erased from this browser.');
   };

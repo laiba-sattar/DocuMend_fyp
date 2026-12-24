@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { Pencil, Trash2, X } from 'lucide-react';
 import { listNameFor, STYLE_OPTIONS } from './citations';
 import useEscapeKey from '../components/useEscapeKey';
+import { ask } from '../components/ask';
 
 const EMPTY_SOURCE = {
   surname: '', given: '', surname2: '', given2: '',
@@ -184,6 +185,10 @@ function CitationDialog({ mode, style, region, onClose, onAction }) {
   // Every action carries the style the dialog is using, so the editor can
   // both format with it and, when it differs, save it as the document's own.
   const act = (action) => onAction({ ...action, style: pickedStyle });
+  const removeSource = async (entry) => {
+    const text = 'The source and its citations in the text will be removed.';
+    if (await ask({ title: 'Remove source?', text, action: 'Remove' })) act({ type: 'deleteEntry', entry });
+  };
 
   return (
     <div className="dash-modal-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
@@ -229,7 +234,7 @@ function CitationDialog({ mode, style, region, onClose, onAction }) {
                     showPage={showPage}
                     onInsert={(page) => act({ type: 'insertExisting', entry, page })}
                     onEdit={(text) => act({ type: 'editEntry', entry, text })}
-                    onDelete={() => { if (window.confirm('Remove this source and its citations in the text?')) act({ type: 'deleteEntry', entry }); }}
+                    onDelete={() => removeSource(entry)}
                   />
                 ))}
               </div>
