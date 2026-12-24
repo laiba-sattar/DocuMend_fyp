@@ -424,6 +424,7 @@ Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 | The review panel's buttons jumped aside when the first findings arrived, so a click at that moment missed | They stay in place | APP-44 |
 | In dark mode the front page ended in an empty strip below the footer | It ends at the footer | SCR-01 |
 | Leaving a page in the first moments of a first visit could keep the next one waiting for its storage: a sign-in from an email stayed on "Signing you in..." | The browser lets go of the page that was left | SCR-52 |
+| Closing Find with nothing found left the cursor nowhere, so what was typed next was lost; and Ctrl+F did nothing while Find was open | The cursor goes back to the page, or to the Find field | APP-34 |
 | A mistyped address, when an emailed link is opened on another device, ended the sign-in | It is asked for on the page, and can be typed again | SCR-45 |
 
 ## The server
@@ -575,7 +576,7 @@ Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 | | **the editor** | |
 | APP-32 | bold, italic and underline, from the toolbar and from the keyboard | Pass |
 | APP-33 | headings, lists and alignment change the paragraph they are in | Pass |
-| APP-34 | find goes from match to match, and replace all changes every one | Pass |
+| APP-34 | find goes from match to match, replace all changes every one, and closing it gives the cursor back | Pass |
 | APP-35 | a table can be added, made bigger and removed | Pass |
 | APP-36 | a picture is kept inside the document, and one from the web is never fetched | Pass |
 | APP-37 | a link gets a full address, and one that would run code is refused | Pass |

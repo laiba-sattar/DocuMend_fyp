@@ -600,7 +600,7 @@ describe('the editor', { concurrency: 4 }, () => {
     assert.match(await inside(page), /<h1[^>]*>Methods<\/h1><ul[^>]*><li[^>]*><p[^>]*>first<\/p><\/li><\/ul><p[^>]*text-align: center[^>]*>middle/);
   });
 
-  member('find goes from match to match, and replace all changes every one', async (page) => {
+  member('find goes from match to match, replace all changes every one, and closing it gives the cursor back', async (page) => {
     await page.edit(await page.seed('A', '<p>cat and cat and Cat</p>'));
     await page.click('Find (Ctrl+F)');
     await page.fill('#editor-find-input', 'cat');
@@ -612,6 +612,15 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelector('.ProseMirror').innerText.trim() === 'dog and dog and dog');
     await page.fill('#editor-find-input', 'zebra');
     await page.sees('No matches');
+    const cursorIn = (selector) => page.waitFor((where) => document.activeElement?.matches(where), selector);
+    await page.press('Escape');
+    await cursorIn('.ProseMirror');
+    await page.press('Control+f');
+    await cursorIn('#editor-find-input');
+    await page.click('.ProseMirror p');
+    await cursorIn('.ProseMirror');
+    await page.press('Control+f'); // it is open already
+    await cursorIn('#editor-find-input');
   });
 
   member('a table can be added, made bigger and removed', async (page) => {
