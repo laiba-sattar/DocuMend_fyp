@@ -222,7 +222,7 @@ const otherCapabilities = [
   {
     id: 'offline',
     title: 'Works with the internet off',
-    description: 'The editor and every check run on this computer. Only signing in, sync, Share and looking references up online need a connection.',
+    description: 'The editor and every check run on this computer, in the browser or installed as an app of its own. Only signing in, sync, Share and looking references up online need a connection.',
     group: 'Privacy',
     status: 'now',
     where: 'Everywhere',

@@ -18,7 +18,7 @@
  * these components gets the shell styles for free). Page-specific styles
  * stay in each page's own stylesheet.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useAuth } from './useAuth';
 import { navigate, usePathname } from '../router';
 import './workspace-chrome.css';
@@ -26,6 +26,7 @@ import {
   Bell,
   BellOff,
   ChevronRight,
+  Download,
   LogOut,
   Menu,
   Moon,
@@ -36,6 +37,7 @@ import {
 } from 'lucide-react';
 import { BrandMark } from './BrandMark';
 import { navPrimary, navWorkspace, workspaceRoutes } from './workspace-nav';
+import { install, subscribeInstall, wayToInstall } from './install';
 
 /**
  * Route → the name shown in the header. Built from the same nav table the
@@ -102,6 +104,28 @@ export function NavButton({ item, active, onClick, trailing, collapsed = false }
   );
 }
 
+/** Shown only where DocuMend can be installed and is not yet. */
+function InstallButton({ collapsed = false }) {
+  const way = useSyncExternalStore(subscribeInstall, wayToInstall);
+  const [open, setOpen] = useState(false);
+  if (!way) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="dash-theme-btn dash-install-btn"
+        onClick={() => (way === 'ask' ? install() : setOpen((shown) => !shown))}
+        aria-expanded={way === 'by-hand' ? open : undefined}
+        aria-label={collapsed ? 'Install app' : undefined}
+        title={collapsed ? 'Install app' : undefined}
+      >
+        <span><Download size={15} />{!collapsed && 'Install app'}</span>
+      </button>
+      {open && way === 'by-hand' && <p className="dash-install-how">In Safari, tap Share, then Add to Home Screen.</p>}
+    </>
+  );
+}
+
 export function Sidebar({
   activeNav,
   onNavigate,
@@ -163,6 +187,7 @@ export function Sidebar({
       </nav>
 
       <div className="dash-sidebar-foot">
+        <InstallButton collapsed={collapsed} />
         <button
           type="button"
           onClick={onThemeToggle}
@@ -218,6 +243,7 @@ export function MobileDrawer({ open, onClose, activeNav, onNavigate, onPrivacyTo
             />
           ))}
         </nav>
+        <InstallButton />
         <button type="button" onClick={onLogout} className="dash-logout">
           <LogOut size={14} /> Log out
         </button>

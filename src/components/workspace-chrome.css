@@ -295,6 +295,8 @@
 .dash-theme-btn span:first-child { display: flex; align-items: center; gap: 12px; }
 .dash-sidebar.is-collapsed .dash-theme-btn { justify-content: center; padding-inline: 8px; }
 
+.dash-install-how { margin: 0 0 8px; padding: 0 12px 6px; color: #dfe9e1; font-size: 12px; line-height: 1.55; }
+
 .dash-logout {
   display: flex;
   align-items: center;

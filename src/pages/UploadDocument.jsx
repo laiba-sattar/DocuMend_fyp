@@ -226,6 +226,13 @@ export default function UploadDocument() {
     acceptFile(event.dataTransfer.files?.[0]);
   };
 
+  // A file opened with DocuMend from the computer's own list of files, once the app is installed.
+  useEffect(() => {
+    window.launchQueue?.setConsumer(async ({ files }) => {
+      if (files?.length) acceptFile(await files[0].getFile());
+    });
+  }, []);
+
   const removeFile = () => {
     setFile(null);
     setStage('idle');

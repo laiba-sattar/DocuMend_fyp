@@ -56,9 +56,12 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
+        id: '/dashboard', // what an installed app is known by: never change it, or everybody has a second one
         name: 'DocuMend',
         short_name: 'DocuMend',
         description: 'A privacy-first document editor that finds contradictions and gaps on your own device.',
+        lang: 'en',
+        categories: ['productivity', 'education'],
         start_url: '/dashboard',
         scope: '/',
         display: 'standalone',
@@ -70,11 +73,34 @@ export default defineConfig({
           { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           { src: '/icons/icon.svg', sizes: 'any', type: 'image/svg+xml' },
         ],
+        // In the menu of the icon, with the right mouse button or a long press.
+        shortcuts: [
+          { name: 'New document', url: '/create-document' },
+          { name: 'My documents', url: '/documents' },
+          { name: 'Upload', url: '/upload' },
+        ].map((shortcut) => ({ ...shortcut, icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }] })),
+        // Shown when the browser asks whether to install it.
+        screenshots: [
+          { src: '/screenshots/editor-wide.png', sizes: '1280x800', type: 'image/png', form_factor: 'wide', label: 'The editor with its findings' },
+          { src: '/screenshots/dashboard-wide.png', sizes: '1280x800', type: 'image/png', form_factor: 'wide', label: 'The dashboard' },
+          { src: '/screenshots/editor-narrow.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'The editor on a phone' },
+          { src: '/screenshots/dashboard-narrow.png', sizes: '390x844', type: 'image/png', form_factor: 'narrow', label: 'The dashboard on a phone' },
+        ],
+        // "Open with DocuMend" on a computer: pages/UploadDocument.jsx takes the file.
+        file_handlers: [{
+          action: '/upload',
+          accept: {
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
+            'text/plain': ['.txt'],
+            'text/markdown': ['.md'],
+          },
+        }],
       },
       workbox: {
         // Everything the app is made of, including the Rust engine (.wasm),
         // is stored on first visit, so the editor and its checks work offline.
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest,woff2}'],
+        globIgnores: ['screenshots/**'], // only the browser's install question shows them
         // Default is 2 MiB. The spell-check word list (engine/src/wordlist.txt,
         // ~370k words so ordinary words like "comma" aren't flagged as typos)
         // pushes both the worker bundle and the .wasm past that on its own —

@@ -55,12 +55,13 @@ Then open **http://localhost:5173**.
 | `npm run build:engine` | build the Rust engine into `src/engine/pkg`, if it is missing or `engine/` has changed |
 | `npm run preview` | serve the built `dist/` locally |
 | `npm run lint` | run oxlint over the project |
-| `npm test` | run every test (about 12 minutes; needs Chrome or Edge) |
+| `npm test` | run every test (about 13 minutes; needs Chrome or Edge) |
 | `npm run test:api` | test the server over a database in memory |
 | `npm run test:security` | attack that server: guessed passwords, forged tokens, odd requests, full storage |
 | `npm run test:app` | test the pages and the editor in a real browser |
 | `npm run test:screens` | go through every screen and button, also on a phone, in light and dark |
 | `npm run test:sharing` | test sync, sharing and offline use with two browsers |
+| `npm run test:pwa` | test the installed app: installing, no connection, a new version |
 | `npm run test:logic` | test plans, citations and the list of checks |
 | `npm run test:editor` | test Word, text and Markdown files, track changes, contents |
 
@@ -236,6 +237,8 @@ src/
 │   ├── SharedWithMe.jsx     My documents → Shared with me
 │   ├── ReceiveSharesCard.jsx  Settings → Account → Receive shared documents
 │   ├── laterPage.jsx        loads a page's file when the page is opened, the rest when idle
+│   ├── install.js           the Install app button: when, and how
+│   ├── PwaStatus.jsx        the notes about no connection and a new version
 │   ├── ErrorBoundary.jsx
 │   └── Reveal.jsx           scroll-in animation
 ├── dev/                     sample documents for development
@@ -283,7 +286,9 @@ link, password reset); the editor with pictures, tables, links, a list of
 contents, track changes, import and export; all 26 writing
 checks, run on the device; version history; encrypted sync across devices;
 encrypted sharing by room code or file, and with other accounts; an optional online check of
-references (S8, below); plan limits; and offline use as an installable app.
+references (S8, below); plan limits; and an app that can be installed (PWA):
+its own window and icon, every page without a connection, "Open with DocuMend"
+for files on a computer, and a note when a new version is ready.
 Documents, folders, versions and settings are stored in the browser
 (IndexedDB); the text only leaves it encrypted.
 
