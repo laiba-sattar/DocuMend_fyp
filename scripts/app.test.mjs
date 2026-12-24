@@ -1070,7 +1070,7 @@ describe('settings and storage', { concurrency: 4 }, () => {
     assert.equal(await howMany(page), 1);
     await page.click('Erase everything in this browser');
     await page.click('.stor-btn-danger-confirm');
-    await page.sees('was erased');
+    await page.sees('were erased');
     assert.equal(await howMany(page), 0);
     assert.ok(await page.run(() => localStorage.getItem('documend.refreshToken')));
   });

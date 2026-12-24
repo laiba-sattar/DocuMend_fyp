@@ -10,26 +10,31 @@
 import { api } from '../api/client';
 import { createVault, unlockWithPassphrase, unlockWithRecoveryCode } from '../storage/vault';
 import { setVaultKey, getVaultKey, clearVaultKey } from '../storage/vaultSession';
-import { localVault, rememberVault, sealStoredText } from '../storage/atRest';
+import { giveBackText, localVault, rememberVault, sealStoredText } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { startBlobSync } from './blobs';
+import { afterClaimed } from './metadata';
 import { startSharing } from '../share/sharedDocs';
 
 const MIN_PASSPHRASE = 12;
 
 const unreachable = (error) => error?.code === 'offline' || (error?.status ?? 0) >= 500;
 
+const sealOwnText = () => sealStoredText().catch((error) => console.error('[vault] some text is not encrypted yet:', error.message));
+afterClaimed(sealOwnText);
+
 /**
- * What every way of opening the vault does next: encrypt whatever is still
- * plain in this browser, then exchange copies with the account. Neither is
- * waited for, and a failure leaves everything as it was, to be tried again at
- * the next unlock.
+ * What every way of opening the vault does next: encrypt whatever this account
+ * still has plain in this browser, then exchange copies with the account.
+ * Neither is waited for, and a failure leaves everything as it was, to be
+ * tried again at the next unlock.
  */
 export async function afterUnlock() {
   try {
     if (!(await localVault())) await rememberVault((await api.getVault()).vault);
   } catch { /* no connection: kept at the next unlock */ }
-  await sealStoredText().catch((error) => console.error('[vault] some text is not encrypted yet:', error.message));
+  await sealOwnText();
+  await giveBackText().catch((error) => console.error('[vault] some text was not given back:', error.message));
   await startBlobSync().catch(() => {});
   startSharing();
 }

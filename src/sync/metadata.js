@@ -23,7 +23,8 @@
  * editor carries on — which is the point of a local-first program.
  */
 import { db } from '../storage/db';
-import { api, cachedUser } from '../api/client';
+import { api } from '../api/client';
+import { ANOTHER_ACCOUNT, accountId, claimDocuments, claimFolders, isMine, mineOf } from '../storage/owner';
 import { pagesFor } from '../storage/format';
 import { textLength } from '../storage/textSeal.js';
 
@@ -64,14 +65,6 @@ function metadataOf(doc) {
   };
 }
 
-/**
- * Whether this document may go to the list of the account signed in now.
- * Several people can use one browser: a document says which account made it
- * (`ownerId`), and no other account is told about it. Records from before 21
- * Dec 2026 name nobody; the first account that sends one becomes its owner.
- */
-const mine = (doc) => !doc.ownerId || doc.ownerId === cachedUser()?.id;
-
 /* ---------------------------------------------------------------------------
    The queue
    ------------------------------------------------------------------------- */
@@ -95,7 +88,7 @@ export function queueUpsert(id) {
  */
 export function queueDelete(id) {
   if (!id) return;
-  db.syncQueue.put({ id, op: 'delete', queuedAt: Date.now() }).catch(() => {});
+  db.syncQueue.put({ id, op: 'delete', userId: accountId(), queuedAt: Date.now() }).catch(() => {});
   db.remoteDocs.delete(id).catch(() => {});
   schedule();
 }
@@ -103,6 +96,15 @@ export function queueDelete(id) {
 /** Told when documents have reached the account's list, so their encrypted copies can follow (sync/blobs.js). */
 const listeners = new Set();
 export const afterListed = (listener) => { listeners.add(listener); };
+
+/** Told when old documents got an owner, so their text can be encrypted (sync/vaultSetup.js). */
+const claimListeners = new Set();
+export const afterClaimed = (listener) => { claimListeners.add(listener); };
+
+async function claim(ids, ownerId) {
+  if (!ownerId || !await claimDocuments(ids, ownerId)) return;
+  claimListeners.forEach((listener) => listener());
+}
 
 function schedule() {
   if (!signedIn || timer) return;
@@ -126,15 +128,16 @@ export async function drain() {
     for (const entry of waiting) {
       try {
         if (entry.op === 'delete') {
+          if (entry.userId && entry.userId !== accountId()) continue; // for its own account to tell
           await api.deleteDocumentMeta(entry.id);
           await db.remoteDocs.delete(entry.id).catch(() => {});
         } else {
           const doc = await db.documents.get(entry.id);
           // Deleted between queueing and now, or another account's: there is
           // nothing to tell this one. Its own account queues it again at sign-in.
-          if (!doc || !mine(doc)) { await db.syncQueue.delete(entry.id); continue; }
+          if (!isMine(doc)) { await db.syncQueue.delete(entry.id); continue; }
           await api.saveDocumentMeta(entry.id, metadataOf(doc));
-          if (!doc.ownerId) await db.documents.update(entry.id, { ownerId: cachedUser()?.id ?? null });
+          if (!doc.ownerId) await claim([entry.id], accountId());
           listed = true;
         }
         await db.syncQueue.delete(entry.id);
@@ -150,6 +153,7 @@ export async function drain() {
         // one bad row from blocking every other document forever.
         if (error.status === 400 || error.status === 403) {
           await db.syncQueue.delete(entry.id);
+          if (error.code === 'forbidden') await claimDocuments([entry.id], ANOTHER_ACCOUNT); // an old one that names nobody
           console.warn('[sync] the server refused this document:', error.message);
           continue;
         }
@@ -170,18 +174,20 @@ export async function drain() {
  * Fetches the account's list and keeps a copy, so the library can show
  * documents that live on another computer. Only metadata comes back — there
  * is no route that could return text. Each row also says which version of the
- * encrypted copy the server holds (`blobVersion`, see sync/blobs.js).
+ * encrypted copy the server holds (`blobVersion`, see sync/blobs.js). Answers
+ * with the list, empty when the server could not be asked.
  */
 export async function pullRemote() {
-  if (!signedIn) return;
+  if (!signedIn) return [];
   try {
     const { documents = [] } = await api.listDocumentMeta();
     await db.transaction('rw', db.remoteDocs, async () => {
       await db.remoteDocs.clear();
       if (documents.length) await db.remoteDocs.bulkPut(documents);
     });
+    return documents;
   } catch {
-    // The stored copy is still the best answer we have.
+    return []; // the stored copy is still the best answer we have
   }
 }
 
@@ -190,9 +196,10 @@ export function listRemote() {
   return db.remoteDocs.orderBy('deviceUpdatedAt').reverse().toArray();
 }
 
-/** How many changes are still waiting to go up. The dashboard shows this. */
+/** How many of this account's changes are still waiting to go up. The dashboard shows this. */
 export function pendingCount() {
-  return db.syncQueue.count();
+  const id = accountId();
+  return db.syncQueue.filter(({ userId }) => !userId || userId === id).count();
 }
 
 /* ---------------------------------------------------------------------------
@@ -207,12 +214,15 @@ export function pendingCount() {
 export async function startSync() {
   if (signedIn) return;
   signedIn = true;
+  const account = accountId();
   window.addEventListener('online', drain);
   await drain();       // anything written while signed out
-  await pullRemote();  // what the account already knows about
+  const known = await pullRemote();  // what the account already knows about
+  await claim(known.map((row) => row.id), account).catch(() => {});
   listAsked();
   await reconcile();   // what it does not know about yet
   await drain();
+  await claimFolders().catch(() => {});
 }
 
 /** Called on sign-out. The queue is kept — this device may sign in again. */
@@ -237,8 +247,7 @@ export async function reconcile() {
   ]);
   const seen = new Map(remote.map((row) => [row.id, new Date(row.deviceUpdatedAt).getTime()]));
 
-  const stale = local.filter((doc) => {
-    if (!mine(doc)) return false;
+  const stale = mineOf(local).filter((doc) => {
     const theirs = seen.get(doc.id);
     return theirs === undefined || (doc.updatedAt ?? 0) > theirs;
   });

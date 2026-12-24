@@ -20,10 +20,11 @@
  * and nothing of that document is sent until the newer copy is loaded.
  */
 import { db, newId } from '../storage/db';
-import { api, cachedUser } from '../api/client';
+import { api } from '../api/client';
 import { encryptContent, decryptContent } from '../storage/vault';
 import { getVaultKey, peekVaultKey } from '../storage/vaultSession';
 import { whileClosed } from '../storage/openLock';
+import { accountId, isMine, mineOf } from '../storage/owner';
 import { afterListed, pullRemote, remoteListAsked } from './metadata';
 import { wordsInHtml } from '../storage/html';
 import { copyFields, isForeign, openText, sealFields, textLength } from '../storage/textSeal.js';
@@ -155,7 +156,7 @@ export const drainBlobs = () => inTurn(async () => {
     const waiting = await db.blobQueue.orderBy('queuedAt').toArray();
     for (const entry of waiting) {
       const doc = await db.documents.get(entry.id);
-      if (!doc || await isForeign(key, doc)) {
+      if (!isMine(doc) || await isForeign(key, doc)) {
         await db.blobQueue.delete(entry.id);
         continue;
       }
@@ -259,7 +260,7 @@ async function materializeAndPull(row) {
         source: 'created',
         status: 'draft',
         syncStatus: 'synced',
-        ownerId: cachedUser()?.id ?? null,
+        ownerId: accountId(),
         createdAt: when,
         updatedAt: when,
         ...fields,
@@ -333,7 +334,7 @@ async function checkNow() {
 export async function startBlobSync() {
   const key = getVaultKey();
   if (!key) return;
-  const docs = await db.documents.toArray();
+  const docs = mineOf(await db.documents.toArray());
   for (const doc of docs) {
     if (!textLength(doc) || await isForeign(key, doc)) continue;
     const meta = await db.blobMeta.get(doc.id);
