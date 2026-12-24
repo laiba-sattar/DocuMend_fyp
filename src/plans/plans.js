@@ -26,7 +26,7 @@ export function meetsTier(tier, minimum) {
  * see plans/limits.js — not decoration.
  */
 export const LIMITS = {
-  BASIC: { documents: 10, autoVersions: 10 },
+  BASIC: { documents: 50, autoVersions: 10 },
   PREMIUM: { documents: Infinity, autoVersions: 50 },
   ENTERPRISE: { documents: Infinity, autoVersions: 200 },
 };
@@ -38,13 +38,13 @@ export const PLANS = [
     id: 'BASIC',
     name: 'Basic',
     eyebrow: 'For finding your rhythm',
-    description: 'Everything DocuMend can do today, for one writer and a handful of documents.',
+    description: 'Everything DocuMend can do today, for one writer.',
     price: { monthly: 0, annual: 0 },
     suffix: 'free, always',
     icon: FileText,
     tone: 'light',
     features: [
-      { label: '10 documents', available: true },
+      { label: '50 documents', available: true },
       { label: 'The full editor: pictures, tables, track changes, import and export', available: true },
       { label: 'Every writing check, running on your own computer', available: true },
       { label: 'Version history, last 10 automatic saves per document', available: true },

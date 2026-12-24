@@ -89,7 +89,7 @@ time is short.
 | NEW-05 | Create a folder with a colour | It appears in My documents with that colour | yes | |
 | NEW-06 | Create a folder inside that folder | It is found inside the first one | yes | |
 | NEW-07 | Choose another type in Settings → Document types, then Create document | The new type is already chosen | yes | |
-| NEW-08 | With 10 documents on Basic, make one more | Refused: "The Basic plan keeps 10 documents" | yes | |
+| NEW-08 | With 50 documents on Basic, make one more | Refused: "The Basic plan keeps 50 documents" | yes | |
 
 ## 5. Opening files
 
@@ -571,7 +571,7 @@ The three rows with SHR-43 to 48 were found by hand that day, on the live site.
 | APP-24 | My documents: the search box looks at titles, types and tags, as it says | Pass |
 | APP-25 | folders: one inside another, and deleting a folder keeps what is in it | Pass |
 | APP-26 | a copy gets a name of its own, and changing it leaves the original alone | Pass |
-| APP-27 | the Basic plan stops at ten documents, whichever way one is made | Pass |
+| APP-27 | the Basic plan stops at 50 documents, whichever way one is made | Pass |
 | APP-28 | File menu: rename, move to a folder, details and delete | Pass |
 | | **files in and out** | |
 | APP-29 | text and Markdown files become documents, with their headings and lists | Pass |
