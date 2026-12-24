@@ -395,7 +395,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 The three rows with SHR-43 to 48 were found by hand that day, on the live site;
-three of the day after say so.
+four of the day after say so.
 
 **Safety**
 
@@ -434,6 +434,7 @@ three of the day after say so.
 | The questions before deleting, and the note about a mistyped address, were the browser's own (25 Dec) | They are DocuMend's own, in light and dark; Enter, Esc, Back and a double click delete nothing | SCR-08, 42, 44 |
 | In dark mode the dialogs of Version history stayed light, and Log out had a button that could not be seen (25 Dec) | Every dialog follows the theme | SCR-42 |
 | The arrow of “Set one” and “See plans” stood below the words, and on narrow windows the words of some buttons broke into two or three lines (25 Dec) | Every button is one row, with its icon beside the words; when there is no room the whole button moves down | SCR-39 |
+| An Esc in the moment the comparison of two versions came up was lost, and it stayed open (25 Dec) | A dialog listens to Esc from the moment it is there | APP-57 |
 
 ## The server
 
