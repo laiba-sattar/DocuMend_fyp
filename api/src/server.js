@@ -43,10 +43,24 @@ await app.register(cors, { origin: ORIGINS, credentials: true });
 await app.register(jwt, { secret: process.env.JWT_SECRET });
 await app.register(websocket, { options: SIGNAL_LIMITS });
 
+// PostgreSQL cannot store the character with code 0, and no honest request has one.
+const noZero = () => Object.assign(new Error('That request holds a character that cannot be stored.'), { statusCode: 400 });
+
+app.addHook('onRequest', async (request, reply) => {
+  // Answers belong to one person and are JSON: nothing to keep, to guess at, or to show as a page.
+  reply.headers({
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
+  });
+  if (request.url.includes('%00')) throw noZero();
+});
+
 // A DELETE often arrives with `content-type: application/json` and no body.
 // Fastify rejects that by default; an empty body simply means "no fields".
 app.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
   if (!body || body.trim() === '') return done(null, {});
+  if (/(?<!\\)(?:\\\\)*\\u0000/.test(body)) return done(noZero(), undefined);
   try {
     done(null, JSON.parse(body));
   } catch {

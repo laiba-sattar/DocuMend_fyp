@@ -22,11 +22,11 @@ import { readFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { prisma } from '../lib/prisma.js';
-import { requireUser } from '../lib/guards.js';
+import { requireUser, SAFE_ID } from '../lib/guards.js';
 
 const OLD_BLOB_ROOT = fileURLToPath(new URL('../../storage/blobs', import.meta.url));
 const MAX_BLOB_BYTES = 20 * 1024 * 1024;
-const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+const MAX_ACCOUNT_BYTES = 200 * 1024 * 1024; // all encrypted copies of one account
 const IV_PATTERN = /^[A-Za-z0-9+/]{16}$/; // 12 bytes, base64
 
 const vaultBody = z.object({
@@ -104,6 +104,13 @@ export default async function vaultRoutes(app) {
 
     const bytes = request.body;
     if (!Buffer.isBuffer(bytes) || bytes.length === 0) return refuse(reply, 400, 'The document body is empty.');
+
+    const copies = await prisma.documentBlob.findMany({ where: { userId: request.account.id }, select: { docId: true, sizeBytes: true } });
+    const before = copies.find(({ docId }) => docId === id)?.sizeBytes ?? 0;
+    const total = copies.reduce((sum, { sizeBytes }) => sum + sizeBytes, 0) - before + bytes.length;
+    if (total > MAX_ACCOUNT_BYTES && bytes.length > before) {
+      return reply.code(413).send({ error: 'storage_full', message: 'The online space of this account is full (200 MB). Delete a document, or remove some pictures.' });
+    }
 
     // One write for the bytes, the IV and the version, and only if the version
     // is still the one just read: of two devices saving at once, one is told.

@@ -11,7 +11,10 @@
  */
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
-import { requireUser } from '../lib/guards.js';
+import { requireUser, SAFE_ID } from '../lib/guards.js';
+
+const MAX_DOCUMENTS = 1000; // for one account: far more than anyone writes, and an end to it
+const KEEP_DELETED_MS = 90 * 24 * 60 * 60 * 1000;
 
 const metadataBody = z.object({
   title: z.string().min(1).max(300),
@@ -20,8 +23,8 @@ const metadataBody = z.object({
   folderId: z.string().max(80).default('root'),
   wordCount: z.number().int().min(0).max(10_000_000).default(0),
   pages: z.number().int().min(1).max(100_000).default(1),
-  sizeBytes: z.number().int().min(0).default(0),
-  deviceUpdatedAt: z.coerce.date(),
+  sizeBytes: z.number().int().min(0).max(2 ** 31 - 1).default(0), // the column holds no more
+  deviceUpdatedAt: z.coerce.date().min(new Date(0)).max(new Date('2200-01-01')),
 });
 
 /** Fields that would mean document text. None of them belong in a request. */
@@ -48,7 +51,7 @@ export default async function documentRoutes(app) {
   });
 
   app.put('/documents/:id', async (request, reply) => {
-    const leak = FORBIDDEN.find((field) => field in (request.body ?? {}));
+    const leak = FORBIDDEN.find((field) => field in Object(request.body)); // Object(): a body can also be a bare word
     if (leak) {
       return reply.code(400).send({
         error: 'content_not_allowed',
@@ -62,9 +65,14 @@ export default async function documentRoutes(app) {
     }
 
     const { id } = request.params;
+    if (!SAFE_ID.test(id)) return reply.code(400).send({ error: 'invalid', message: 'That document id is not valid.' });
+
     const owner = await prisma.documentMeta.findUnique({ where: { id } });
     if (owner && owner.userId !== request.account.id) {
       return reply.code(403).send({ error: 'forbidden', message: 'That document belongs to another account.' });
+    }
+    if ((!owner || owner.deletedAt) && await prisma.documentMeta.count({ where: { userId: request.account.id, deletedAt: null } }) >= MAX_DOCUMENTS) {
+      return reply.code(403).send({ error: 'too_many', message: `One account holds ${MAX_DOCUMENTS} documents at most. Delete one first.` });
     }
 
     const document = await prisma.documentMeta.upsert({
@@ -76,14 +84,23 @@ export default async function documentRoutes(app) {
   });
 
   app.delete('/documents/:id', async (request, reply) => {
-    // A deleted document is not shared any more either, whichever device deleted it.
-    await prisma.sharedDocument.deleteMany({ where: { ownerId: request.account.id, docId: request.params.id } });
-    const document = await prisma.documentMeta.findUnique({ where: { id: request.params.id } });
-    if (!document || document.userId !== request.account.id) {
+    const { id } = request.params;
+    const userId = request.account.id;
+    // A deleted document is not shared any more either, and leaves no encrypted
+    // copy behind, whichever device deleted it and whatever else that one could send.
+    await prisma.$transaction([
+      prisma.sharedDocument.deleteMany({ where: { ownerId: userId, docId: id } }),
+      prisma.documentBlob.deleteMany({ where: { userId, docId: id } }),
+    ]);
+    const document = await prisma.documentMeta.findUnique({ where: { id } });
+    if (!document || document.userId !== userId) {
       return reply.code(404).send({ error: 'not_found', message: 'No such document on this account.' });
     }
-    // Marked, not erased: other devices need to hear that it went.
-    await prisma.documentMeta.update({ where: { id: document.id }, data: { deletedAt: new Date() } });
+    // Marked, not erased, for a while: other devices need to hear that it went.
+    await prisma.$transaction([
+      prisma.documentMeta.update({ where: { id }, data: { deletedAt: new Date() } }),
+      prisma.documentMeta.deleteMany({ where: { userId, deletedAt: { lt: new Date(Date.now() - KEEP_DELETED_MS) } } }),
+    ]);
     return reply.send({ ok: true });
   });
 }

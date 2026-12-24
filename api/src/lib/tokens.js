@@ -3,14 +3,14 @@
  *
  * Two tokens, because they have different jobs:
  *
- *   access token   a short-lived JWT (15 minutes). Sent with every request.
- *                  Nothing is looked up in the database to check it.
+ *   access token   a short-lived JWT (15 minutes). Sent with every request. It
+ *                  names its session, so it ends together with it.
  *   refresh token  a long random string (30 days), kept in the sessions table
  *                  as a SHA-256 hash. Trades itself for a new access token,
  *                  and can be revoked — that is what "sign out" really does.
  *
- * A stolen access token dies on its own in minutes; a stolen refresh token can
- * be cancelled. A single long-lived token would give you neither.
+ * Both stop working the moment the session is ended, on this device or from
+ * another one.
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { prisma } from './prisma.js';
@@ -20,14 +20,19 @@ export const REFRESH_DAYS = 30;
 
 const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
-/** Makes a refresh token, stores only its hash, and returns the token itself. */
-export async function issueRefreshToken(userId, userAgent) {
+/** The access token of a session. `proved` says the address was proved just now: see POST /auth/password. */
+export const accessTokenFor = (app, user, sessionId, { proved = false } = {}) =>
+  app.jwt.sign({ sub: user.id, tier: user.tier, sid: sessionId, ...(proved ? { proved } : {}) }, { expiresIn: ACCESS_TOKEN_LIFETIME });
+
+/** Begins a session: what every way of signing in answers with. Sessions that are over are cleared away. */
+export async function beginSession(app, user, userAgent, more) {
   const token = randomBytes(48).toString('base64url');
   const expiresAt = new Date(Date.now() + REFRESH_DAYS * 24 * 60 * 60 * 1000);
-  await prisma.session.create({
-    data: { userId, tokenHash: hashToken(token), userAgent: userAgent?.slice(0, 200) ?? null, expiresAt },
+  await prisma.session.deleteMany({ where: { userId: user.id, expiresAt: { lt: new Date() } } });
+  const { id } = await prisma.session.create({
+    data: { userId: user.id, tokenHash: hashToken(token), userAgent: userAgent?.slice(0, 200) ?? null, expiresAt },
   });
-  return { token, expiresAt };
+  return { user: publicUser(user), accessToken: accessTokenFor(app, user, id, more), refreshToken: token, expiresAt };
 }
 
 /** The live session for this refresh token, or null. */
