@@ -23,8 +23,8 @@ ask the person before writing code.
      `npm run test:refs`, `npm run test:atrest`, `npm run test:accounts`
    - `cargo test` inside `engine/`, if Rust is installed (133 tests passed on
      13 Dec 2026)
-   - `npm run test:engine`, if `src/engine/pkg` exists (it only exists after
-     `npx wasm-pack build engine --target web --out-dir ../src/engine/pkg`)
+   - `npm run test:engine`, if Rust and wasm-pack are installed (`npm run build`
+     has then built `src/engine/pkg`)
    If anything already fails before you start, report it and ask whether to
    fix it first. Do not mix that fix into the new feature.
 5. **Read before planning.** Read the files you expect to change, the pages

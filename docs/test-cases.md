@@ -359,7 +359,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 # Part 2: automated
 
-Run on 24 Dec 2026: **all 278 pass**, in about 9 minutes.
+Run on 24 Dec 2026: **all 281 pass**, in about 9 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
 of it gave the same answers on 841 documents.
 
@@ -753,6 +753,16 @@ ended both (ten pages, APP-71). All of it is fixed.
 | NLI-05 | a structure or citation issue does not count as already-resolved | Pass |
 | NLI-06 | keeps the highest-similarity candidates when there are more than the cap | Pass |
 | NLI-07 | alreadyResolvedPairs maps issue offsets back to sentence indices | Pass |
+
+## Building the writing engine
+
+`node --test scripts/build-engine.test.mjs` · With made-up tools: nothing real is built.
+
+| ID | What must be true | Result |
+|---|---|---|
+| BLD-01 | the engine is built when it is missing or its source has changed, and not again otherwise | Pass |
+| BLD-02 | without the Rust tools the app is still built, and the terminal says which checks it uses | Pass |
+| BLD-03 | an engine that does not build stops Vercel, but not the work on the app, and is tried again | Pass |
 
 ## The writing engine
 

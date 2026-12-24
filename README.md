@@ -52,7 +52,7 @@ Then open **http://localhost:5173**.
 |---|---|
 | `npm run dev` | start the dev server with hot reload |
 | `npm run build` | production build into `dist/` |
-| `npm run build:engine` | build the Rust engine into `src/engine/pkg` (needs Rust and wasm-pack); without it the app uses the JavaScript checks |
+| `npm run build:engine` | build the Rust engine into `src/engine/pkg`, if it is missing or `engine/` has changed |
 | `npm run preview` | serve the built `dist/` locally |
 | `npm run lint` | run oxlint over the project |
 | `npm test` | run every test (about 5 minutes; needs Chrome or Edge) |
@@ -61,6 +61,11 @@ Then open **http://localhost:5173**.
 | `npm run test:sharing` | test sync, sharing and offline use with two browsers |
 | `npm run test:logic` | test plans, citations and the list of checks |
 | `npm run test:editor` | test Word, text and Markdown files, track changes, contents |
+
+`npm run dev` and `npm run build` do what `npm run build:engine` does before they
+start. That needs [Rust](https://rustup.rs) and wasm-pack (`cargo install
+wasm-pack`). Without them the terminal says so, and the app uses the JavaScript
+copy of the checks, which gives the same answers.
 
 Every test, by hand and automated, is listed in `docs/test-cases.md`.
 
