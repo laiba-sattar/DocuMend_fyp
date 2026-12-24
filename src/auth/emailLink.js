@@ -96,19 +96,14 @@ export function isEmailLink(href = window.location.href) {
 }
 
 /**
- * Finishes the sign-in and returns the Firebase credential.
- * `askForAddress` is called only when the address was not remembered — for
- * example when the link is opened on a different device.
+ * Finishes the sign-in and returns the Firebase credential. `address` is the
+ * one the link was sent to: remembered here, or typed again on another device.
  */
-export async function completeEmailLink({ askForAddress } = {}) {
+export async function completeEmailLink(address) {
   const auth = firebaseAuth();
   if (!auth) throw new Error('Email sign-in is not set up yet.');
 
-  const href = window.location.href;
-  const address = rememberedEmail() || (askForAddress ? askForAddress() : null);
-  if (!address) throw new Error('The email address is needed to finish signing in.');
-
-  const credential = await signInWithEmailLink(auth, address, href);
+  const credential = await signInWithEmailLink(auth, address, window.location.href);
   forgetEmail();
   return credential;
 }

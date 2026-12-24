@@ -26,10 +26,25 @@
 .finish-signin p {
   margin: 0;
   max-width: 34ch;
-  color: #8b8478;
+  color: #6f695e;
   font-size: 13.5px;
   line-height: 1.55;
 }
+
+.finish-signin input {
+  width: min(300px, 100%);
+  height: 46px;
+  margin-top: 8px;
+  border: 1px solid #cfc6b4;
+  border-radius: 12px;
+  padding: 0 14px;
+  background: #fff;
+  color: #2b3a33;
+  font: inherit;
+  font-size: 16px; /* smaller, and an iPhone zooms in */
+}
+.finish-signin input:focus { border-color: #234436; outline: 3px solid rgba(35, 68, 54, .18); }
+.finish-signin .finish-signin-error { color: #a03c27; }
 
 .finish-signin button {
   margin-top: 8px;

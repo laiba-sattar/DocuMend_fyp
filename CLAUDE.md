@@ -202,6 +202,10 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 - Two tabs of one browser: `src/storage/tabs.js` tells the other tabs which
   document was just stored (its id only). A tab with nothing unsaved then shows
   the newer text; otherwise its next save keeps the other text as a version.
+- `src/letGo.js` is imported first in `main.jsx`, before anything opens a
+  database. Chrome keeps a page that was left for the Back button, and a kept
+  page can hold a half-made database, which the next page then waits for (more
+  than 50 seconds when measured). The message sent there makes Chrome drop it.
 - Work done on a timer reads the key with `peekVaultKey()`. `getVaultKey()`
   counts as someone using the tab and would keep it unlocked for ever.
 - A document shared *with* this account is never written to IndexedDB.
