@@ -14,7 +14,7 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Eye, EyeOff, KeyRound } from 'lucide-react';
 import { api } from '../api/client';
-import { useAuth } from '../components/AuthContext';
+import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import './set-password.css';
 

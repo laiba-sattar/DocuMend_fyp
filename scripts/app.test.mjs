@@ -1117,3 +1117,57 @@ describe('short messages', () => {
     assert.ok(shown.time > 2500 && shown.time < 9000, `it was there for ${Math.round(shown.time)} ms`);
   });
 });
+
+describe('what a page begins with', { concurrency: 4 }, () => {
+  member('Version history and Share begin with the newest document, also when the link names one that is gone', async (page) => {
+    await page.seed('The older one', '<p>Words.</p>');
+    await page.seed('The newer one', '<p>Words.</p>');
+    const chosen = () => page.waitFor(() => [document.querySelector('h2 bdi'), ...[...document.querySelectorAll('select')].map((list) => list.selectedOptions[0])].some((node) => node?.textContent.includes('The newer one')));
+    for (const address of ['/version', '/version?doc=gone', '/share', '/share?doc=gone']) {
+      await page.go('/dashboard');
+      await page.go(address);
+      await chosen();
+    }
+  });
+
+  member('My documents: Recent holds what was changed in the last two days', async (page) => {
+    const old = await page.seed('From last week');
+    await page.seed('From today');
+    await page.run((id) => window.parts('storage/db').db.documents.update(id, { updatedAt: Date.now() - 3 * 24 * 60 * 60 * 1000 }), old);
+    await page.go('/documents');
+    await page.sees('From last week');
+    await page.click('.docs-tab:nth-of-type(2)');
+    await page.loses('From last week');
+    await page.sees('From today');
+  });
+
+  member('Storage is measured when the page opens, and again with Refresh', async (page) => {
+    await page.go('/storage');
+    const button = '.stor-refresh-btn';
+    await page.waitFor((where) => document.querySelector(where)?.innerText.trim() === 'Refresh', button);
+    const words = await page.run(async (where) => {
+      const node = document.querySelector(where);
+      const seen = [];
+      const watch = new MutationObserver(() => seen.push(node.innerText.trim()));
+      watch.observe(node, { childList: true, subtree: true, characterData: true });
+      node.click();
+      for (let i = 0; i < 300 && seen.at(-1) !== 'Refresh'; i += 1) await new Promise((done) => { setTimeout(done, 20); });
+      return seen;
+    }, button);
+    assert.deepEqual([words[0], words.at(-1)], ['Refreshing…', 'Refresh']);
+  });
+
+  member('a finding that was ignored is back when the document is opened again', async (page) => {
+    const id = await page.seed('A', '<p>The the same word.</p>', { type: 'Other' });
+    const other = await page.seed('B', '<p>One , two.</p>', { type: 'Other' });
+    const panel = (words, there) => page.waitFor((text, wanted) => Boolean(document.querySelector('.editor-issues')?.innerText.includes(text)) === wanted, words, there);
+    await page.edit(id);
+    await panel('Repeated word', true);
+    await page.run(() => [...document.querySelectorAll('.editor-issues > *')].find((node) => node.innerText.includes('Repeated word')).querySelector('.action-ignore').click());
+    await panel('Repeated word', false);
+    await page.choose('.editor-document-select select', other);
+    await panel('Space before', true);
+    await page.choose('.editor-document-select select', id);
+    await panel('Repeated word', true);
+  });
+});

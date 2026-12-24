@@ -19,7 +19,7 @@
 */
 
 import { useState } from "react";
-import { useAuth } from "../components/AuthContext";
+import { useAuth } from "../components/useAuth";
 import { rememberSession } from "../api/client";
 import { SocialSignIn } from "../components/SocialSignIn";
 // Lucide icons used across the UI

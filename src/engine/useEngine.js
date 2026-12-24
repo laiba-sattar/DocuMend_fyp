@@ -81,6 +81,7 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
       worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     } catch (error) {
       console.error('The analysis engine could not start', error);
+      // oxlint-disable-next-line react/set-state-in-effect -- the reader has to be told, and there is no worker to report it
       setEngineReason(error?.message ?? String(error));
       setStatus('off');
       return undefined;
@@ -206,8 +207,10 @@ export function useEngine(editor, { enabled = true, docId = null, kind = 'Other'
 
   useEffect(() => {
     if (!editor || status !== 'ready') return undefined;
-    setDismissed({}); // a new document starts with a clean slate
-    const timer = window.setTimeout(runNow, 150); // let the content load first
+    const timer = window.setTimeout(() => { // let the content load first
+      setDismissed({}); // a new document starts with a clean slate
+      runNow();
+    }, 150);
     return () => window.clearTimeout(timer);
   }, [docId, editor, runNow, status]);
 

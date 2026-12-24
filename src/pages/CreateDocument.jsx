@@ -20,7 +20,7 @@
  * Confirming sends the reader into the editor, which is where "Create
  * document" always landed before this screen existed.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import './create-document.css';
 import {
   FileText,
@@ -53,6 +53,8 @@ const MAX_NAME = 64;
 // engine had never heard of.
 const TYPES = DOCUMENT_TYPES;
 
+const ONLY_ROOT = [ROOT_FOLDER]; // until the folders have been read
+
 /** Reads the name the dashboard prompt passed through the query string. */
 function nameFromUrl() {
   try {
@@ -80,13 +82,8 @@ export default function CreateDocument() {
   // The default comes from Settings → Document types, so someone writing one
   // thesis chapter after another is not choosing it every time.
   const [defaultKind] = usePreference('defaultKind');
-  const [type, setType] = useState(defaultKind);
-  const [typeTouched, setTypeTouched] = useState(false);
-  // The preference arrives a moment after the first render (it is read from
-  // IndexedDB), so it is applied then — unless a choice has already been made.
-  useEffect(() => {
-    if (!typeTouched && defaultKind && TYPES.includes(defaultKind)) setType(defaultKind);
-  }, [defaultKind, typeTouched]);
+  const [chosenType, setChosenType] = useState(null);
+  const type = chosenType ?? (TYPES.includes(defaultKind) ? defaultKind : TYPES[0]);
   const [query, setQuery] = useState('');
   // "New document" inside an open folder arrives here as ?folder=<id>.
   const [folder, setFolder] = useState(
@@ -95,7 +92,7 @@ export default function CreateDocument() {
   const [saving, setSaving] = useState(false);
 
   // Real folders from IndexedDB; re-renders on its own when a folder is added.
-  const folderOptions = useLiveQuery(listFolderOptions, []) ?? [ROOT_FOLDER];
+  const folderOptions = useLiveQuery(listFolderOptions, []) ?? ONLY_ROOT;
 
   const trimmedName = name.trim();
   const folderLabel = folderOptions.find((item) => item.id === folder)?.name ?? 'Root level';
@@ -228,7 +225,7 @@ export default function CreateDocument() {
                         key={option}
                         type="button"
                         aria-pressed={option === type}
-                        onClick={() => { setTypeTouched(true); setType(option); }}
+                        onClick={() => setChosenType(option)}
                         className={`newdoc-type ${option === type ? 'is-active' : ''}`}
                       >
                         {option}

@@ -408,7 +408,7 @@ export default function Features() {
       if (!query) return true;
       return `${item.title} ${item.description} ${item.where}`.toLowerCase().includes(query);
     });
-  }, [selectedFilter, searchQuery, mutedChecks]);
+  }, [selectedFilter, searchQuery]);
 
   const selectNav = (label) => {
     const route = workspaceRoutes?.[label];

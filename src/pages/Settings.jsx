@@ -46,7 +46,7 @@ import {
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
 import { useTheme } from '../components/theme';
-import { useAuth } from '../components/AuthContext';
+import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import { TEMPLATES } from '../engine/fallback';
 import { CHECKS, KIND_LABELS } from '../engine/checks';
@@ -99,9 +99,13 @@ export default function Settings() {
   const [modal, setModal] = useState(null);
 
   // --- the account form -----------------------------------------------------
-  const [name, setName] = useState('');
+  const [name, setName] = useState(user?.name ?? '');
   const [savingName, setSavingName] = useState(false);
-  useEffect(() => { setName(user?.name ?? ''); }, [user?.name]);
+  const [knownName, setKnownName] = useState(user?.name);
+  if (knownName !== user?.name) { // saved, or changed on another device
+    setKnownName(user?.name);
+    setName(user?.name ?? '');
+  }
   const nameChanged = name.trim() !== (user?.name ?? '').trim() && name.trim().length >= 2;
 
   // --- templates and checks -------------------------------------------------

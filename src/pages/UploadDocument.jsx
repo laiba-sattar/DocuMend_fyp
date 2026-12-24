@@ -148,7 +148,6 @@ export default function UploadDocument() {
 
   // Import state
   const inputRef = useRef(null);
-  const processTimer = useRef(null);
   const importToken = useRef(0); // bumps on cancel, so a late-finishing import is ignored
   const [file, setFile] = useState(null);
   const [dragging, setDragging] = useState(false);
@@ -169,12 +168,6 @@ export default function UploadDocument() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [dialog]);
-
-  useEffect(() => {
-    return () => {
-      if (processTimer.current) clearInterval(processTimer.current);
-    };
-  }, []);
 
   const showNotice = (message, kind = 'info') => {
     setNotice(message);
@@ -216,7 +209,6 @@ export default function UploadDocument() {
       showNotice('That file is empty. Choose another document.', 'error');
       return;
     }
-    if (processTimer.current) clearInterval(processTimer.current);
     setFile(candidate);
     setStage('idle');
     setProgress(0);
@@ -283,7 +275,6 @@ export default function UploadDocument() {
   };
 
   const resetScreen = () => {
-    if (processTimer.current) clearInterval(processTimer.current);
     importToken.current += 1;
     setImportedDocId(null);
     setFile(null);
