@@ -71,13 +71,20 @@ async function launch() {
     // Two tests talk to each other directly (WebRTC), which needs the computer's own address instead of a hidden one.
     '--disable-features=Translate,WebRtcHideLocalIpsWithMdns',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank',
-  ], { stdio: 'ignore' });
+  ], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let said = '';
+  child.stderr.on('data', (text) => { said = (said + text).slice(-2000); });
 
   const portFile = path.join(folder, 'DevToolsActivePort');
   const [port, address] = (await until(
-    async () => { const text = await readFile(portFile, 'utf8').catch(() => ''); return text.includes('/') && text; },
+    async () => {
+      if (child.exitCode !== null || child.signalCode) throw new Error('The browser stopped while it was starting');
+      const text = await readFile(portFile, 'utf8').catch(() => '');
+      return text.includes('/') && text;
+    },
     'the browser to start',
-  )).split('\n');
+    60000, // on GitHub it starts for the first time, while the site is being built
+  ).catch((error) => { throw new Error(`${error.message}. It said:\n${said}`); })).split('\n');
 
   const socket = new WebSocket(`ws://127.0.0.1:${port}${address.trim()}`);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
