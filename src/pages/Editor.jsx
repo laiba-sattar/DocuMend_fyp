@@ -12,6 +12,10 @@
  * stop typing, every 5 seconds while you keep typing, and when you switch
  * documents, press Ctrl+S, or leave the page.
  * Documents are stored as HTML, which Version history can read directly.
+ * ?shared=<id> instead opens a document that another account lets this one
+ * change. It is read from the server and saved there (share/useSharedDocument.js),
+ * never in IndexedDB, so what belongs to a stored document (versions, folder,
+ * name, status) is not offered for it.
  * The review panel shows real findings from the ODIE engine (src/engine),
  * which runs in a Web Worker and highlights what it finds on the page.
  */
@@ -49,6 +53,7 @@ import {
   ListFilter,
   ListOrdered,
   LockKeyhole,
+  LogOut,
   Maximize2,
   MessageSquarePlus,
   PanelTop,
@@ -114,8 +119,10 @@ import { messageFor } from '../storage/atRest';
 import { logEvent } from '../storage/auditLog';
 import { checkShare, getShare, isBehind, loadChange, ownerKeyFor, shareMessage, workingLinks } from '../share/sharedDocs';
 import { useComments } from '../share/useComments';
+import { useSharedDocument } from '../share/useSharedDocument';
 import CommentsPanel from '../components/CommentsPanel';
 import ListName from '../components/ListName';
+import SharedNotes from '../components/SharedNotes';
 import { holdOpen } from '../storage/openLock';
 import { onSavedInOtherTab } from '../storage/tabs';
 import { buildExtensions } from '../editor/extensions';
@@ -150,14 +157,8 @@ const SAVE_AFTER_TYPING_MS = 1000;
 /** The font-size dropdown's values, as CSS sizes (the paper's base size is 12px). */
 const FONT_SIZES = { 3: '11px', 4: '12px', 5: '14px', 6: '16px' };
 
-/** The ?doc=<id> the page was opened with, if any. */
-function docIdFromUrl() {
-  try {
-    return new URLSearchParams(window.location.search).get('doc');
-  } catch {
-    return null;
-  }
-}
+/** What the page was opened with, if anything: ?doc=<id> or ?shared=<id>. */
+const idFromUrl = (name) => new URLSearchParams(window.location.search).get(name) || null;
 
 const modeTabs = ['Home', 'Insert', 'Layout', 'References', 'Review', 'View', 'AI Tools'];
 
@@ -257,7 +258,9 @@ function Editor() {
     color: doc.tint ?? 'gold',
   }));
   const noDocuments = storedDocuments !== undefined && storedDocuments.length === 0;
-  const [selectedId, setSelectedId] = useState(docIdFromUrl);
+  // A document another account shares with this one, or null: then it is one of the account's own.
+  const [sharedId, setSharedId] = useState(() => idFromUrl('shared'));
+  const [selectedId, setSelectedId] = useState(() => (sharedId ? null : idFromUrl('doc')));
   const [lastSavedAt, setLastSavedAt] = useState(null);
   const [wordCount, setWordCount] = useState(0);
   const [pageBreaks, setPageBreaks] = useState(0);
@@ -303,6 +306,8 @@ function Editor() {
   const [loadingChange, setLoadingChange] = useState(false);
   const [reloads, setReloads] = useState(0); // goes up to show the stored text again
   const [loads, setLoads] = useState(0); // goes up when a text (or an empty page) is put in the editor
+  // A shared document's type and citation style: for the checks here, while it is open.
+  const [sharedChoices, setSharedChoices] = useState({ type: 'Other', citationStyle: '' });
 
   const loadedIdRef = useRef(null); // the document currently shown in the editor
   const dirtyIdRef = useRef(null); // set when that document has changes not yet written
@@ -335,8 +340,9 @@ function Editor() {
    * name means only one thing.
    */
   const currentRecord = (storedDocuments ?? []).find((doc) => doc.id === selectedId) ?? null;
-  const documentKind = currentRecord?.type ?? 'Other';
-  const citationStyle = currentRecord?.citationStyle ?? ''; // 'APA' | 'MLA' | 'IEEE' | '' (none chosen)
+  const choices = sharedId ? sharedChoices : currentRecord;
+  const documentKind = choices?.type ?? 'Other';
+  const citationStyle = choices?.citationStyle ?? ''; // 'APA' | 'MLA' | 'IEEE' | '' (none chosen)
   const documentIsDone = currentRecord?.status === 'done';
 
   // One Tiptap editor for the page; documents are swapped into it with setContent.
@@ -355,8 +361,9 @@ function Editor() {
   // document about a second after typing stops and reports what it finds.
   const engine = useEngine(editor, {
     enabled: heatmapEnabled,
-    docId: selectedId,
+    docId: sharedId ?? selectedId,
     loads,
+    online: !sharedId,
     // Read from the record, not from the card. This line has been wrong twice
     // in two different ways — `currentDocument.kind`, then
     // `currentDocument.type` — because the card renames both fields and swaps
@@ -369,6 +376,34 @@ function Editor() {
   // The hover popover reads this ref rather than closing over `engine.issues`
   // directly — see IssueHoverCard's doc comment for why.
   useEffect(() => { issuesRef.current = engine.allIssues; }, [engine.allIssues]);
+
+  /** Paints find-bar matches on the page, the current one stronger. Returns the current one. */
+  const refreshFind = useCallback((query = findQueryRef.current) => {
+    const instance = editorRef.current;
+    if (!instance || instance.isDestroyed) return null;
+    const ranges = query ? findRanges(instance.state.doc, query) : [];
+    const current = Math.min(findIndexRef.current, Math.max(0, ranges.length - 1));
+    findIndexRef.current = current;
+    instance.commands.setHighlights('find', ranges.map((range, index) => (
+      { ...range, className: `editor-find-match ${index === current ? 'is-current' : ''}` })));
+    setFindMatches({ count: ranges.length, current });
+    return ranges[current] ?? null;
+  }, []);
+
+  /** What the status bar counts. */
+  const showCounts = useCallback(() => {
+    setWordCount(wordsIn(editorRef.current));
+    setPageBreaks(breaksIn(editorRef.current));
+  }, []);
+  const onSharedText = useCallback(() => {
+    setLoads((count) => count + 1);
+    showCounts();
+    refreshFind();
+  }, [showCounts, refreshFind]);
+  const shared = useSharedDocument(editor, sharedId, { editing: true, onText: onSharedText, onSaved: showCounts });
+  const sharedDoc = shared.doc;
+  const sharedTitle = sharedDoc?.title ?? 'Shared document';
+  const hasDocument = Boolean(sharedDoc || currentRecord);
 
   /** Opens the review panel on a tab, and brings it into view where it sits below the page (phones). */
   const openPanel = (tab) => {
@@ -383,9 +418,9 @@ function Editor() {
   // Comments, while this document is shared and can be read (S9).
   const commentKeyFor = useCallback((version) => ownerKeyFor(selectedId, version), [selectedId]);
   const isShared = sharedRow?.docId === selectedId;
-  const comments = useComments(editor, isShared && vaultKey && !remoteNotice
+  const comments = useComments(editor, shared.comments ?? (isShared && vaultKey && !remoteNotice
     ? { id: sharedRow.shareId, revision: sharedRow.commentRevision, keyVersion: sharedRow.keyVersion, keyFor: commentKeyFor }
-    : null, () => openPanel('Comments'));
+    : null), () => openPanel('Comments'));
 
   // What the cursor is in, for the tabs after Home (HomeRibbon has its own).
   const at = useEditorState({
@@ -473,6 +508,15 @@ function Editor() {
     return saved && !dirtyIdRef.current;
   }, [saveNow]);
 
+  /** Ctrl+S, File > Save, and before another document is opened. Answers whether all of it is stored. */
+  const { finish: finishShared } = shared;
+  const saveNowOrSay = useCallback(async () => {
+    if (!sharedId) return saveNow({ ask: true });
+    const saved = await finishShared();
+    if (!saved) setToast('This document is not saved yet.');
+    return saved;
+  }, [sharedId, finishShared, saveNow]);
+
   // While a document is on screen, somebody else's change never replaces it by itself.
   useEffect(() => {
     if (!selectedId) return undefined;
@@ -502,27 +546,16 @@ function Editor() {
     return () => { stop(); document.removeEventListener('visibilitychange', reloadIfClean); };
   }, []);
 
-  /** Paints find-bar matches on the page, the current one stronger. Returns the current one. */
-  const refreshFind = useCallback((query = findQueryRef.current) => {
-    const instance = editorRef.current;
-    if (!instance || instance.isDestroyed) return null;
-    const ranges = query ? findRanges(instance.state.doc, query) : [];
-    const current = Math.min(findIndexRef.current, Math.max(0, ranges.length - 1));
-    findIndexRef.current = current;
-    instance.commands.setHighlights('find', ranges.map((range, index) => (
-      { ...range, className: `editor-find-match ${index === current ? 'is-current' : ''}` })));
-    setFindMatches({ count: ranges.length, current });
-    return ranges[current] ?? null;
-  }, []);
-
   // Every edit: mark the document dirty, save it once the typing pauses, and keep find matches current.
   useLayoutEffect(() => {
     onEditorUpdateRef.current = () => {
-      if (!loadedIdRef.current) return;
-      dirtyIdRef.current = loadedIdRef.current;
-      setIsSaved(false);
-      window.clearTimeout(typingTimerRef.current);
-      typingTimerRef.current = window.setTimeout(saveNow, SAVE_AFTER_TYPING_MS);
+      if (!loadedIdRef.current && !sharedDoc) return;
+      if (loadedIdRef.current) {
+        dirtyIdRef.current = loadedIdRef.current;
+        setIsSaved(false);
+        window.clearTimeout(typingTimerRef.current);
+        typingTimerRef.current = window.setTimeout(saveNow, SAVE_AFTER_TYPING_MS);
+      }
       if (findQueryRef.current) window.requestAnimationFrame(() => refreshFind());
     };
   });
@@ -531,8 +564,8 @@ function Editor() {
   // not found sets this to null first, so even the same one is then loaded again.
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- see above
-    if (!selectedId && storedDocuments?.length) setSelectedId(storedDocuments[0].id);
-  }, [selectedId, storedDocuments]);
+    if (!selectedId && !sharedId && storedDocuments?.length) setSelectedId(storedDocuments[0].id);
+  }, [selectedId, sharedId, storedDocuments]);
 
   // Load the chosen document into the editor and keep its id in the URL.
   useEffect(() => {
@@ -663,12 +696,12 @@ function Editor() {
 
   // With no documents at all, the page stays read-only until one is created.
   useEffect(() => {
-    if (editor && noDocuments) {
+    if (editor && noDocuments && !sharedId) {
       loadedIdRef.current = null;
       editor.setEditable(false, false);
       editor.commands.setContent('', { emitUpdate: false });
     }
-  }, [editor, noDocuments]);
+  }, [editor, noDocuments, sharedId]);
 
   // Auto-save every 5 seconds (FR-03-02-02), and when the tab is hidden or the page is left.
   useEffect(() => {
@@ -705,7 +738,7 @@ function Editor() {
         fileActionsRef.current.saveAs?.();
       } else if (key === 's') {
         event.preventDefault();
-        saveNow({ ask: true }).then((saved) => { if (saved) setToast('Document saved'); });
+        saveNowOrSay().then((saved) => { if (saved) setToast('Document saved'); });
       }
       if (key === 'o') {
         event.preventDefault();
@@ -728,7 +761,7 @@ function Editor() {
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [saveNow]);
+  }, [saveNowOrSay]);
 
   useEffect(() => {
     if (!showFileMenu) return;
@@ -744,7 +777,7 @@ function Editor() {
     };
   }, [showFileMenu]);
 
-  const canEdit = () => Boolean(editor && !editor.isDestroyed && loadedIdRef.current);
+  const canEdit = () => Boolean(editor && !editor.isDestroyed && (loadedIdRef.current || sharedDoc?.role === 'EDIT'));
 
   /** Shows the change somebody made, or another device saved. The text it replaces is kept as a version. */
   const showSharedChange = async () => {
@@ -825,7 +858,8 @@ function Editor() {
   /** Is there a document to work on? Says why when there is none. */
   function ready() {
     if (canEdit()) return true;
-    announce(['locked', 'sealed'].includes(remoteNotice) ? 'This document is locked. Unlock it first.' : 'Open or create a document first.');
+    if (sharedId) announce(sharedDoc ? 'You can only read this document.' : 'This document is not open.');
+    else announce(['locked', 'sealed'].includes(remoteNotice) ? 'This document is locked. Unlock it first.' : 'Open or create a document first.');
     return false;
   }
 
@@ -846,7 +880,7 @@ function Editor() {
     const id = loadedIdRef.current;
     try {
       const src = await readPicture(file);
-      if (loadedIdRef.current !== id) return; // another document was opened meanwhile
+      if (loadedIdRef.current !== id || !canEdit()) return; // another document was opened meanwhile
       if (insertPicture(editor, { src, alt: '' })) announce('Picture added');
     } catch (error) {
       announce(error.message);
@@ -917,6 +951,11 @@ function Editor() {
     }
   };
 
+  const keepCitationStyle = async (style) => {
+    if (sharedId) setSharedChoices((now) => ({ ...now, citationStyle: style }));
+    else await setDocumentCitationStyle(currentRecord.id, style);
+  };
+
   /** Opens the References dialog, remembering where the cursor was so a citation lands there. */
   const openCitationDialog = (mode) => {
     if (!ready()) return;
@@ -942,8 +981,8 @@ function Editor() {
     // confirmed) on the standard-picker screen, which may not match the
     // document's saved style yet — see the sync below.
     const style = action.style ?? citationStyle;
-    if (style && style !== citationStyle && currentRecord) {
-      setDocumentCitationStyle(currentRecord.id, style).catch((error) => console.error(error));
+    if (style && style !== citationStyle && hasDocument) {
+      keepCitationStyle(style).catch((error) => console.error(error));
     }
     const at = insertCitationAtRef.current ?? editor.state.doc.content.size;
     const paragraphNode = (text) => ({ type: 'paragraph', content: text ? [{ type: 'text', text }] : [] });
@@ -1055,7 +1094,7 @@ function Editor() {
     announce(count ? `Replaced ${count} ${count === 1 ? 'match' : 'matches'}` : 'No matches to replace');
   };
 
-  const currentTitle = () => currentDocument?.title ?? 'Untitled document';
+  const currentTitle = () => sharedDoc?.title ?? currentDocument?.title ?? 'Untitled document';
 
   const handleExport = async (format) => {
     if (!canEdit()) {
@@ -1183,6 +1222,10 @@ function Editor() {
 
   /** Opens one of the File-menu dialogs, after writing any unsaved typing so it shows current data. */
   const openFileDialog = async (kind) => {
+    if (sharedId) {
+      announce('Not available for a shared document.');
+      return;
+    }
     if (!canEdit()) {
       announce('Open a document first.');
       return;
@@ -1284,9 +1327,10 @@ function Editor() {
    * useEngine analyses again whenever `kind` changes.
    */
   const changeKind = async (next) => {
-    if (!currentRecord || next === documentKind) return;
+    if (!hasDocument || next === documentKind) return;
     try {
-      await setDocumentType(currentRecord.id, next);
+      if (sharedId) setSharedChoices((now) => ({ ...now, type: next }));
+      else await setDocumentType(currentRecord.id, next);
       announce(next === 'Other'
         ? 'Type set to Other. Sections are no longer checked; wording and repetition still are.'
         : `Type set to ${next}. The structure checks now use the ${next.toLowerCase()} template.`);
@@ -1302,9 +1346,9 @@ function Editor() {
    * this page with a new `citationStyle` and useEngine analyses again.
    */
   const changeCitationStyle = async (next) => {
-    if (!currentRecord || next === citationStyle) return;
+    if (!hasDocument || next === citationStyle) return;
     try {
-      await setDocumentCitationStyle(currentRecord.id, next);
+      await keepCitationStyle(next);
       announce(next
         ? `Citation style set to ${next}. Your reference list is now checked against it.`
         : 'Citation style cleared. Only style-free reference checks remain.');
@@ -1336,7 +1380,8 @@ function Editor() {
 
   const changeDocument = async (id) => {
     if (id === selectedId) return;
-    if (!(await saveNow({ ask: true }))) return; // finish the current document before switching
+    if (!(await saveNowOrSay())) return; // finish the current document before switching
+    setSharedId(null);
     setSelectedId(id);
   };
 
@@ -1355,8 +1400,10 @@ function Editor() {
   };
 
   const saveAndAnnounce = (message) => {
-    saveNow({ ask: true }).then((saved) => { if (saved) announce(message); });
+    saveNowOrSay().then((saved) => { if (saved) announce(message); });
   };
+
+  const closeEditor = () => navigate(sharedId ? '/documents?view=shared' : '/documents');
 
   const selectNav = (label) => {
     if (label === 'Version history' && selectedId) {
@@ -1385,7 +1432,10 @@ function Editor() {
   const changeZoom = (delta) => setZoom((value) => Math.min(200, Math.max(50, value + delta)));
 
   const issueCount = engine.counts.total;
+  const savedAt = sharedId ? shared.savedAt : lastSavedAt;
 
+  // While there is no list of comments: why.
+  const commentsAt = sharedId ? shared.remedy === 'unlock' && 'locked' : isShared ? 'locked' : 'share';
   const startComment = () => {
     if (comments.ready) comments.startDraft();
     openPanel('Comments');
@@ -1463,7 +1513,7 @@ function Editor() {
             {/* Topbar: document title and save status, a few quick actions */}
             <div className="editor-topbar">
               <div className="editor-topbar-identity">
-                <button type="button" onClick={() => navigate('/documents')} className="editor-back-button" aria-label="Back to documents" title="Back to My documents">
+                <button type="button" onClick={closeEditor} className="editor-back-button" aria-label="Back to documents" title={sharedId ? 'Back to Shared with me' : 'Back to My documents'}>
                   <ArrowUpRight size={16} className="editor-back-icon" />
                 </button>
                 <span className="editor-file-icon"><FileText size={17} /></span>
@@ -1471,44 +1521,54 @@ function Editor() {
                   <label className="editor-document-select">
                     <span className="dash-sr">Choose document</span>
                     <select value={currentDocument?.id ?? ''} disabled={noDocuments} onChange={(event) => changeDocument(event.target.value)}>
-                      <ListName>{currentDocument?.title}</ListName>
+                      <ListName>{sharedId ? sharedTitle : currentDocument?.title}</ListName>
+                      {sharedId && <option value="">{sharedTitle}</option>}
                       {documents.map((doc) => <option key={doc.id} value={doc.id}>{doc.title}</option>)}
                     </select>
                     <ChevronDown size={13} />
                   </label>
-                  <p className={`editor-save-line ${isSaved ? 'is-saved' : 'is-saving'}`}>
-                    <span aria-hidden="true" />
-                    {isSaved
-                      ? (lastSavedAt ? `Saved on this device · ${clockTime(lastSavedAt)}` : 'Saved on this device')
-                      : 'Saving…'}
-                  </p>
+                  {sharedId ? (sharedDoc && (
+                    <p className={`editor-save-line ${shared.saved ? 'is-saved' : 'is-saving'}`} title={sharedDoc.owner.email}>
+                      <span aria-hidden="true" />
+                      {shared.saved ? `${shared.saveLabel} · ${clockTime(shared.savedAt)}` : shared.saveLabel} · Shared by {sharedDoc.owner.name}
+                    </p>
+                  )) : (
+                    <p className={`editor-save-line ${isSaved ? 'is-saved' : 'is-saving'}`}>
+                      <span aria-hidden="true" />
+                      {isSaved
+                        ? (lastSavedAt ? `Saved on this device · ${clockTime(lastSavedAt)}` : 'Saved on this device')
+                        : 'Saving…'}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div className="editor-topbar-actions">
                 <button type="button" className="editor-top-icon-action" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('undo')} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 size={15} /></button>
                 <button type="button" className="editor-top-icon-action" onMouseDown={(event) => event.preventDefault()} onClick={() => runCommand('redo')} aria-label="Redo" title="Redo (Ctrl+Y)"><Redo2 size={15} /></button>
-                <button type="button" className="editor-top-icon-action" onClick={() => navigate(selectedId ? `/version?doc=${selectedId}` : '/version')} aria-label="Version history" title="Version history"><History size={15} /></button>
+                {!sharedId && <button type="button" className="editor-top-icon-action" onClick={() => navigate(selectedId ? `/version?doc=${selectedId}` : '/version')} aria-label="Version history" title="Version history"><History size={15} /></button>}
                 <span className="editor-topbar-divider" />
                 {/* The one control the whole app was missing. Until this
                     existed, `status` was written once as 'draft' and never
                     again, so the dashboard's finished ring could only read 0%
                     and its "Done" filter matched nothing, for ever. */}
-                <button
-                  type="button"
-                  className={`editor-top-action editor-done-action ${documentIsDone ? 'is-done' : ''}`}
-                  onClick={toggleDone}
-                  disabled={!currentRecord}
-                  aria-pressed={documentIsDone}
-                  title={documentIsDone
-                    ? 'Put this document back in progress'
-                    : 'Mark this document as done — it stays editable'}
-                >
-                  <CheckCircle2 size={15} />
-                  <span className="editor-hide-sm">{documentIsDone ? 'Done' : 'Mark done'}</span>
-                </button>
+                {!sharedId && (
+                  <button
+                    type="button"
+                    className={`editor-top-action editor-done-action ${documentIsDone ? 'is-done' : ''}`}
+                    onClick={toggleDone}
+                    disabled={!currentRecord}
+                    aria-pressed={documentIsDone}
+                    title={documentIsDone
+                      ? 'Put this document back in progress'
+                      : 'Mark this document as done — it stays editable'}
+                  >
+                    <CheckCircle2 size={15} />
+                    <span className="editor-hide-sm">{documentIsDone ? 'Done' : 'Mark done'}</span>
+                  </button>
+                )}
                 <button type="button" className="editor-top-action" onClick={() => handleExport('docx')} title="Download as a Word file"><Printer size={15} /><span className="editor-hide-sm">Export</span></button>
-                <button type="button" className="editor-top-action editor-share-action" onClick={() => navigate(selectedId ? `/share?doc=${encodeURIComponent(selectedId)}` : '/share')}><Share2 size={14} /><span className="editor-hide-sm">Share</span></button>
+                {!sharedId && <button type="button" className="editor-top-action editor-share-action" onClick={() => navigate(selectedId ? `/share?doc=${encodeURIComponent(selectedId)}` : '/share')}><Share2 size={14} /><span className="editor-hide-sm">Share</span></button>}
               </div>
             </div>
 
@@ -1546,13 +1606,17 @@ function Editor() {
                       )}
                       <div className="editor-file-menu-divider" />
                       <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); saveAndAnnounce('Document saved'); }}><Save size={14} /><span>Save</span><kbd>Ctrl S</kbd></button>
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('saveAs'); }}><Copy size={14} /><span>Save as…</span><kbd>Ctrl Shift S</kbd></button>
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('version'); }}><Bookmark size={14} /><span>Save version…</span></button>
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); makeCopy(); }}><FilePlus2 size={14} /><span>Make a copy</span></button>
-                      <div className="editor-file-menu-divider" />
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('rename'); }}><Pencil size={14} /><span>Rename…</span></button>
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('move'); }}><FolderInput size={14} /><span>Move to folder…</span></button>
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('details'); }}><Info size={14} /><span>Document details</span></button>
+                      {!sharedId && (
+                        <>
+                          <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('saveAs'); }}><Copy size={14} /><span>Save as…</span><kbd>Ctrl Shift S</kbd></button>
+                          <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('version'); }}><Bookmark size={14} /><span>Save version…</span></button>
+                          <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); makeCopy(); }}><FilePlus2 size={14} /><span>Make a copy</span></button>
+                          <div className="editor-file-menu-divider" />
+                          <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('rename'); }}><Pencil size={14} /><span>Rename…</span></button>
+                          <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('move'); }}><FolderInput size={14} /><span>Move to folder…</span></button>
+                          <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); openFileDialog('details'); }}><Info size={14} /><span>Document details</span></button>
+                        </>
+                      )}
                       <div className="editor-file-menu-divider" />
                       {/* Opens on hover or keyboard focus (see .editor-file-menu-group in editor.css). */}
                       <div className="editor-file-menu-group">
@@ -1565,8 +1629,10 @@ function Editor() {
                       </div>
                       <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); handleExport('print'); }}><Printer size={14} /><span>Print</span><kbd>Ctrl P</kbd></button>
                       <div className="editor-file-menu-divider" />
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); deleteCurrent(); }} className="editor-file-menu-danger"><Trash2 size={14} /><span>Delete document</span></button>
-                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); navigate('/documents'); }}><X size={14} /><span>Close editor</span></button>
+                      {sharedId
+                        ? sharedDoc?.personId && <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); shared.leave(); }} className="editor-file-menu-danger"><LogOut size={14} /><span>Remove from my list</span></button>
+                        : <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); deleteCurrent(); }} className="editor-file-menu-danger"><Trash2 size={14} /><span>Delete document</span></button>}
+                      <button type="button" role="menuitem" onClick={() => { setShowFileMenu(false); closeEditor(); }}><X size={14} /><span>Close editor</span></button>
                     </div>
                   )}
                 </div>
@@ -1603,7 +1669,7 @@ function Editor() {
             {/* The ribbon itself */}
             <div className="editor-toolkit" aria-label={`${shownTool} ribbon`}>
               {shownTool === 'Home' && (
-                <HomeRibbon editor={editor} canEdit={canEdit} announce={announce} onFind={openFind} onReplace={openReplace} />
+                <HomeRibbon editor={editor} canEdit={canEdit} ready={ready} announce={announce} onFind={openFind} onReplace={openReplace} />
               )}
 
               {shownTool === 'Insert' && (
@@ -1761,7 +1827,7 @@ function Editor() {
                   <div className="editor-ribbon-section">
                     <span className="editor-ribbon-label">Comments</span>
                     <div className="editor-tool-group">
-                      <ChoiceButton icon={MessageSquarePlus} label="Comment" title="Comment on the selected text" disabled={!currentDocument} onClick={startComment} />
+                      <ChoiceButton icon={MessageSquarePlus} label="Comment" title="Comment on the selected text" disabled={!hasDocument} onClick={startComment} />
                     </div>
                   </div>
                 </>
@@ -1831,7 +1897,7 @@ function Editor() {
                       </button>
                     </div>
                   )}
-                  {remoteNotice ? (
+                  {sharedId ? <SharedNotes shared={shared} className="editor-empty-note" /> : remoteNotice ? (
                     <div className="editor-empty-note" role="status">
                       {remoteNotice === 'searching' && <p>Looking for this document in your account…</p>}
                       {remoteNotice === 'downloading' && <p>Bringing this document over from your other device…</p>}
@@ -1863,7 +1929,7 @@ function Editor() {
                     </div>
                   )}
                   <div
-                    className={`editor-paper ${pageLayout === 'wide' ? 'is-wide' : ''} ${showGuides ? 'has-guides' : ''} ${heatmapEnabled ? '' : 'heatmap-muted'} ${currentDocument ? '' : 'is-disabled'}`}
+                    className={`editor-paper ${pageLayout === 'wide' ? 'is-wide' : ''} ${showGuides ? 'has-guides' : ''} ${heatmapEnabled ? '' : 'heatmap-muted'} ${sharedDoc || currentDocument ? '' : 'is-disabled'}`}
                     style={{ transform: `scale(${zoom / 100})`, transformOrigin: 'top center', marginBottom: `${(zoom - 100) * 1.5}px` }}
                     onMouseDown={(event) => {
                       // Clicking the page margin puts the cursor at the end of the text.
@@ -1880,7 +1946,7 @@ function Editor() {
                 <div className="editor-statusbar">
                   <span>{pageLabel(pagesFor(wordCount) + pageBreaks)}</span>
                   <span>{wordCount.toLocaleString()} {wordCount === 1 ? 'word' : 'words'}</span>
-                  <span>{lastSavedAt ? `Last Saved: ${clockTime(lastSavedAt)}` : 'Not saved yet'}</span>
+                  {(!sharedId || sharedDoc) && <span>{savedAt ? `Last Saved: ${clockTime(savedAt)}` : 'Not saved yet'}</span>}
                   <button
                     type="button"
                     className={`editor-engine-pill engine-${engine.status} ${engine.analyzing ? 'is-busy' : ''}`}
@@ -1976,7 +2042,7 @@ function Editor() {
                         <select
                           id="editor-doc-kind"
                           value={documentKind}
-                          disabled={!currentRecord}
+                          disabled={!hasDocument}
                           onChange={(event) => changeKind(event.target.value)}
                         >
                           {DOCUMENT_TYPES.map((name) => (
@@ -1992,7 +2058,7 @@ function Editor() {
                         <select
                           id="editor-citation-style"
                           value={citationStyle}
-                          disabled={!currentRecord}
+                          disabled={!hasDocument}
                           onChange={(event) => changeCitationStyle(event.target.value)}
                         >
                           <option value="">Not chosen</option>
@@ -2108,15 +2174,16 @@ function Editor() {
                 )}
 
                 {reviewTab === 'Comments' && (comments.ready ? (
-                  <CommentsPanel comments={comments} isOwner />
+                  <CommentsPanel comments={comments} isOwner={!sharedId} />
                 ) : (
                   <div className="editor-insight-panel">
                     <p className="editor-insight-kicker">Comments</p>
-                    <h3>{isShared ? 'Unlock your documents to see the comments' : 'Share this document to add comments'}</h3>
+                    <h3>{commentsAt === 'locked' ? 'Unlock your documents to see the comments' : commentsAt === 'share' ? 'Share this document to add comments' : 'No document is open'}</h3>
                     <div className="editor-comments-go">
-                      {isShared
-                        ? <button type="button" onClick={() => requestUnlock()}><LockKeyhole size={14} /> Unlock</button>
-                        : <button type="button" disabled={!currentDocument} onClick={() => navigate(`/share?doc=${encodeURIComponent(selectedId)}`)}><Share2 size={14} /> Share</button>}
+                      {commentsAt === 'locked' && <button type="button" onClick={() => requestUnlock()}><LockKeyhole size={14} /> Unlock</button>}
+                      {commentsAt === 'share' && (
+                        <button type="button" disabled={!currentDocument} onClick={() => navigate(`/share?doc=${encodeURIComponent(selectedId)}`)}><Share2 size={14} /> Share</button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -2124,7 +2191,8 @@ function Editor() {
                 {reviewTab === 'Privacy' && (
                   <PrivacyPanel
                     editor={editor}
-                    docId={selectedId}
+                    docId={sharedId ?? selectedId}
+                    sharedBy={sharedId ? sharedDoc?.owner.name ?? 'someone else' : null}
                     encrypted={Boolean(currentRecord?.sealed)}
                     vaultOpen={Boolean(vaultKey)}
                     sharedWith={sharedRow?.people.length ?? 0}
@@ -2181,7 +2249,7 @@ function Editor() {
         />
       )}
 
-      {insertDialog && currentRecord && (
+      {insertDialog && hasDocument && (
         <InsertDialog
           key={insertDialog.kind}
           kind={insertDialog.kind}
@@ -2193,7 +2261,7 @@ function Editor() {
         />
       )}
 
-      {citationDialog && currentRecord && (
+      {citationDialog && hasDocument && (
         <CitationDialog
           mode={citationDialog.mode}
           style={citationStyle}

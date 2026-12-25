@@ -38,6 +38,8 @@ import {
 import { BrandMark } from './BrandMark';
 import { navPrimary, navWorkspace, workspaceRoutes } from './workspace-nav';
 import { install, subscribeInstall, wayToInstall } from './install';
+import { ask } from './ask';
+import { everythingSaved } from './everythingSaved';
 
 /**
  * Route → the name shown in the header. Built from the same nav table the
@@ -409,6 +411,7 @@ function ProfileButton() {
  */
 export function WorkspaceModal({ mode, initialValue, onClose, onSubmit, onLogout }) {
   const [value, setValue] = useState(initialValue);
+  const [leaving, setLeaving] = useState(false);
   const { signOut } = useAuth();
   const dialogRef = useRef(null);
   const isLogout = mode === 'logout';
@@ -456,11 +459,26 @@ export function WorkspaceModal({ mode, initialValue, onClose, onSubmit, onLogout
       ? 'Create a new folder'
       : initialValue ? 'Rename document' : 'Start a new document';
 
+  // Really sign out — the refresh token is revoked on the server too — and then
+  // let the page do whatever it does next (usually go home). What was typed a
+  // moment ago is saved first: afterwards there is no account to save it with.
+  const logOut = async () => {
+    setLeaving(true);
+    if (!(await everythingSaved())) {
+      onClose();
+      const sure = await ask({
+        title: 'Log out without saving?',
+        text: 'Your last change is not saved yet and will be lost.',
+        action: 'Log out',
+      });
+      if (!sure) return;
+    }
+    signOut().finally(() => onLogout());
+  };
+
   const submit = (event) => {
     event.preventDefault();
-    // Really sign out — the refresh token is revoked on the server too —
-    // and then let the page do whatever it does next (usually go home).
-    if (isLogout) signOut().finally(() => onLogout());
+    if (isLogout) logOut();
     else if (value.trim()) onSubmit(value.trim());
   };
 
@@ -485,7 +503,7 @@ export function WorkspaceModal({ mode, initialValue, onClose, onSubmit, onLogout
             <p className="dash-modal-text">Your drafts are safely tucked away. You can return whenever the next sentence finds you.</p>
             <div className="dash-modal-actions">
               <button type="button" onClick={onClose} className="dash-btn-quiet">Stay here</button>
-              <button type="submit" className="dash-btn-dark">Log out</button>
+              <button type="submit" className="dash-btn-dark" disabled={leaving}>{leaving ? 'Logging out…' : 'Log out'}</button>
             </div>
           </form>
         ) : (

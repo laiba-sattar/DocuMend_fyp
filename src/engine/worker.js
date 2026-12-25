@@ -144,7 +144,7 @@ function runRefPass(message, network) {
 
 function scheduleRefCheck(message) {
   clearTimeout(refTimer);
-  if (!refEnabled || !message) return;
+  if (!refEnabled || !message?.online) return; // `online` is false for a document of another account
   runRefPass(message, false);
   refTimer = setTimeout(() => runRefPass(message, true), REF_IDLE_MS);
 }
