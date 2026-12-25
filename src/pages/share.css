@@ -123,19 +123,20 @@
 }
 
 .share-doc-pill-select {
+  position: relative;
   display: inline-flex;
+  max-width: 100%;
   align-items: center;
-  gap: 8px;
-  background: #ffffff;
-  border: 1.5px solid #dcd5c9;
-  border-radius: 10px;
-  padding: 4px 10px;
 }
+.share-doc-pill-select svg { position: absolute; left: 13px; pointer-events: none; }
 
 .share-doc-select {
-  border: none;
-  background: transparent;
-  outline: none;
+  min-width: 0;
+  max-width: 100%;
+  padding: 7px 12px 7px 36px;
+  border: 1.5px solid #dcd5c9;
+  border-radius: 12px;
+  background: #fff;
   font-size: 12.5px;
   font-weight: 700;
   color: #17362d;
@@ -705,14 +706,8 @@
   border-color: #243f35 !important;
 }
 
-.dash-dark .share-doc-pill-select {
-  background: #172822 !important;
-  border-color: #28443b !important;
-}
-
-.dash-dark .share-doc-select {
-  color: #ffffff !important;
-}
+.share-doc-select:focus-visible { outline: 2px solid var(--dash-gold); outline-offset: 1px; }
+.dash-dark .share-doc-select { border-color: #33564a; background: #182d26; color: #e7ebdf; }
 
 .dash-dark .share-identity-label {
   color: #ffffff !important;
@@ -780,33 +775,9 @@
   color: #4ade80 !important;
 }
 
-/* ==========================================================================
-   DOCUMENT SELECTOR DROPDOWN VISIBILITY FIX (LIGHT & DARK MODE)
-   ========================================================================== */
-
-/* 1. Light Mode Options */
-.share-doc-select option {
-  background-color: #ffffff !important;
-  color: #17362d !important;
-  padding: 8px 12px;
-}
-
-/* 2. Dark Mode Options (Dark Forest background with crisp white text) */
-.dash-dark .share-doc-select option {
-  background-color: #14241f !important;
-  color: #ffffff !important;
-}
-
-/* Option Hover & Focus */
-.dash-dark .share-doc-select option:checked,
-.dash-dark .share-doc-select option:hover {
-  background-color: #203a31 !important;
-  color: #e8992e !important; /* Golden active text */
-}
-
-/* Easier to tap on a phone; the negative margin keeps the layout as it was. */
+/* Easier to tap on a phone. */
 @media (max-width: 767px) {
-  .share-doc-select { padding-block: 9px; margin-block: -9px; }
+  .share-doc-select { padding-block: 9px; }
   .share-glass-card { padding: 22px 20px; }
   /* New key, Copy key and the QR code in one row. */
   .share-identity-actions { gap: 6px; }

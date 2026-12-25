@@ -616,6 +616,69 @@
   transition: border-color .2s ease, box-shadow .2s ease;
 }
 .dash-modal-input:focus { border-color: var(--dash-gold); box-shadow: 0 0 0 3px rgba(216, 165, 60, .15); }
+
+/* What the browser would paint in its own colours: lists, tick boxes and
+   scroll bars. One without `base-select` opens its own list, in ours. */
+.dash-shell {
+  accent-color: var(--dash-gold);
+  scrollbar-color: color-mix(in srgb, var(--dash-ink-muted) 55%, transparent) transparent;
+}
+/* The page's own scroll bar stands outside the shell, where the palette does not reach. */
+html:has(.dash-shell) { scrollbar-color: #a3aca0 #f3eee3; }
+html:has(.dash-shell.dash-dark) { scrollbar-color: #63776a #0f231d; }
+.dash-shell.dash-dark select { color-scheme: dark; }
+.dash-shell option { background: var(--dash-card); color: var(--dash-ink); }
+
+@supports (appearance: base-select) {
+  .dash-shell select,
+  .dash-shell select::picker(select) { appearance: base-select; }
+  .dash-shell select { align-items: center; }
+  .dash-list-name { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+  .dash-shell select::picker-icon {
+    content: '';
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: 0 2px 4px auto;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .dash-shell.dash-shell select:open { border-color: var(--dash-gold); }
+  /* The open list is drawn like the box it belongs to. */
+  .dash-shell select::picker(select) {
+    position-try-order: normal; /* below the box whenever it fits there */
+    max-width: max(anchor-size(width), 240px);
+    max-height: min(320px, 60vh);
+    margin-block: 6px;
+    padding: 6px;
+    overflow-y: auto;
+    border: inherit;
+    border-radius: inherit;
+    background: inherit;
+    color: inherit;
+    font: inherit;
+    box-shadow: 0 14px 32px rgba(16, 37, 31, .24);
+    scrollbar-width: thin;
+  }
+  .dash-shell option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    white-space: normal;
+    overflow-wrap: break-word;
+    cursor: pointer;
+  }
+  .dash-shell option:hover,
+  .dash-shell option:focus-visible { outline: 0; background: color-mix(in srgb, currentColor 12%, transparent); }
+  .dash-shell option:checked { color: var(--dash-gold-ink); }
+  .dash-shell option::checkmark { content: '✓'; order: 1; margin-left: auto; }
+}
 .dash-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
 .dash-btn-quiet {
   border: 0;

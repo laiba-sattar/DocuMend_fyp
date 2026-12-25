@@ -158,6 +158,18 @@ describe('pages', { concurrency: 4 }, () => {
     await page.click('Insert or edit link');
     await escCloses(page, 'a link');
     assert.ok(await inText(), 'back in the text after the link box');
+
+    // An Esc on an open list closes the list; the dialog around it takes the next one.
+    await page.click('.editor-file-tab');
+    await page.click('Save as');
+    await page.click('#file-dialog-type');
+    await page.waitFor(() => document.querySelector('#file-dialog-type').matches(':open'));
+    await page.press('Escape');
+    await page.waitFor(() => !document.querySelector('#file-dialog-type').matches(':open'));
+    await page.click('#file-dialog-type');
+    await page.click('#file-dialog-type option[value="Report"]');
+    await page.waitFor(() => document.querySelector('#file-dialog-type').value === 'Report');
+    await escCloses(page, 'Save as');
   });
 
   visitor('every button and link on the front page opens a page or a part of it', async (page) => {

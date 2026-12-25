@@ -115,6 +115,7 @@ import { logEvent } from '../storage/auditLog';
 import { checkShare, getShare, isBehind, loadChange, ownerKeyFor, shareMessage, workingLinks } from '../share/sharedDocs';
 import { useComments } from '../share/useComments';
 import CommentsPanel from '../components/CommentsPanel';
+import ListName from '../components/ListName';
 import { holdOpen } from '../storage/openLock';
 import { onSavedInOtherTab } from '../storage/tabs';
 import { buildExtensions } from '../editor/extensions';
@@ -1470,6 +1471,7 @@ function Editor() {
                   <label className="editor-document-select">
                     <span className="dash-sr">Choose document</span>
                     <select value={currentDocument?.id ?? ''} disabled={noDocuments} onChange={(event) => changeDocument(event.target.value)}>
+                      <ListName>{currentDocument?.title}</ListName>
                       {documents.map((doc) => <option key={doc.id} value={doc.id}>{doc.title}</option>)}
                     </select>
                     <ChevronDown size={13} />
