@@ -52,7 +52,6 @@
 .shared-title { flex: 1; min-width: 200px; }
 .shared-title h1 { margin: 0; font-size: 22px; line-height: 1.25; color: var(--dash-ink); overflow-wrap: anywhere; }
 .shared-title p { margin: 3px 0 0; font-size: 12px; color: var(--dash-ink-soft); }
-.shared-save { font-size: 12px; color: var(--dash-ink-soft); }
 
 .shared-back {
   display: inline-flex;
@@ -90,7 +89,6 @@
   cursor: pointer;
 }
 .shared-tools button:hover { background: var(--dash-raised); }
-.shared-tools button[aria-pressed='true'] { background: var(--dash-panel); }
 .shared-tools button:focus-visible,
 .shared-back:focus-visible { outline: 2px solid var(--dash-sage); outline-offset: 1px; }
 

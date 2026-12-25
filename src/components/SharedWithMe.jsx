@@ -4,7 +4,7 @@ import { navigate } from '../router';
 import { formatModified } from '../storage/format';
 import { getVaultKey, requestUnlock, subscribeVaultKey } from '../storage/vaultSession';
 import { vaultStatus } from '../sync/vaultSetup';
-import { listSharedWithMe, receiving, shareMessage } from '../share/sharedDocs';
+import { listSharedWithMe, receiving, sharedAddress, shareMessage } from '../share/sharedDocs';
 import '../pages/shared-document.css';
 
 const toSettings = () => navigate('/settings');
@@ -62,7 +62,7 @@ export default function SharedWithMe({ search }) {
     <ul className="shared-list dash-rise dash-d4">
       {shown.map((row) => (
         <li key={row.id}>
-          <button type="button" className="shared-row" onClick={() => navigate(`/shared?id=${encodeURIComponent(row.id)}`)}>
+          <button type="button" className="shared-row" onClick={() => navigate(sharedAddress(row.id, row.permission))}>
             <span className="shared-row-main">
               <strong>{row.title ?? 'A document this account cannot unlock'}</strong>
               <span>{row.owner.name} · {row.owner.email}</span>

@@ -298,7 +298,7 @@ inside the browser (S3). Titles, folder names, dates, word counts and version
 names stay readable. Without a sync password the text is stored as it is.
 
 A document can be shared with other DocuMend accounts, to view or to edit
-(S9). It is encrypted with a key of its own, which is locked for
+(S9); someone who may edit it gets it in the editor. It is encrypted with a key of its own, which is locked for
 each person, so the server stores it without being able to read it. Both people
 need a sync password, and nobody can be found by email until they turn on
 "Receive shared documents" in Settings. Everyone who can read a shared document

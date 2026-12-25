@@ -254,7 +254,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | SHA-03 | Compare the safety code on both screens | The same code | yes | |
 | SHA-04 | B tries to type | Not possible; "Can view" is shown | yes | |
 | SHA-05 | A changes the text; B keeps the page open | B sees the change within about half a minute | yes | |
-| SHA-06 | Share another document with **Edit**; B changes it | A gets a note and "Load their version"; A's old text is in Version history | yes | |
+| SHA-06 | Share another document with **Edit**; B opens and changes it | It opens in B's editor, with all its tabs and “Shared by” under the name; A gets a note and "Load their version"; A's old text is in Version history | yes | |
 | SHA-07 | A and B type at the same time | The second one is asked which text to keep | yes | |
 | SHA-08 | A removes B while B has the document open | The text goes from B's screen and B is told | yes | |
 | SHA-09 | B presses "Remove from my list" | It goes from B's list only | yes | |
@@ -395,7 +395,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 The three rows with SHR-43 to 48 were found by hand that day, on the live site;
-seven of the day after say so.
+ten of the day after say so.
 
 **Safety**
 
@@ -438,6 +438,9 @@ seven of the day after say so.
 | An open list was in the browser’s own blue and grey, as were two tick boxes, and in dark mode the editor’s scroll bars were white (25 Dec) | An open list looks like its box, in light and dark; tick boxes and scroll bars follow the theme. An Esc on it closes the list and leaves its dialog open | SCR-42, APP-57 |
 | On Plans, the message after choosing a plan had no background, and could not be read (25 Dec) | It stands in a dark box with a gold edge, in light and dark | SCR-37 |
 | In dark mode the Plans page stayed light, but for its side bar and header (25 Dec) | It is dark like every other page | SCR-42 |
+| A document shared with **Edit** opened on a small page with twelve buttons, without the checks, export or the other tabs (25 Dec) | It opens in the editor; what belongs to its owner is not offered there | SHR-13, 14 |
+| Logging out within two seconds of typing in a document shared with **Edit** lost those words (25 Dec) | They are sent first. When that does not work, DocuMend asks before it logs out | SHR-13 |
+| Locking while a shared document was fetching its comments opened the password box by itself; and a change made in one's own other tab was said to be by “someone else” (25 Dec) | The password is asked for on a click; the note says it was you | SHR-14 |
 
 ## The server
 
@@ -742,8 +745,8 @@ seven of the day after say so.
 | | **sharing between accounts** | |
 | SHR-11 | view only: the other person reads it, cannot type in it, and it is not kept in their browser | Pass |
 | SHR-12 | a change by the owner reaches the other person; stopping the share closes it | Pass |
-| SHR-13 | someone who may edit changes it; the owner loads that, and the old text stays in the versions | Pass |
-| SHR-14 | when two people write at the same time, the second one chooses | Pass |
+| SHR-13 | someone who may edit changes it in the editor; the owner loads that, and the old text stays in the versions | Pass |
+| SHR-14 | when two people write at the same time, the second one chooses; allowed only to view, they get the reading page | Pass |
 | SHR-15 | the other person can take a shared document off their own list | Pass |
 | SHR-16 | sharing says what is in the way: no sync password, your own address, someone who did not agree | Pass |
 | SHR-31 | someone who may only view comments on a passage; the owner answers and resolves, and the server reads none of it | Pass |

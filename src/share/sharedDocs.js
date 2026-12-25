@@ -543,9 +543,13 @@ export async function listSharedWithMe() {
   return rows.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
 }
 
-/** One shared document, ready to show. It is not stored anywhere. */
-export async function openShared(id) {
-  const key = await accountKey();
+/** Where someone reads it, or changes it. */
+export const sharedAddress = (id, permission) =>
+  `${permission === 'EDIT' ? '/editor?shared=' : '/shared?id='}${encodeURIComponent(id)}`;
+
+/** One shared document, ready to show. It is not stored anywhere. Work in the background passes `ask: false`. */
+export async function openShared(id, { ask = true } = {}) {
+  const key = await accountKey({ ask });
   if (!key) throw coded('share', 'This document is not shared with you any more.');
   const { share } = await api.getShare(id);
   if (share.role === 'OWNER') throw coded('share', 'This is your own document. Open it from My documents.');
@@ -573,7 +577,7 @@ export async function saveShared(shared, html, over = shared.revision) {
   } catch (error) {
     if (error?.code !== 'key_changed') throw error;
     // Someone else was removed, so there is a new key. The text is the same.
-    const { documentKey, keyVersion } = await openShared(shared.id);
+    const { documentKey, keyVersion } = await openShared(shared.id, { ask: false });
     return { ...shared, documentKey, keyVersion, ...await attempt({ documentKey, keyVersion }) };
   }
 }

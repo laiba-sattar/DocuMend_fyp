@@ -224,6 +224,13 @@ happens when) and `src/share/accountKeys.js` (the encryption). So:
 - Work done on a timer reads the key with `peekVaultKey()`. `getVaultKey()`
   counts as someone using the tab and would keep it unlocked for ever.
 - A document shared *with* this account is never written to IndexedDB.
+  `useSharedDocument.js` reads it from the server and saves it there: in the
+  editor (`/editor?shared=…`) for someone who may change it, on `/shared?id=…`
+  for someone who may only view it. In `Editor.jsx` such a document has no
+  `selectedId` and no `currentRecord`, so a new feature that needs a stored
+  document has to be left out while `sharedId` is set. Its references are never
+  looked up online (`online: false`): that switch is the reader's, not the
+  owner's.
 - A comment is never a mark in the text: `src/share/comments.js` seals its words
   and the words it is about, `commentPlaces.js` finds them again, and
   `useComments.js` draws them. Whoever replaces a document's key must send every
@@ -265,9 +272,9 @@ connection; `src/components/install.js` the Install app button;
 `npm run test:pwa`, or `npm run build` and `npm run preview`.
 
 - Never change `id` in the manifest: installed apps are known by it.
-- A new version waits for Reload, which first lets every page save
-  (`everythingSaved()` asks through `beforeunload`). A page that can hold unsaved
-  text therefore needs a `beforeunload` that starts saving.
+- A new version waits for Reload, which first lets every page save, as logging
+  out does (`everythingSaved()` asks through `beforeunload`). A page that can
+  hold unsaved text therefore needs a `beforeunload` that starts saving.
 - `public/screenshots/` is only for the browser's install question, and is not
   kept for offline use.
 
@@ -344,5 +351,4 @@ anything listed here is still live.
   before that day is given back when that account unlocks, but not when its
   owner has set a sync password since.
 - **Track changes, by design:** only words are tracked. Formatting, pictures,
-  tables and splitting or joining paragraphs change straight away, and typing
-  on `/shared` is not marked (that page has no Track changes button).
+  tables and splitting or joining paragraphs change straight away.

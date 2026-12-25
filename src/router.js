@@ -17,6 +17,12 @@ export function navigate(path) {
   window.scrollTo(0, 0);
 }
 
+/** Goes to another page in place of this one, so Back does not come here again. */
+export function redirect(path) {
+  window.history.replaceState({}, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
 export function usePathname() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
   useEffect(() => {

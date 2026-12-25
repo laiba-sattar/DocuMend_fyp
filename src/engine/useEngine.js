@@ -25,7 +25,9 @@
  * "Check references online" in Settings (`referenceLookup` preference). Its
  * issues are folded in the same way; `engine.refCheck` is
  * { state, summary } for the status line ('waiting' | 'checking' | 'done' |
- * 'offline' | 'busy' | 'error'), or null while it is off.
+ * 'offline' | 'busy' | 'error'), or null while it is off. With `online: false`
+ * it stays off: the switch speaks for the reader's own documents, not for one
+ * that somebody shared with them.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildTextMap, highlightClass, serializeOutline, toRange } from './textmap';
@@ -35,7 +37,7 @@ import { usePreference } from '../settings/preferences';
 /** How long to wait after the last keystroke before analysing again. */
 const IDLE_MS = 1200;
 
-export function useEngine(editor, { enabled = true, docId = null, loads = 0, kind = 'Other', style = '' } = {}) {
+export function useEngine(editor, { enabled = true, docId = null, loads = 0, kind = 'Other', style = '', online = true } = {}) {
   const [status, setStatus] = useState('starting');
   // Why the engine is off, or why it fell back to JavaScript. Shown to the reader.
   const [engineReason, setEngineReason] = useState('');
@@ -64,7 +66,8 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
   // S8 — whether "Check references online" is on, and its latest answer.
   // `docId` is the document that answer was for, so a late answer about the
   // previous document is never shown on this one.
-  const [referenceLookup] = usePreference('referenceLookup');
+  const [lookupSwitch] = usePreference('referenceLookup');
+  const referenceLookup = lookupSwitch && online;
   const [refCheck, setRefCheck] = useState({ docId: null, state: 'waiting', issues: [], summary: null });
 
   const workerRef = useRef(null);
@@ -167,8 +170,8 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
   useEffect(() => {
     const worker = workerRef.current;
     if (!worker || status !== 'ready') return;
-    worker.postMessage({ type: referenceLookup ? 'enable-refcheck' : 'disable-refcheck' });
-  }, [referenceLookup, status]);
+    worker.postMessage({ type: lookupSwitch ? 'enable-refcheck' : 'disable-refcheck' });
+  }, [lookupSwitch, status]);
 
   useEffect(() => { docIdRef.current = docId; }, [docId]);
 
@@ -190,8 +193,9 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
       outline: serializeOutline(map.outline),
       kind,
       style,
+      online,
     });
-  }, [editor, kind, style]);
+  }, [editor, kind, style, online]);
 
   const schedule = useCallback(() => {
     window.clearTimeout(timerRef.current);

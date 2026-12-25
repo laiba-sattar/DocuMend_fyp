@@ -330,7 +330,7 @@ function Group({ label, className = '', children }) {
    The ribbon
    ========================================================================== */
 
-export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplace }) {
+export default function HomeRibbon({ editor, canEdit, ready, announce, onFind, onReplace }) {
   const [highlightColor, setHighlightColor] = useState('#ffff00');
   const [fontColor, setFontColor] = useState('#c00000');
   const [shadingColor, setShadingColor] = useState('#f4d995');
@@ -403,10 +403,7 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
 
   /** Runs a command chain on the selection, if a document is open. */
   const run = (build) => {
-    if (!canEdit()) {
-      announce('Open or create a document first.');
-      return;
-    }
+    if (!ready()) return;
     const chain = editor.chain().focus();
     build(chain);
     chain.run();
@@ -429,10 +426,7 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
 
   // --- Clipboard ---
   const clipboardCommand = (command) => {
-    if (!canEdit()) {
-      announce('Open or create a document first.');
-      return;
-    }
+    if (!ready()) return;
     editor.view.focus();
     // execCommand('cut'/'copy') goes through the editor's own clipboard handling, so formatting is kept.
     const ok = document.execCommand(command);
@@ -440,10 +434,7 @@ export default function HomeRibbon({ editor, canEdit, announce, onFind, onReplac
   };
 
   const paste = async (plainOnly = false) => {
-    if (!canEdit()) {
-      announce('Open or create a document first.');
-      return;
-    }
+    if (!ready()) return;
     try {
       if (!plainOnly && navigator.clipboard?.read) {
         // The HTML as it was copied, as Ctrl+V gets it: the browser's own tidied copy drops

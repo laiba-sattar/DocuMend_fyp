@@ -300,11 +300,11 @@ describe('encrypted sync', { concurrency: 4 }, () => {
 
 describe('sharing between accounts', { concurrency: 4 }, () => {
   /** Two accounts that can share, and a document of the first one shared with the second. */
-  async function sharing(page, open, permission) {
+  async function sharing(page, open, permission, text = '<p>For your eyes.</p>') {
     const reader = await open('member', 'Reading Person');
     await Promise.all([protect(page), protect(reader)]);
     await reader.run(() => window.parts('share/sharedDocs').setReceiving(true));
-    const id = await page.seed('Shared chapter', '<p>For your eyes.</p>');
+    const id = await page.seed('Shared chapter', text);
     await page.go(`/share?doc=${id}`);
     await page.fill('#people-email', reader.account.email);
     if (permission === 'EDIT') await page.choose('#people-permission', 'EDIT');
@@ -315,13 +315,17 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelector('.people-list'));
     return { reader, id, code };
   }
-  async function openShared(reader) {
+  /** From the list. To view it opens on a page of its own, to change it in the editor. */
+  async function openShared(reader, address = '/shared') {
     await reader.go('/documents');
     await reader.click('Shared with me');
     await reader.click('.shared-row');
-    await reader.at('/shared');
-    await reader.waitFor(() => document.querySelector('.ProseMirror')?.innerText.trim() && !document.querySelector('.shared-paper-wrap').hidden);
+    await reader.at(address);
+    await shown(reader);
   }
+  const shown = (reader) => reader.waitFor(() => document.querySelector('.ProseMirror')?.innerText.trim() && !document.querySelector('.shared-body[hidden], .editor-paper.is-disabled'));
+  const saveLine = (reader) => reader.run(() => document.querySelector('.editor-save-line')?.innerText ?? '');
+  const saved = (reader) => reader.waitFor(() => /^Saved ·/.test(document.querySelector('.editor-save-line')?.innerText.trim()));
 
   member('view only: the other person reads it, cannot type in it, and it is not kept in their browser', async (page, open) => {
     const { reader, code } = await sharing(page, open, 'VIEW');
@@ -353,36 +357,185 @@ describe('sharing between accounts', { concurrency: 4 }, () => {
     assert.equal(await textOf(reader), '');
   });
 
-  member('someone who may edit changes it; the owner loads that, and the old text stays in the versions', async (page, open) => {
-    const { reader, id } = await sharing(page, open, 'EDIT');
+  member('someone who may edit changes it in the editor; the owner loads that, and the old text stays in the versions', async (page, open) => {
+    const { reader, id } = await sharing(page, open, 'EDIT', '<p>For your eyes.</p><h1>References</h1><p>Smith, J. (2020). Reading closely. Journal of Eyes, 4(2), 1–9. https://doi.org/10.1000/eyes</p>');
+    const lookedUp = [];
+    await reader.standIn(['https://api.crossref.org/*', 'https://doi.org/*', 'https://api.semanticscholar.org/*'], ({ url }) => { lookedUp.push(url); return {}; });
+    await reader.run(() => window.parts('settings/preferences').setPreference('referenceLookup', true));
+    const own = await reader.seed('My own chapter', '<p>My own words.</p>');
     await page.edit(id);
-    await openShared(reader);
-    await reader.sees('Can edit');
-    await reader.click('.ProseMirror');
+
+    // It opens in the editor, with everything there that can be done to the text.
+    await openShared(reader, '/editor');
+    assert.match(await saveLine(reader), /^Saved · .+ · Shared by Sample Writer$/);
+    assert.equal(await reader.run(() => document.querySelector('.editor-document-select').innerText.includes('Shared chapter')), true);
+    await reader.click('.ProseMirror p');
     await reader.press('End');
     await reader.type(' Now with a remark.');
-    await reader.waitFor(() => /saved/i.test(document.querySelector('.shared-save')?.innerText ?? '') && !/not|unsaved/i.test(document.querySelector('.shared-save').innerText));
+    await reader.sees('Not saved yet');
+    await reader.select('remark');
+    await reader.press('Control+b');
+    await saved(reader);
+    await reader.click('Review');
+    await reader.click('Comment');
+    await reader.type('Is this enough?');
+    await reader.click('.comment-send');
+    await reader.waitFor(() => document.querySelector('.comment-mark')?.innerText === 'remark');
+
+    // Not what belongs to its owner, and none of it stays in this browser.
+    await reader.click('File');
+    const menu = await reader.run(() => document.querySelector('.editor-file-menu').innerText);
+    for (const theirs of ['Save as', 'Save version', 'Make a copy', 'Rename', 'Move to folder', 'Document details', 'Delete document']) assert.ok(!menu.includes(theirs), theirs);
+    assert.match(menu, /Export[^]*Remove from my list/);
+    await reader.press('Escape');
+    assert.equal(await reader.run(() => document.querySelectorAll('.editor-done-action, .editor-share-action, .editor-topbar [aria-label="Version history"]').length), 0);
+    await reader.press('Control+Shift+s');
+    await reader.sees('Not available for a shared document.');
+    await reader.click('Privacy');
+    await reader.sees('Shared by Sample Writer');
+    await new Promise((resolve) => { setTimeout(resolve, 5000); }); // longer than the reference check waits
+    assert.deepEqual(lookedUp, [], 'the switch of the reader does not speak for the owner’s references');
+    const kept = await inBrowser(reader);
+    assert.ok(!kept.includes('Now with a') && !kept.includes('Shared chapter'));
+    assert.ok(!onServer().includes('Now with a'));
+
     await page.run(() => window.parts('share/sharedDocs').checkShare(new URLSearchParams(location.search).get('doc')));
     await page.click('Load their version');
     await showsText(page, 'Now with a remark.');
+    assert.equal(await page.run(() => document.querySelector('.ProseMirror strong').innerText), 'remark');
     assert.match(await allText(page, id), /For your eyes\.</);
+
+    // An address from before leads to the same place, and one's own documents are where they were.
+    const share = await reader.run(() => new URLSearchParams(location.search).get('shared'));
+    await reader.go('/documents');
+    await reader.go(`/shared?id=${share}`);
+    await reader.at('/editor');
+    await shown(reader);
+    await reader.click('.ProseMirror p');
+    await reader.type('Quickly: ');
+    await reader.choose('.editor-document-select select', own); // before the pause that saves it
+    await showsText(reader, 'My own words.');
+    await reader.sees('Saved on this device');
+    await reader.sees('Mark done');
+    await page.run((doc) => window.parts('share/sharedDocs').checkShare(doc), id);
+    await page.click('Load their version');
+    await showsText(page, 'Quickly:');
+
+    // Logging out a moment after typing: the words are sent first, or DocuMend asks.
+    await reader.go('/documents');
+    await reader.go(`/editor?shared=${share}`);
+    await shown(reader);
+    const typeAndLogOut = async (words) => {
+      await reader.click('.ProseMirror p');
+      await reader.type(words);
+      await reader.click('Log out');
+      await reader.click('.dash-btn-dark');
+    };
+    await reader.run(() => { window.connected = window.fetch; window.fetch = async () => { throw new TypeError('Failed to fetch'); }; });
+    await typeAndLogOut('No connection. ');
+    await reader.sees('Log out without saving?');
+    await reader.click('Cancel');
+    assert.match(await textOf(reader), /No connection\./);
+    await reader.run(() => { window.fetch = window.connected; });
+    await saved(reader);
+    await typeAndLogOut('Last words. ');
+    await reader.at('/');
+    await page.run((doc) => window.parts('share/sharedDocs').checkShare(doc), id);
+    await page.click('Load their version');
+    await showsText(page, 'Last words.');
+    await showsText(page, 'No connection.');
+    assert.deepEqual([page.errors, reader.errors], [[], []]);
   });
 
-  member('when two people write at the same time, the second one chooses', async (page, open) => {
+  member('when two people write at the same time, the second one chooses; allowed only to view, they get the reading page', async (page, open) => {
     const { reader, id } = await sharing(page, open, 'EDIT');
-    await openShared(reader);
+    await openShared(reader, '/editor');
     await page.run((doc) => window.parts('storage/documents').updateDocument(doc, { content: '<p>The owner was first.</p>' }), id);
     await page.waitFor(async (doc) => (await window.parts('storage/db').db.shares.get(doc)).revision >= 2, id);
     await reader.click('.ProseMirror');
     await reader.type('My words. ');
     await reader.sees('changed this document while you were writing');
     await reader.click('Keep mine');
-    await reader.waitFor(() => !document.querySelector('.shared-notice'));
+    await reader.waitFor(() => !document.querySelector('.editor-empty-note'));
     assert.match(await textOf(reader), /My words\./);
+    await saved(reader);
     await page.run((doc) => window.parts('share/sharedDocs').checkShare(doc), id);
     await page.edit(id);
     await page.click('Load their version').catch(() => {}); // a closed document takes the change by itself
     await showsText(page, 'My words.');
+
+    // Typing while the owner's newer text is on its way loses nothing.
+    await page.waitFor(() => /^Saved on/.test(document.querySelector('.editor-save-line').innerText.trim()));
+    const { revision } = await page.run((doc) => window.parts('storage/db').db.shares.get(doc), id);
+    await page.click('.ProseMirror p');
+    await page.type('The owner again. ');
+    await page.waitFor(async (doc, known) => (await window.parts('storage/db').db.shares.get(doc)).revision > known, id, revision);
+    await slow(reader, 'GET', '/shares/[^/]+$', 1500);
+    const looks = () => performance.getEntriesByType('resource').filter(({ name }) => name.endsWith('/status')).length;
+    const before = await reader.run(looks);
+    await look(reader);
+    await reader.waitFor((count) => performance.getEntriesByType('resource').filter(({ name }) => name.endsWith('/status')).length > count, before);
+    await reader.click('.ProseMirror p');
+    await reader.type('Typed meanwhile. ');
+    await reader.sees('changed this document while you were writing');
+    assert.match(await textOf(reader), /Typed meanwhile\./);
+    await reader.click('Load theirs');
+    await showsText(reader, 'The owner again.');
+
+    // The same account in another tab.
+    await reader.run(async () => {
+      const { openShared: open, saveShared } = window.parts('share/sharedDocs');
+      await saveShared(await open(new URLSearchParams(location.search).get('shared')), '<p>From the other tab.</p>');
+    });
+    await reader.click('.ProseMirror p');
+    await reader.type('From this tab. ');
+    await reader.sees('You, in another tab or on another device, changed this document');
+    await reader.click('Load the other');
+    await showsText(reader, 'From the other tab.');
+
+    // Locked while something is on its way: the text goes, and the password is asked for only on a click.
+    await slow(reader, 'GET', '/comments$', 1000);
+    await reader.reload();
+    await shown(reader);
+    await reader.run(() => window.parts('storage/vaultSession').clearVaultKey());
+    await reader.sees('Your documents are locked');
+    await new Promise((resolve) => { setTimeout(resolve, 1500); });
+    assert.deepEqual(await reader.run(() => [document.querySelector('.ProseMirror').innerText.trim(), Boolean(document.querySelector('.unlock-shell'))]), ['', false]);
+    await reader.click('.editor-empty-note button');
+    await reader.fill('#unlock-secret', SECRET);
+    await reader.press('Enter');
+    await shown(reader);
+    await showsText(reader, 'From the other tab.');
+
+    // Told to view only while words are on their way: they are not sent, and the buttons say why.
+    const allow = (permission) => page.run(async (doc, may) => {
+      const shares = window.parts('share/sharedDocs');
+      await shares.setPermission(doc, (await shares.getShare(doc)).people[0].id, may);
+    }, id, permission);
+    await allow('VIEW');
+    await reader.click('.ProseMirror p');
+    await reader.type('Too late. ');
+    await reader.sees('You can now only read this document');
+    await reader.click('Bold (Ctrl+B)');
+    await reader.sees('You can only read this document.');
+    await allow('EDIT');
+    await reader.reload();
+    await shown(reader);
+
+    // Allowed to view only from now on, and then not at all.
+    const access = (work) => page.run(async (doc, name) => {
+      const shares = window.parts('share/sharedDocs');
+      const [{ id: person }] = (await shares.getShare(doc)).people;
+      await (name === 'view' ? shares.setPermission(doc, person, 'VIEW') : shares.removePerson(doc, person));
+    }, id, work);
+    await access('view');
+    await look(reader);
+    await reader.at('/shared');
+    await reader.sees('Can view');
+    await showsText(reader, 'From the other tab.');
+    await access('none');
+    await look(reader);
+    await reader.sees('not shared with you any more');
   });
 
   /** Shares a document that is already on the Share page with one more person. */

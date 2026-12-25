@@ -14,18 +14,13 @@
 import { useEffect, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { CloudOff, RefreshCw, Wifi, X } from 'lucide-react';
+import { everythingSaved } from './everythingSaved';
 import './install'; // loaded with the first file, or the browser's offer would come too early
 import './pwa-status.css';
 
 const CHECK_FOR_UPDATE_MS = 60 * 60 * 1000; // once an hour while the app stays open
 
 const BACK_ONLINE_MS = 4000;
-
-/** A page asked whether it can be left saves what it holds. Waits until none objects, at most five seconds. */
-async function everythingSaved() {
-  const mayLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
-  for (let tries = 0; tries < 25 && !mayLeave(); tries += 1) await new Promise((resolve) => { window.setTimeout(resolve, 200); });
-}
 
 /** Is there a connection, and did it only just come back? */
 function useOnline() {
