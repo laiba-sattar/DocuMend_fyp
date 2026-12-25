@@ -467,6 +467,11 @@
     padding-inline: 20px;
   }
 
+  .folder-primary {
+    padding-inline: 14px;
+    white-space: nowrap;
+  }
+
   .folder-saved {
     width: 100%;
     margin-left: 0;

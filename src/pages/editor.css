@@ -198,11 +198,13 @@
 }
 .editor-top-action,
 .editor-save-button {
+  flex: none;
   gap: 6px;
   min-height: 30px;
   padding: 0 10px;
   font-size: 11px;
   font-weight: 700;
+  white-space: nowrap;
 }
 .editor-save-button {
   display: inline-flex;
@@ -1963,6 +1965,10 @@
   .editor-hide-sm { display: inline; }
   .editor-autosave { display: inline-flex; }
 }
+/* Beside the sidebar the name of the document needs this room. */
+@media (min-width: 768px) and (max-width: 899px) {
+  .editor-topbar .editor-hide-sm { display: none; }
+}
 
 /* Shown on the paper when the library is empty */
 .editor-empty-note {
@@ -2130,7 +2136,8 @@
 .editor-topbar { min-height: 56px; padding: 8px 16px; }
 .editor-topbar-identity { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .editor-topbar-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.editor-topbar .editor-document-select { width: min(380px, 42vw); color: #fff7e8; }
+.editor-topbar-identity > :not(.editor-topbar-titles) { flex: none; }
+.editor-topbar .editor-document-select { width: min(380px, 42vw); max-width: 100%; color: #fff7e8; }
 .editor-topbar .editor-document-select select {
   width: 100%;
   padding-right: 20px;
@@ -2142,21 +2149,23 @@
 }
 .editor-topbar .editor-document-select select option { color: #172d26; }
 .editor-save-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  overflow: hidden;
   margin: 0;
   color: #c3d3c8;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.editor-save-line span { width: 6px; height: 6px; border-radius: 50%; background: #7caa91; }
+.editor-save-line span { display: inline-block; margin-right: 6px; vertical-align: middle; width: 6px; height: 6px; border-radius: 50%; background: #7caa91; }
 .editor-save-line.is-saving span { background: #d8a53c; }
-.editor-topbar-actions { gap: 4px; }
+.editor-topbar-actions { flex: none; gap: 4px; }
 .editor-topbar-actions .editor-top-icon-action { width: 32px; height: 32px; }
 
+.editor-utility-tabs { flex: none; }
 .editor-review-switch {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
@@ -2289,6 +2298,7 @@
 
 .editor-engine-pill {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
   border: 1px solid #ddd5c6;

@@ -470,6 +470,7 @@
 .history-toolbar-section {
   min-height: 51px;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
   padding: 7px;
@@ -484,6 +485,7 @@
 }
 
 .history-filter-tabs button {
+  flex: none;
   height: 35px;
   display: inline-flex;
   align-items: center;
@@ -523,6 +525,8 @@
 }
 
 .history-toolbar-actions {
+  flex: 1 1 auto;
+  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -676,6 +680,7 @@
 }
 
 .history-snapshot-button {
+  flex: none;
   gap: 7px;
   padding: 9px 12px;
   border: 1px solid rgba(229, 173, 78, 0.55);
@@ -965,6 +970,7 @@
 }
 
 .history-footer {
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 20px;
   margin-top: 25px;
@@ -981,11 +987,18 @@
   gap: 6px;
 }
 
+.history-footer span {
+  flex: 1;
+  min-width: min(300px, 100%);
+}
+
 .history-footer svg {
+  flex: none;
   color: #6e9b7b;
 }
 
 .history-footer button {
+  flex: none;
   border: 0;
   color: #7c5308;
   background: transparent;
