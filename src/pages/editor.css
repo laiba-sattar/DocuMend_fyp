@@ -153,6 +153,7 @@
 .editor-select-wrap select,
 .editor-size-wrap select {
   appearance: none;
+  appearance: base-select; /* the open list in the theme's colours: workspace-chrome.css */
   border: 0;
   outline: 0;
   background: transparent;
@@ -165,6 +166,7 @@
   color: #a8c0af;
   font-size: 11px;
 }
+.editor-document-select select::picker-icon { display: none; } /* it has its own arrow */
 .editor-document-select svg {
   position: absolute;
   right: 2px;
@@ -2138,7 +2140,10 @@
 .editor-topbar-titles { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .editor-topbar-identity > :not(.editor-topbar-titles) { flex: none; }
 .editor-topbar .editor-document-select { width: min(380px, 42vw); max-width: 100%; color: #fff7e8; }
+/* The name stands on the green bar without a box, so its list is given the bar's colours. */
+.editor-topbar .editor-document-select select::picker(select) { border: 1px solid #3f6a5b; border-radius: 12px; background: #183d34; font-size: 13px; }
 .editor-topbar .editor-document-select select {
+  --dash-gold-ink: #f0c66b;
   width: 100%;
   padding-right: 20px;
   overflow: hidden;
@@ -2147,7 +2152,6 @@
   font-weight: 600;
   text-overflow: ellipsis;
 }
-.editor-topbar .editor-document-select select option { color: #172d26; }
 .editor-save-line {
   overflow: hidden;
   margin: 0;
@@ -2416,13 +2420,15 @@ button.editor-outline-item.level-3 span { opacity: .65; }
 .editor-scan-kind label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: .04em;
+  white-space: nowrap;
   text-transform: uppercase;
   opacity: .72;
 }
 
 .editor-scan-kind select {
   flex: 0 1 auto;
+  min-width: 130px;
   max-width: 60%;
   padding: 4px 8px;
   border: 1px solid var(--dash-line, rgba(0, 0, 0, .12));

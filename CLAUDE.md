@@ -76,6 +76,11 @@ with the browser's `confirm()`, `alert()` or `prompt()`; the linter refuses
 those. A new dialog takes its colours from the `--dash-` palette, so it follows
 dark mode. Add it to `DIALOGS` in `scripts/screens.test.mjs`, which checks that.
 
+A `<select>` is styled in `workspace-chrome.css`: the open list takes its
+background, border, corners and font from its own box, so give those to the
+`select` itself, not to a wrapper. When it holds names people wrote, put a
+`<ListName>` before the options, which ends a long one in "…".
+
 The workspace palette is declared on `.dash-shell`, deliberately not on
 `:root`, so it cannot leak into the marketing pages. Dark mode is `.dash-dark`
 on that same shell — never on `<html>`. The flag itself comes from

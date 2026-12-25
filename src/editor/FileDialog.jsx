@@ -7,6 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import useEscapeKey from '../components/useEscapeKey';
+import ListName from '../components/ListName';
 import { X } from 'lucide-react';
 import { DOCUMENT_TYPES } from '../storage/documents';
 import { formatModified, pageLabel, pagesFor } from '../storage/format';
@@ -137,6 +138,7 @@ function FileDialog({ kind, doc, folders, onClose, onSubmit }) {
                   onChange={(event) => setFolderId(event.target.value)}
                   className="dash-modal-input"
                 >
+                  <ListName>{folders.find((folder) => folder.id === folderId)?.name}</ListName>
                   {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
                 </select>
               </>

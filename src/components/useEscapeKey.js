@@ -18,7 +18,8 @@ export default function useEscapeKey(open, onClose) {
   // Before the dialog is drawn: with useEffect an Esc in that moment was lost.
   useLayoutEffect(() => {
     if (!open) return undefined;
-    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    // An Esc on an option closes its list, not the dialog the list is in.
+    const onKey = (event) => { if (event.key === 'Escape' && !(event.target instanceof HTMLOptionElement)) onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);

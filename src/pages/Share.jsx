@@ -28,6 +28,7 @@ import {
   WorkspaceModal,
 } from '../components/WorkspaceChrome';
 import { workspaceRoutes } from '../components/workspace-nav';
+import ListName from '../components/ListName';
 import SharePeople from '../components/SharePeople';
 import { useTheme } from '../components/theme';
 import useEscapeKey from '../components/useEscapeKey';
@@ -439,6 +440,7 @@ export default function Share() {
                   aria-label="Document to share"
                   disabled={!documents.length}
                 >
+                  <ListName>{currentDoc?.title ?? 'No documents yet'}</ListName>
                   {documents.length === 0 && <option value="">No documents yet</option>}
                   {documents.map((doc) => (
                     <option key={doc.id} value={doc.id}>{doc.title}</option>

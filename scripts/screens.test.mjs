@@ -947,7 +947,7 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
     assert.ok(length < 3e6, `${length} letters long`);
   });
 
-  member('all text can be read, on every page, in light and in dark', async (page) => {
+  member('all text can be read, on every page, in light and in dark, and an open list looks like its box', async (page) => {
     await page.seed('Chapter one', '<h1>One</h1><p>The sample has 40 students. The sample has 50 students.</p>');
     const faint = [];
     for (const theme of ['dark', 'light']) {
@@ -964,6 +964,14 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
           const found = [];
           const seen = new Set();
           const dialog = document.querySelector('.ask-dialog .dash-modal, [role="dialog"]');
+          if ([...document.querySelectorAll('.dash-shell')].some((shell) => getComputedStyle(shell).accentColor === 'auto')) found.push('tick boxes in the browser’s own colour');
+          for (const box of document.querySelectorAll('select')) {
+            const [own, list] = [getComputedStyle(box), getComputedStyle(box, '::picker(select)')];
+            const name = box.id || box.ariaLabel || 'the document’s name';
+            if (own.appearance !== 'base-select') found.push(`the browser’s own list: ${name}`);
+            else if (box.closest('.editor-topbar')) { if (read(list.backgroundColor)[3] < 1) found.push('a list that can be seen through'); } // a name without a box
+            else for (const part of ['backgroundColor', 'borderTopColor', 'borderTopWidth', 'borderTopLeftRadius', 'color', 'fontSize']) if (own[part] !== list[part]) found.push(`${name}, open: another ${part}`);
+          }
           if (dialog && (light(read(getComputedStyle(dialog).backgroundColor)) < 0.2) !== Boolean(document.querySelector('.dash-dark'))) found.push('a dialog of the other theme');
           const walker = document.createTreeWalker(document.querySelector('#root'), NodeFilter.SHOW_TEXT);
           while (walker.nextNode()) {
