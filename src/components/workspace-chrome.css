@@ -623,6 +623,9 @@
   accent-color: var(--dash-gold);
   scrollbar-color: color-mix(in srgb, var(--dash-ink-muted) 55%, transparent) transparent;
 }
+/* The page's own scroll bar stands outside the shell, where the palette does not reach. */
+html:has(.dash-shell) { scrollbar-color: #a3aca0 #f3eee3; }
+html:has(.dash-shell.dash-dark) { scrollbar-color: #63776a #0f231d; }
 .dash-shell.dash-dark select { color-scheme: dark; }
 .dash-shell option { background: var(--dash-card); color: var(--dash-ink); }
 

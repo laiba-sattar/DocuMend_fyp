@@ -965,6 +965,7 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
           const seen = new Set();
           const dialog = document.querySelector('.ask-dialog .dash-modal, [role="dialog"]');
           if ([...document.querySelectorAll('.dash-shell')].some((shell) => getComputedStyle(shell).accentColor === 'auto')) found.push('tick boxes in the browser’s own colour');
+          if (document.querySelector('.dash-shell') && getComputedStyle(document.documentElement).scrollbarColor === 'auto') found.push('a scroll bar in the browser’s own colour');
           for (const box of document.querySelectorAll('select')) {
             const [own, list] = [getComputedStyle(box), getComputedStyle(box, '::picker(select)')];
             const name = box.id || box.ariaLabel || 'the document’s name';
