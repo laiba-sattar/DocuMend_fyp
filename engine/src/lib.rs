@@ -67,7 +67,14 @@ pub fn analyze(document: &str, outline: &str, kind: &str, style: &str) -> Report
     let lines = text::lines(document);
     let document_len: usize = document.chars().map(|c| c.len_utf16()).sum();
 
-    let mut issues = rules::run(&sentences);
+    // A heading used twice has a check of its own, and publishers and journals
+    // come back in a reference list.
+    let mut apart: Vec<rules::Span> = headings.iter().map(|h| rules::Span { start: h.start, end: h.end }).collect();
+    if let Some(list) = references::find_list(document_len, &headings, &lines) {
+        apart.push(rules::Span { start: list.start, end: list.end });
+    }
+
+    let mut issues = rules::run(&sentences, &apart);
     issues.extend(structure::run(document, &headings, kind));
     issues.extend(numbering::run(&headings, &lines));
     issues.extend(references::run(document_len, &headings, &lines));

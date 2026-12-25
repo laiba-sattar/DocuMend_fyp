@@ -134,6 +134,33 @@ pub fn content_words(text: &str) -> Vec<String> {
     list
 }
 
+/// Every word of `text` as `words` gives it, with where it stands in `text`, in UTF-16 units.
+pub fn word_spans(text: &str) -> Vec<(String, usize, usize)> {
+    let mut out: Vec<(String, usize, usize)> = Vec::new();
+    let mut position = 0usize;
+    let mut inside = false;
+    for c in text.chars() {
+        let end = position + c.len_utf16();
+        if c.is_alphanumeric() || c == '\'' {
+            if !inside {
+                out.push((String::new(), position, position));
+            }
+            if let Some(word) = out.last_mut() {
+                if c != '\'' {
+                    word.0.extend(c.to_lowercase());
+                }
+                word.2 = end;
+            }
+            inside = true;
+        } else {
+            inside = false;
+        }
+        position = end;
+    }
+    out.retain(|(word, _, _)| !word.is_empty());
+    out
+}
+
 /// How many content words two sentences share.
 pub fn shared_words(a: &[String], b: &[String]) -> Vec<String> {
     a.iter().filter(|w| b.contains(w)).cloned().collect()

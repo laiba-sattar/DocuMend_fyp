@@ -2028,6 +2028,72 @@ function spellingIssues(lines) {
 const label = (sentence) => `Sentence ${sentence.index + 1}`;
 const topic = (shared) => shared.slice(0, 2).join(' / ');
 
+/* The same words again. The rules are the ones in engine/src/rules.rs, where the reasons are. */
+
+const MIN_REPEAT_WORDS = 4;
+const MIN_REPEAT_DIFFERENT = 3;
+
+/** Counted by the spaces between them, so a web address is one word. */
+function enoughWords(text) {
+  const list = text.toLowerCase().split(/\s+/).filter((w) => /[\p{Alphabetic}\p{N}]/u.test(w));
+  return list.length >= MIN_REPEAT_WORDS && new Set(list.filter((w) => /\p{Alphabetic}/u.test(w))).size >= MIN_REPEAT_DIFFERENT;
+}
+
+/** The same for two sentences that are the same word for word, or null when that means nothing. */
+function exactText(sentence, words, numbers) {
+  return enoughWords(sentence.text) ? `${words.filter(Boolean).join(' ')}|${numbers.map((n) => `${n.value}${n.unit}`).join(' ')}` : null;
+}
+
+/** What stands at `again` was already said at `first`. */
+const repeatIssue = (message, location, first, again, repair) => ({
+  id: `repeat-${first.start}-${again.start}`,
+  kind: 'redundancy',
+  title: 'Repeated sentence',
+  message,
+  severity: 'low',
+  location,
+  start: again.start,
+  end: again.end,
+  related: [{ start: first.start, end: first.end }],
+  repairs: [{ label: 'Delete the repeat', start: repair.start, end: repair.end, text: '' }],
+  suggestion: null,
+  outline: [],
+});
+
+/** The same words two times, one after the other, with no full stop between them. */
+function twiceInARow(sentence) {
+  const spans = [...sentence.text.matchAll(/[\p{Alphabetic}\p{N}']+/gu)]
+    .map((match) => ({ word: match[0].replace(/'/g, '').toLowerCase(), start: match.index, end: match.index + match[0].length }))
+    .filter(({ word }) => word);
+  const list = spans.map(({ word }) => word);
+  const place = (from, size) => ({ start: sentence.start + spans[from].start, end: sentence.start + spans[from + size - 1].end });
+  for (let from = 0; from < list.length; from += 1) {
+    for (let size = MIN_REPEAT_WORDS; from + 2 * size <= list.length; size += 1) {
+      let same = 0;
+      while (same < size && list[from + same] === list[from + size + same]) same += 1;
+      if (same === size && enoughWords(sentence.text.slice(spans[from].start, spans[from + size - 1].end))) return [place(from, size), place(from + size, size)];
+    }
+  }
+  return null;
+}
+
+/** Every copy is reported once, against the first one. */
+function exactRepeats(prepared, issues) {
+  const seen = new Map();
+  for (const { sentence: b, exact } of prepared) {
+    if (issues.length >= MAX_ISSUES) return;
+    if (!exact) continue;
+    const a = seen.get(exact);
+    if (a) {
+      issues.push(repeatIssue(`${label(b)} repeats ${label(a).toLowerCase()} word for word.`, `${label(a)} · ${label(b)}`, a, b, b));
+      continue;
+    }
+    seen.set(exact, b);
+    const [first, again] = twiceInARow(b) ?? [];
+    if (first) issues.push(repeatIssue(`${label(b)} says the same words twice in a row.`, label(b), first, again, { start: first.end, end: again.end }));
+  }
+}
+
 /**
  * Reads a document and reports what is wrong with it.
  * `outline` is the headings (see parseOutline), `kind` the document's type and
@@ -2035,14 +2101,25 @@ const topic = (shared) => shared.slice(0, 2).join(' / ');
  */
 export function analyze(text, outline = '', kind = 'Other', style = '') {
   const sentences = splitSentences(text).slice(0, MAX_SENTENCES);
+  const headings = parseOutline(outline);
+  const allLines = documentLines(text);
+  // A heading used twice has a check of its own, and publishers and journals
+  // come back in a reference list.
+  const list = findReferenceList(text.length, headings, allLines);
+  const isApart = (sentence) => headings.some((h) => sentence.start >= h.start && sentence.start < h.end) || Boolean(list?.contains(sentence));
   const prepared = sentences
-    .map((sentence) => ({
-      sentence,
-      words: contentWords(sentence.text),
-      allWords: wordsOf(sentence.text),
-      numbers: numbersIn(sentence),
-      negation: negationOf(sentence.text),
-    }))
+    .map((sentence) => {
+      const allWords = wordsOf(sentence.text);
+      const numbers = numbersIn(sentence);
+      return {
+        sentence,
+        words: contentWords(sentence.text),
+        allWords,
+        numbers,
+        negation: negationOf(sentence.text),
+        exact: isApart(sentence) ? null : exactText(sentence, allWords, numbers),
+      };
+    })
     .filter((item) => item.sentence.text.split(/\s+/).length <= 120);
 
   const issues = [];
@@ -2050,6 +2127,7 @@ export function analyze(text, outline = '', kind = 'Other', style = '') {
     for (let j = i + 1; j < prepared.length && issues.length < MAX_ISSUES; j += 1) {
       const a = prepared[i];
       const b = prepared[j];
+      if (a.exact && a.exact === b.exact) continue; // the same sentence cannot disagree with itself; reported below
       const rawShared = sharedWords(a.words, b.words);
       // "This project" in one sentence and "another project" in the other
       // share the word "project", but are not the same topic.
@@ -2104,28 +2182,20 @@ export function analyze(text, outline = '', kind = 'Other', style = '') {
       if (issues.length === before && !oneIsNegated && a.words.length >= 5 && b.words.length >= 5) {
         const score = similarity(a.words, b.words);
         if (score >= 0.7) {
-          issues.push({
-            id: `repeat-${a.sentence.start}-${b.sentence.start}`,
-            kind: 'redundancy',
-            title: 'Repeated sentence',
-            message: `${label(b.sentence)} repeats ${label(a.sentence).toLowerCase()} almost word for word (${Math.round(score * 100)}% the same).`,
-            severity: 'low',
-            location: `${label(a.sentence)} · ${label(b.sentence)}`,
-            start: b.sentence.start,
-            end: b.sentence.end,
-            related: [{ start: a.sentence.start, end: a.sentence.end }],
-            repairs: [{ label: 'Delete the repeat', start: b.sentence.start, end: b.sentence.end, text: '' }],
-            suggestion: null,
-            outline: [],
-          });
+          issues.push(repeatIssue(
+            `${label(b.sentence)} repeats ${label(a.sentence).toLowerCase()} almost word for word (${Math.round(score * 100)}% the same).`,
+            `${label(a.sentence)} · ${label(b.sentence)}`,
+            a.sentence,
+            b.sentence,
+            b.sentence,
+          ));
         }
       }
     }
   }
+  exactRepeats(prepared, issues);
 
-  const headings = parseOutline(outline);
   issues.push(...structureIssues(text, headings, kind));
-  const allLines = documentLines(text);
   issues.push(...numberingIssues(headings, allLines));
   issues.push(...referenceIssues(text.length, headings, allLines));
   const chosen = parseStyle(style);
