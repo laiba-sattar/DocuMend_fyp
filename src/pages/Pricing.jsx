@@ -212,7 +212,7 @@ export default function Pricing() {
 
   // Page Local State
   const [isAnnual, setIsAnnual] = useState(true);
-  const [toast, notify] = useToast(2800);
+  const [toast, notify] = useToast(4500);
 
   // The plan this account is actually on, and how much of it is used up.
   const { tier, isSignedIn } = useAuth();
@@ -257,9 +257,8 @@ export default function Pricing() {
   };
 
   /**
-   * There is no payment system in this build, so this button does not pretend
-   * to take money. Saying which plan, which price, and what is still missing is
-   * more use than a cheerful message that changes nothing.
+   * There is no payment system yet, so this button does not pretend to take
+   * money: it says that the plan is still to come.
    */
   const handleChoose = (plan) => {
     if (plan.id === 'BASIC') {
@@ -267,12 +266,7 @@ export default function Pricing() {
       notify('Basic is the free plan. Nothing to pay, nothing to switch.');
       return;
     }
-    if (plan.price.monthly === null) {
-      notify('Enterprise is arranged by hand. There is no sign-up for it yet.');
-      return;
-    }
-    const price = isAnnual ? `$${plan.price.annual}/month billed annually` : `$${plan.price.monthly}/month`;
-    notify(`${plan.name} would be ${price}. Payments are not connected in this build, so plans cannot be changed here yet.`);
+    notify(`${plan.name} is planned for a future release.`);
   };
 
   return (
@@ -484,7 +478,7 @@ export default function Pricing() {
             <span><span className="pricing-footer-dot" /> DocuMend · A more considered way to write.</span>
             {/* Honest, and useful: it says why no plan can be bought yet. */}
             <span className="pricing-footer-note">
-              Payments are not connected in this build, so plans cannot be changed here yet.
+              Paid plans are planned for a future release.
             </span>
           </footer>
         </div>
@@ -499,8 +493,8 @@ export default function Pricing() {
 
       {toast && (
         <div className="pricing-toast" role="status" aria-live="polite">
-          <span className="pricing-toast-icon"><Check size={14} /></span>
-          {toast}
+          <span className="pricing-toast-icon"><Sparkles size={15} /></span>
+          <span>{toast}</span>
         </div>
       )}
     </div>
