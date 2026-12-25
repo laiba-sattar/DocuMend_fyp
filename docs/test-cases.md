@@ -395,7 +395,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 The three rows with SHR-43 to 48 were found by hand that day, on the live site;
-six of the day after say so.
+seven of the day after say so.
 
 **Safety**
 
@@ -437,6 +437,7 @@ six of the day after say so.
 | An Esc in the moment the comparison of two versions came up was lost, and it stayed open (25 Dec) | A dialog listens to Esc from the moment it is there | APP-57 |
 | An open list was in the browser’s own blue and grey, as were two tick boxes, and in dark mode the editor’s scroll bars were white (25 Dec) | An open list looks like its box, in light and dark; tick boxes and scroll bars follow the theme. An Esc on it closes the list and leaves its dialog open | SCR-42, APP-57 |
 | On Plans, the message after choosing a plan had no background, and could not be read (25 Dec) | It stands in a dark box with a gold edge, in light and dark | SCR-37 |
+| In dark mode the Plans page stayed light, but for its side bar and header (25 Dec) | It is dark like every other page | SCR-42 |
 
 ## The server
 
@@ -687,7 +688,7 @@ six of the day after say so.
 | SCR-39 | no page is cut off and no button breaks into two rows, on small screens and with the browser zoomed to 150% and 200% | Pass |
 | SCR-40 | writing on a phone: every tab can be reached, and the line stays above the keyboard | Pass |
 | SCR-41 | importing a file and adding a photo on a phone | Pass |
-| SCR-42 | all text can be read, on every page, in light and in dark, and an open list looks like its box | Pass |
+| SCR-42 | every page follows the theme, all text can be read, in light and in dark, and an open list looks like its box | Pass |
 | SCR-43 | with the Tab key alone, you always see where you are | Pass |
 | | **signing in with a link from an email** | |
 | SCR-44 | asked for on the sign-in page, the link opens the workspace; a second time it says it was used | Pass |

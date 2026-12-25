@@ -961,7 +961,7 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
     assert.ok(length < 3e6, `${length} letters long`);
   });
 
-  member('all text can be read, on every page, in light and in dark, and an open list looks like its box', async (page) => {
+  member('every page follows the theme, all text can be read, in light and in dark, and an open list looks like its box', async (page) => {
     await page.seed('Chapter one', '<h1>One</h1><p>The sample has 40 students. The sample has 50 students.</p>');
     const faint = [];
     for (const theme of ['dark', 'light']) {
@@ -979,6 +979,11 @@ describe('phones, zoom, light and dark', { concurrency: 4 }, () => {
           const seen = new Set();
           const dialog = document.querySelector('.ask-dialog .dash-modal, [role="dialog"]');
           if ([...document.querySelectorAll('.dash-shell')].some((shell) => getComputedStyle(shell).accentColor === 'auto')) found.push('tick boxes in the browser’s own colour');
+          for (const box of document.querySelectorAll('.dash-shell.dash-dark main, .dash-shell.dash-dark main *')) { // the page you write on stays white
+            const { width, height } = box.getBoundingClientRect();
+            const paint = read(getComputedStyle(box).backgroundColor);
+            if (width * height > innerWidth * innerHeight * 0.2 && paint[3] === 1 && light(paint) > 0.4 && !box.closest('.editor-paper')) found.push(`light in the dark: .${String(box.className).split(' ')[0]}`);
+          }
           if (document.querySelector('.dash-shell') && getComputedStyle(document.documentElement).scrollbarColor === 'auto') found.push('a scroll bar in the browser’s own colour');
           for (const box of document.querySelectorAll('select')) {
             const [own, list] = [getComputedStyle(box), getComputedStyle(box, '::picker(select)')];
