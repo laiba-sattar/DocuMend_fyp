@@ -174,6 +174,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | CHK-01 | The sample has 40 students. Everyone answered. The sample has 50 students. | Numbers do not match | yes | |
 | CHK-02 | The new system reduced waiting time for all patients. The new system did not reduce waiting time for all patients. | Claims disagree | yes | |
 | CHK-03 | Most students prefer to study in the library in the evening. The survey ran for two weeks. Most students prefer to study in the library in the evening. | Repeated sentence | yes | |
+| CHK-03b | There are 3 beaches in the country. There are 3 beaches in the country. Then the same on two lines, and once more without a full stop between them | Repeated sentence, each time | yes | |
 | CHK-04 | Type **Thesis**: half a page of text (100 words or more) without any heading | No headings yet | yes | |
 | CHK-05 | Type **Thesis**, with only H1 Introduction and H1 Conclusion, a sentence under each | “Abstract” section is missing, and the button adds it | yes | |
 | CHK-06 | Type **Thesis**, with H1 Introduction and H1 Findings, a sentence under each | A more standard name: Findings can be renamed to Results | yes | |
@@ -364,7 +365,7 @@ text and wait a second. Empty the page before the next one. In the examples
 
 Run on 25 Dec 2026: **all 390 pass**, in about 13 minutes.
 The writing engine has 135 more tests of its own, all pass, and both versions
-of it gave the same answers on 841 documents.
+of it gave the same answers on 849 documents.
 
 ```bash
 npm test              # everything below except the engine
@@ -395,7 +396,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 The three rows with SHR-43 to 48 were found by hand that day, on the live site;
-ten of the day after say so.
+eleven of the day after say so.
 
 **Safety**
 
@@ -441,6 +442,7 @@ ten of the day after say so.
 | A document shared with **Edit** opened on a small page with twelve buttons, without the checks, export or the other tabs (25 Dec) | It opens in the editor; what belongs to its owner is not offered there | SHR-13, 14 |
 | Logging out within two seconds of typing in a document shared with **Edit** lost those words (25 Dec) | They are sent first. When that does not work, DocuMend asks before it logs out | SHR-13 |
 | Locking while a shared document was fetching its comments opened the password box by itself; and a change made in one's own other tab was said to be by “someone else” (25 Dec) | The password is asked for on a click; the note says it was you | SHR-14 |
+| A short sentence written twice was not reported: it needed five words of four letters or more (25 Dec) | Word for word, four words are enough. Headings, the reference list, short labels and web addresses are left out | CHK-03b |
 
 ## The server
 
@@ -597,7 +599,7 @@ ten of the day after say so.
 | APP-37 | a link gets a full address, and one that would run code is refused | Pass |
 | APP-38 | a citation goes into the text, and its source into the reference list | Pass |
 | APP-39 | tracked changes are marked, and can be accepted or rejected | Pass |
-| APP-40 | the checks find two numbers that disagree, and one click makes them agree | Pass |
+| APP-40 | the checks find two numbers that disagree and a short sentence written twice, and one click repairs each | Pass |
 | APP-41 | a finding can be ignored, and a check can be switched off for good | Pass |
 | APP-42 | Structure says which sections a thesis still needs, and can add one | Pass |
 | APP-43 | the privacy scan lists emails and phone numbers | Pass |

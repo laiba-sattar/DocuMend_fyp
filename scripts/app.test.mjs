@@ -740,12 +740,24 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.waitFor(() => document.querySelector('.ProseMirror').innerText.trim() === 'The new text.' && !document.querySelector('.ProseMirror ins'));
   });
 
-  member('the checks find two numbers that disagree, and one click makes them agree', async (page) => {
+  member('the checks find two numbers that disagree and a short sentence written twice, and one click repairs each', async (page) => {
     await page.edit(await page.seed('A', '<p>The sample has 40 students. Everyone answered. The sample has 50 students.</p>'));
     await page.sees('Numbers do not match');
     await page.click('Use 40 students everywhere');
     await page.waitFor(() => document.querySelector('.ProseMirror').innerText.match(/40 students/g)?.length === 2);
     await page.loses('Numbers do not match');
+
+    await page.go('/documents');
+    await page.edit(await page.seed('B', '<p>There are 3 beaches in the country</p><p>It is warm.</p>'));
+    await page.click('.ProseMirror p:last-child');
+    await page.press('End');
+    await page.waitFor(() => document.querySelector('.ProseMirror').editor.state.selection.$from.parent.textContent === 'It is warm.');
+    await page.press('Enter');
+    await page.type('There are 3 beaches in the country');
+    await page.sees('Sentence 3 repeats sentence 1 word for word.');
+    await page.click('Delete the repeat');
+    await page.waitFor(() => document.querySelector('.ProseMirror').innerText.match(/beaches/g)?.length === 1);
+    await page.loses('word for word');
   });
 
   member('the language model counts as downloaded only once both models are complete', async (page) => {

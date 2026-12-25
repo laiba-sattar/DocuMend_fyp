@@ -152,8 +152,8 @@ pub(crate) fn issue(id: String, title: &str, message: String, severity: &str, lo
 /// The reference list: its heading, where it starts and ends, and one entry per line.
 pub(crate) struct ReferenceList<'a> {
     pub heading: &'a Heading,
-    start: usize,
-    end: usize,
+    pub start: usize,
+    pub end: usize,
     pub entries: Vec<(&'a Line, Option<Marker>)>,
 }
 

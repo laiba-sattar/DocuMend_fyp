@@ -5,14 +5,16 @@
 //!      values for the same thing (PKR 45,000 vs PKR 32,000).
 //!   2. claim conflict — two sentences say almost the same thing, but one of
 //!      them is negated ("the data is shared" vs "the data is not shared").
-//!   3. repetition — two sentences say the same thing twice.
+//!   3. repetition — a sentence comes back, word for word or almost, or the same
+//!      words stand twice in a row.
 //!
 //! Every check returns Issues with UTF-16 offsets, so the editor can highlight
 //! the exact words, and (where possible) Repairs the user can apply with one
 //! click.
 
 use crate::numbers::{numbers_in, NumberFact};
-use crate::text::{content_words, distinguish, negation, shared_words, similarity, words, Sentence};
+use crate::text::{content_words, distinguish, negation, shared_words, similarity, word_spans, words, Sentence};
+use std::collections::{HashMap, HashSet};
 
 /// A stretch of the document.
 #[derive(Debug, Clone, PartialEq)]
@@ -74,6 +76,12 @@ const REPEAT_SIMILARITY: f64 = 0.7;
 /// …and before a negated sentence counts as a conflicting claim.
 const CLAIM_SIMILARITY: f64 = 0.5;
 
+/// Word for word, a short sentence counts too. Anything shorter than this is more
+/// often a label or an answer that comes back on purpose ("Not at all").
+const MIN_REPEAT_WORDS: usize = 4;
+/// …and so is what hardly has a word in it ("Phone: 0300 123 4567").
+const MIN_REPEAT_DIFFERENT: usize = 3;
+
 struct Prepared<'a> {
     sentence: &'a Sentence,
     /// The sentence's content words (see `content_words`) — what "shared"
@@ -84,19 +92,45 @@ struct Prepared<'a> {
     all_words: Vec<String>,
     numbers: Vec<NumberFact>,
     negation: Option<String>,
+    /// The same for two sentences that are the same word for word. `None` when
+    /// that means nothing: too short, or in one of the places set apart.
+    exact: Option<String>,
 }
 
-/// Runs every check over the document's sentences.
-pub fn run(sentences: &[Sentence]) -> Vec<Issue> {
+/// Are these enough words to be worth reporting when they come back exactly?
+/// Counted by the spaces between them, so a web address is one word.
+fn enough_words(text: &str) -> bool {
+    let text = text.to_lowercase();
+    let list = || text.split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric));
+    let different: HashSet<&str> = list().filter(|w| w.chars().any(char::is_alphabetic)).collect();
+    list().count() >= MIN_REPEAT_WORDS && different.len() >= MIN_REPEAT_DIFFERENT
+}
+
+/// Every word in its order, and every figure with its unit: "$5" and "€5" are the same word.
+fn exact_text(sentence: &Sentence, list: &[String], numbers: &[NumberFact]) -> Option<String> {
+    let figures: Vec<String> = numbers.iter().map(|n| format!("{}{}", n.value, n.unit)).collect();
+    enough_words(&sentence.text).then(|| format!("{}|{}", list.join(" "), figures.join(" ")))
+}
+
+/// Runs every check over the document's sentences. `apart` is where a sentence
+/// that comes back word for word is not one written twice: the headings and the
+/// reference list.
+pub fn run(sentences: &[Sentence], apart: &[Span]) -> Vec<Issue> {
     let prepared: Vec<Prepared> = sentences
         .iter()
         .take(MAX_SENTENCES)
-        .map(|sentence| Prepared {
-            sentence,
-            words: content_words(&sentence.text),
-            all_words: words(&sentence.text),
-            numbers: numbers_in(sentence),
-            negation: negation(&sentence.text),
+        .map(|sentence| {
+            let all_words = words(&sentence.text);
+            let numbers = numbers_in(sentence);
+            let set_apart = apart.iter().any(|span| sentence.start >= span.start && sentence.start < span.end);
+            Prepared {
+                sentence,
+                words: content_words(&sentence.text),
+                exact: if set_apart { None } else { exact_text(sentence, &all_words, &numbers) },
+                all_words,
+                numbers,
+                negation: negation(&sentence.text),
+            }
         })
         .filter(|p| p.sentence.text.split_whitespace().count() <= MAX_SENTENCE_WORDS)
         .collect();
@@ -106,6 +140,9 @@ pub fn run(sentences: &[Sentence]) -> Vec<Issue> {
         for b in prepared.iter().skip(a_index + 1) {
             if issues.len() >= MAX_ISSUES {
                 return issues;
+            }
+            if a.exact.is_some() && a.exact == b.exact {
+                continue; // the same sentence cannot disagree with itself; reported below
             }
             let shared = shared_words(&a.words, &b.words);
             // "This project" in one sentence and "another project" in the
@@ -123,6 +160,7 @@ pub fn run(sentences: &[Sentence]) -> Vec<Issue> {
             }
         }
     }
+    exact_repeats(&prepared, &mut issues);
     issues
 }
 
@@ -222,7 +260,90 @@ fn claim_conflict(a: &Prepared, b: &Prepared, shared: &[String], issues: &mut Ve
     });
 }
 
-/// Check 3 — the same sentence written twice.
+/// Check 3 — the same words again: what stands at `again` was already said at `first`.
+fn repeat_issue(message: String, location: String, first: Span, again: Span, repair: Span) -> Issue {
+    Issue {
+        id: format!("repeat-{}-{}", first.start, again.start),
+        kind: "redundancy".to_string(),
+        title: "Repeated sentence".to_string(),
+        message,
+        severity: "low".to_string(),
+        location,
+        start: again.start,
+        end: again.end,
+        related: vec![first],
+        repairs: vec![Repair {
+            label: "Delete the repeat".to_string(),
+            start: repair.start,
+            end: repair.end,
+            text: String::new(),
+        }],
+        suggestion: None,
+        outline: Vec::new(),
+    }
+}
+
+/// Check 3, word for word. Every copy is reported once, against the first one,
+/// so a sentence that stands ten times gives nine findings and not forty-five.
+fn exact_repeats(prepared: &[Prepared], issues: &mut Vec<Issue>) {
+    let mut seen: HashMap<&str, &Sentence> = HashMap::new();
+    for item in prepared {
+        if issues.len() >= MAX_ISSUES {
+            return;
+        }
+        let Some(exact) = item.exact.as_deref() else {
+            continue;
+        };
+        let b = item.sentence;
+        let span = |s: &Sentence| Span { start: s.start, end: s.end };
+        if let Some(a) = seen.get(exact) {
+            issues.push(repeat_issue(
+                format!("{} repeats {} word for word.", b.label(), a.label().to_lowercase()),
+                format!("{} · {}", a.label(), b.label()),
+                span(a),
+                span(b),
+                span(b),
+            ));
+            continue;
+        }
+        seen.insert(exact, b);
+        if let Some((first, again)) = twice_in_a_row(b) {
+            issues.push(repeat_issue(
+                format!("{} says the same words twice in a row.", b.label()),
+                b.label(),
+                Span { start: first.start, end: first.end },
+                Span { start: again.start, end: again.end },
+                Span { start: first.end, end: again.end }, // with the gap between them
+            ));
+        }
+    }
+}
+
+/// The same words two times, one after the other, with no full stop between them.
+fn twice_in_a_row(sentence: &Sentence) -> Option<(Span, Span)> {
+    let spans = word_spans(&sentence.text);
+    let list: Vec<&str> = spans.iter().map(|(word, _, _)| word.as_str()).collect();
+    let units: Vec<u16> = sentence.text.encode_utf16().collect();
+    for from in 0..list.len() {
+        for size in MIN_REPEAT_WORDS..=(list.len() - from) / 2 {
+            let (first, again) = (from..from + size, from + size..from + 2 * size);
+            if list[first.clone()] != list[again.clone()] {
+                continue;
+            }
+            if !enough_words(&String::from_utf16_lossy(&units[spans[from].1..spans[from + size - 1].2])) {
+                continue;
+            }
+            let place = |run: std::ops::Range<usize>| Span {
+                start: sentence.start + spans[run.start].1,
+                end: sentence.start + spans[run.end - 1].2,
+            };
+            return Some((place(first), place(again)));
+        }
+    }
+    None
+}
+
+/// Check 3, almost word for word.
 fn repetition(a: &Prepared, b: &Prepared, issues: &mut Vec<Issue>) {
     if a.words.len() < 5 || b.words.len() < 5 {
         return;
@@ -234,30 +355,19 @@ fn repetition(a: &Prepared, b: &Prepared, issues: &mut Vec<Issue>) {
     if score < REPEAT_SIMILARITY {
         return;
     }
-    issues.push(Issue {
-        id: format!("repeat-{}-{}", a.sentence.start, b.sentence.start),
-        kind: "redundancy".to_string(),
-        title: "Repeated sentence".to_string(),
-        message: format!(
+    let span = |s: &Sentence| Span { start: s.start, end: s.end };
+    issues.push(repeat_issue(
+        format!(
             "{} repeats {} almost word for word ({}% the same).",
             b.sentence.label(),
             a.sentence.label().to_lowercase(),
             (score * 100.0).round() as i64
         ),
-        severity: "low".to_string(),
-        location: format!("{} · {}", a.sentence.label(), b.sentence.label()),
-        start: b.sentence.start,
-        end: b.sentence.end,
-        related: vec![Span { start: a.sentence.start, end: a.sentence.end }],
-        repairs: vec![Repair {
-            label: "Delete the repeat".to_string(),
-            start: b.sentence.start,
-            end: b.sentence.end,
-            text: String::new(),
-        }],
-        suggestion: None,
-        outline: Vec::new(),
-    });
+        format!("{} · {}", a.sentence.label(), b.sentence.label()),
+        span(a.sentence),
+        span(b.sentence),
+        span(b.sentence),
+    ));
 }
 
 #[cfg(test)]
@@ -266,7 +376,7 @@ mod tests {
     use crate::text::split_sentences;
 
     fn issues_of(text: &str) -> Vec<Issue> {
-        run(&split_sentences(text))
+        run(&split_sentences(text), &[])
     }
 
     #[test]
@@ -361,6 +471,24 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].kind, "redundancy");
         assert_eq!(found[0].repairs[0].text, "");
+
+        // Word for word, a short one counts too: once for every copy, wherever it stands.
+        let short = "There are 3 beaches in the country";
+        for between in [". ", "\n", "! They are long. ", "\n\n"] {
+            let found = issues_of(&format!("{short}{between}{short}"));
+            assert_eq!(found.len(), 1, "{between:?}");
+            assert_eq!(found[0].title, "Repeated sentence");
+            assert_eq!(found[0].end - found[0].start, short.len());
+        }
+        assert_eq!(issues_of(&[short; 10].join("\n")).len(), 9);
+        assert_eq!(issues_of("The rate rose from 40% to 45%. THE RATE rose from 40% to 45%!").len(), 1);
+
+        // Also with nothing between the two, and the repair takes the gap along.
+        let text = format!("Look: {short}  {short} é.");
+        let found = issues_of(&text);
+        assert_eq!(found.len(), 1);
+        let repair = &found[0].repairs[0];
+        assert_eq!(format!("{}{}", &text[..repair.start], &text[repair.end..]), format!("Look: {short} é."));
     }
 
     #[test]
@@ -371,5 +499,26 @@ mod tests {
              Version history keeps a copy every ten minutes.",
         );
         assert!(found.is_empty());
+
+        // Labels and answers come back on purpose, and these only look alike.
+        for text in [
+            "Not at all.\nNot at all.",
+            "Thank you.\nThank you.",
+            "Phone: 0300 123 4567\nPhone: 0300 123 4567",
+            "There are 3 beaches in the country. There are many lakes in the country.",
+            "We ate for $5 there. We ate for €5 there.",
+            "He walked on step by step by step and again and again and again.",
+            "0 1 0 1 0 1 0 1 0 1 0 1",
+            "https://example.org/docs/latest/api/buffer\nhttps://example.org/docs/latest/api/buffer",
+            "[the-parts-of-a-plan](the-parts-of-a-plan)",
+        ] {
+            assert!(issues_of(text).is_empty(), "{text}");
+        }
+
+        // A heading and a reference list have checks of their own.
+        let text = "How the data was collected\nOxford University Press in Karachi\nHow the data was collected\nOxford University Press in Karachi";
+        assert_eq!(issues_of(text).len(), 2);
+        let all = Span { start: 0, end: text.len() };
+        assert!(run(&split_sentences(text), &[all]).is_empty());
     }
 }

@@ -98,8 +98,11 @@ Sentence checks (`engine/src/rules.rs`):
    values for the same unit (PKR 45,000 vs PKR 32,000). Two repairs offered.
 2. **Claims disagree** — two near-identical sentences, one of them negated.
    No automatic repair: the writer has to decide which one is true.
-3. **Repeated sentence** — two sentences at least 70% the same. Repair: delete
-   the second one.
+3. **Repeated sentence** — a sentence that comes back word for word, from four
+   words up; the same four words or more twice in a row; or two sentences at
+   least 70% the same, with five or more content words in each. Repair: delete
+   the second one. Word for word, headings and the reference list are left out,
+   and a sentence that stands ten times gives nine findings.
 
 Structure checks (`engine/src/structure.rs`), which read the outline:
 
