@@ -16,10 +16,9 @@
  * S7 — the on-device NLI model, when the reader has switched it on in
  * Settings (`nliEnabled` preference): it answers well after the checks
  * above, for the same request, and its issues are folded into `issues` /
- * `allIssues` once they arrive. `engine.nliStatus` ('off'|'loading'|'ready'|
- * 'error'), `engine.nliChecking` (true while this request's NLI pass is
- * still running), `engine.nliProgress` and `engine.nliErrorMessage` are for
- * showing that separately.
+ * `allIssues` once they arrive. `engine.nliState` says how far it is:
+ * { state: 'downloading' | 'checking' | 'done' | 'error', percent, message },
+ * or null while it is off.
  *
  * S8 — looking references up online, when the reader has switched on
  * "Check references online" in Settings (`referenceLookup` preference). Its
@@ -32,6 +31,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildTextMap, highlightClass, serializeOutline, toRange } from './textmap';
 import { checkIdOf } from './checks';
+import { useModel } from './nliDownload';
 import { usePreference } from '../settings/preferences';
 
 /** How long to wait after the last keystroke before analysing again. */
@@ -45,6 +45,7 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
   const [mutedChecks] = usePreference('mutedChecks');
   // Whether the on-device NLI model (S7) is turned on in Settings.
   const [nliEnabled] = usePreference('nliEnabled');
+  const model = useModel(nliEnabled); // its files, which have to be on this device first
   const [engineName, setEngineName] = useState(null);
   const [issues, setIssues] = useState([]);
   const [stats, setStats] = useState(null);
@@ -55,13 +56,11 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
   // S7 — separate from `issues`: it answers well after the deterministic
   // result, for the same request, and must never delay or replace it.
   const [nliStatus, setNliStatus] = useState('off'); // 'off' | 'loading' | 'ready' | 'error'
-  const [nliProgress, setNliProgress] = useState(null);
-  const [nliErrorMessage, setNliErrorMessage] = useState('');
   const [nliIssues, setNliIssues] = useState([]);
   const [nliRequestId, setNliRequestId] = useState(null); // which analysis `nliIssues` belongs to
   // A render-safe mirror of requestRef.current (see below) — reading a ref
   // during render is what requestRef itself is for internally, but a value
-  // rendered on screen (nliChecking) needs a state React knows to react to.
+  // rendered on screen (nliState) needs a state React knows to react to.
   const [currentRequestId, setCurrentRequestId] = useState(0);
   // S8 — whether "Check references online" is on, and its latest answer.
   // `docId` is the document that answer was for, so a late answer about the
@@ -119,13 +118,6 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
       // ---- S7: the on-device NLI pass, separate from the result above ----
       if (message.type === 'nli-status') {
         setNliStatus(message.state);
-        setNliProgress(message.state === 'loading' ? (message.progress ?? null) : null);
-        // The library's own words ("network error", "Failed to fetch") mean nothing to a writer.
-        if (message.state === 'error') {
-          setNliErrorMessage(/network|fetch|load failed|offline|timed? ?out/i.test(message.message ?? '')
-            ? 'The language model could not be downloaded. Check your connection and try again.'
-            : 'The language model could not be loaded.');
-        }
         return;
       }
       if (message.type === 'nli-result') {
@@ -163,8 +155,8 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
   useEffect(() => {
     const worker = workerRef.current;
     if (!worker || status !== 'ready') return;
-    worker.postMessage({ type: nliEnabled ? 'enable-nli' : 'disable-nli' });
-  }, [nliEnabled, status]);
+    worker.postMessage({ type: nliEnabled && model.state === 'ready' ? 'enable-nli' : 'disable-nli' });
+  }, [nliEnabled, status, model.state]);
 
   // ---- S8: turning the online reference check on or off --------------------
   useEffect(() => {
@@ -388,9 +380,13 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
     setDismissed((current) => ({ ...current, [issue.id]: 'ignored' }));
   }, []);
 
-  // Ready, and the model has already answered this exact request: nothing to wait for.
-  // While it is loading, or has been asked but has not answered this request yet, say so.
-  const nliChecking = nliEnabled && (nliStatus === 'loading' || (nliStatus === 'ready' && nliRequestId !== currentRequestId));
+  // Done only when the model has answered this exact request.
+  let nliState = null;
+  if (nliEnabled) {
+    if (model.state === 'downloading' || model.state === 'error') nliState = model;
+    else if (nliStatus === 'error') nliState = { state: 'error', message: 'The language model could not be loaded.' };
+    else nliState = { state: nliStatus === 'ready' && nliRequestId === currentRequestId ? 'done' : 'checking' };
+  }
 
   return {
     status,
@@ -404,11 +400,7 @@ export function useEngine(editor, { enabled = true, docId = null, loads = 0, kin
     stats,
     lastRunMs,
     dismissedCount: Object.keys(dismissed).length,
-    nliEnabled,
-    nliStatus,
-    nliProgress,
-    nliErrorMessage,
-    nliChecking,
+    nliState,
     referenceLookup,
     refCheck: referenceLookup ? { state: refForThisDoc?.state ?? 'waiting', summary: refForThisDoc?.summary ?? null } : null,
     reanalyze: runNow,

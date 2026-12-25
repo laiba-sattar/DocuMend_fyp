@@ -760,24 +760,51 @@ describe('the editor', { concurrency: 4 }, () => {
     await page.loses('word for word');
   });
 
-  member('the language model counts as downloaded only once both models are complete', async (page) => {
-    await page.run(async () => {
-      await window.parts('settings/preferences').setPreference('nliEnabled', true);
-      const cache = await caches.open('transformers-cache');
-      await cache.put('https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/config.json', new Response('x'.repeat(3000)));
+  member('the language model downloads on while pages change and after a failure, and asks before it is removed', async (page) => {
+    const asked = [];
+    let letGo;
+    let broken = true;
+    await page.standIn('https://huggingface.co/*', ({ url }) => {
+      asked.push(url.split('/').slice(4).join('/'));
+      if (!url.endsWith('nli-deberta-v3-xsmall/resolve/main/tokenizer.json')) return { file: 'x'.repeat(3000) };
+      if (broken) return undefined; // cannot be reached
+      return new Promise((resolve) => { letGo = () => resolve({ file: 'x'.repeat(3000) }); });
     });
-    await page.go('/settings');
-    await page.click('Checks & storage');
-    await page.sees('Download not finished');
+    const line = (text) => page.waitFor((wanted) => document.querySelector('.set-v2-model-row')?.innerText.includes(wanted), text);
+    const settings = async () => { await page.go('/settings'); await page.click('Checks & storage'); };
+    const isOn = () => page.run(() => [...document.querySelectorAll('.set-v2-switch')].find((node) => /Find contradictions/.test(node.innerText)).querySelector('input').checked);
+    const id = await page.seed('A', '<p>One sentence.</p>');
+    await settings();
+    await page.sees('Contradictions in different words');
+    assert.equal(asked.length, 0, 'nothing is fetched before it is switched on');
+    await page.run(() => [...document.querySelectorAll('.set-v2-switch')].find((node) => /Find contradictions/.test(node.innerText)).querySelector('input').click());
+    await line('could not be downloaded');
+    broken = false;
+    await page.click('Try again');
+    await line('Downloading… 19%');
     await page.go('/storage');
-    await page.sees('Download not finished.');
-    await page.run(async () => {
-      const cache = await caches.open('transformers-cache');
-      for (const model of ['Xenova/all-MiniLM-L6-v2', 'Xenova/nli-deberta-v3-xsmall']) await cache.put(`https://huggingface.co/${model}/resolve/main/onnx/model_quantized.onnx`, new Response('x'.repeat(3000)));
-    });
-    await page.go('/settings');
-    await page.click('Checks & storage');
-    await page.sees('Downloaded. Uses');
+    await page.sees('Downloading… 19%');
+    await page.go('/documents');
+    await page.edit(id);
+    await page.sees('Downloading the language model… 19%');
+    await settings();
+    await line('Downloading… 19%');
+    await page.waitFor(() => document.querySelector('[role="progressbar"]').ariaValueNow === '19');
+    letGo();
+    await line('Downloaded · 24 KB');
+    assert.equal(asked.length, new Set(asked).size + 1, 'each file is fetched once, but for the one that failed');
+
+    await page.click('Remove');
+    await page.sees('Remove language model?');
+    await page.press('Escape');
+    await line('Downloaded');
+    assert.ok(await isOn());
+    await page.click('Remove');
+    await page.click('.ask-dialog [type="submit"]');
+    await page.sees('Language model removed.');
+    await page.waitFor(() => !document.querySelector('.set-v2-model-row'));
+    assert.ok(!await isOn(), 'left on, it would be downloaded again');
+    assert.deepEqual(await page.run(() => caches.keys().then((names) => names.filter((name) => /transformers/.test(name)))), []);
   });
 
   member('the shared page with no document chosen says so', async (page) => {

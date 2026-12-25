@@ -156,6 +156,9 @@ the undo history so Ctrl+Z cannot reach the previous document.
   loading) wraps its transaction in `untracked(tr)`, or it is marked as typing.
 - Text marked as deleted, and the list of contents, are not the writer's words:
   `src/engine/textmap.js` and `wordsInHtml()` both leave them out.
+- The language model's files are fetched by `src/engine/nliDownload.js`, one
+  download for the whole app, never by a page. The engine is told to use them
+  only when all of them are there (`MODEL_FILES` in `nliModelCache.js`).
 - Words put into a sentence by a button (citation, link, mention) go through
   `insertWords()`, which adds the spaces they need.
 - `npm run test:editor` covers the files, tracked changes and contents.

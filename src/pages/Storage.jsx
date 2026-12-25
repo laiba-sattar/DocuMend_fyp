@@ -34,7 +34,8 @@ import {
 import { eraseDocuments } from '../storage/atRest';
 import { deleteOldAutoVersions } from '../storage/versions';
 import { clockTime } from '../storage/format';
-import { deleteNliModels, nliModelBytes, nliModelComplete } from '../engine/nliModelCache';
+import { nliModelBytes } from '../engine/nliModelCache';
+import { removeModel, useModel } from '../engine/nliDownload';
 import './storage.css';
 
 export default function Storage() {
@@ -56,12 +57,9 @@ export default function Storage() {
   // S7 — bytes the on-device NLI model is using, read from Cache Storage
   // rather than the Dexie-based report above (see engine/nliModelCache.js).
   const [nliBytes, setNliBytes] = useState(0);
-  const [nliReady, setNliReady] = useState(false);
-  const refreshNliBytes = () => {
-    nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0));
-    nliModelComplete().then(setNliReady).catch(() => setNliReady(false));
-  };
-  useEffect(() => { refreshNliBytes(); }, []);
+  const [nliEnabled] = usePreference('nliEnabled');
+  const model = useModel(nliEnabled);
+  useEffect(() => { nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0)); }, [model.state]);
 
   const measure = useCallback(() => getStorageReport()
     .then((found) => {
@@ -131,9 +129,9 @@ export default function Storage() {
         notify('Your documents were erased from this browser.');
         window.setTimeout(() => window.location.reload(), 800);
       } else if (actionId === 'nli-model') {
-        await deleteNliModels();
-        notify('Language model deleted.');
-        refreshNliBytes();
+        if (!await removeModel()) return;
+        setNliBytes(0);
+        notify('Language model removed.');
       }
     } catch (error) {
       console.error(error);
@@ -371,7 +369,9 @@ export default function Storage() {
                 <div className="stor-bd-fill stor-bg-purple" style={{ width: `${report?.usage ? Math.min(100, (nliBytes / report.usage) * 100) : 0}%` }} />
               </div>
               <span className="stor-bd-meta">
-                {nliReady ? 'Downloaded.' : nliBytes ? 'Download not finished.' : 'Not downloaded.'}
+                {model.state === 'ready' ? 'Downloaded.'
+                  : model.state === 'downloading' ? `Downloading… ${model.percent}%`
+                    : nliBytes ? 'Download not finished.' : 'Not downloaded.'}
               </span>
             </div>
           </section>
@@ -427,7 +427,7 @@ export default function Storage() {
                     <tr>
                       <td>
                         <div className="stor-action-cell">
-                          <strong>Delete the language model</strong>
+                          <strong>Remove the language model</strong>
                           <span>Downloads again if you turn it back on in Settings.</span>
                         </div>
                       </td>
@@ -444,9 +444,9 @@ export default function Storage() {
                           type="button"
                           className="stor-run-action-btn stor-btn-green"
                           onClick={() => handleRunAction('nli-model')}
-                          aria-label="Delete the language model"
+                          aria-label="Remove the language model"
                         >
-                          Delete
+                          Remove
                         </button>
                       </td>
                     </tr>

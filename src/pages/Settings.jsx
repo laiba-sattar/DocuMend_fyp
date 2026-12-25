@@ -51,7 +51,8 @@ import { useAuth } from '../components/useAuth';
 import { navigate } from '../router';
 import { TEMPLATES } from '../engine/fallback';
 import { CHECKS, KIND_LABELS } from '../engine/checks';
-import { deleteNliModels, nliModelBytes, nliModelComplete } from '../engine/nliModelCache';
+import { nliModelBytes } from '../engine/nliModelCache';
+import { getModel, removeModel, stopModel, useModel } from '../engine/nliDownload';
 import EncryptedSyncCard from '../components/EncryptedSyncCard';
 import ReceiveSharesCard from '../components/ReceiveSharesCard';
 import ActivityCard from '../components/ActivityCard';
@@ -141,18 +142,25 @@ export default function Settings() {
 
   // --- S7: the on-device model that reads meaning, not just words -----------
   const [nliEnabled, setNliEnabled] = usePreference('nliEnabled');
-  const [nliBytes, setNliBytes] = useState(null);
-  const [nliReady, setNliReady] = useState(false);
-  const refreshNliBytes = () => {
-    nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0));
-    nliModelComplete().then(setNliReady).catch(() => setNliReady(false));
+  const model = useModel(nliEnabled);
+  const [nliBytes, setNliBytes] = useState(0);
+  useEffect(() => { nliModelBytes().then(setNliBytes).catch(() => setNliBytes(0)); }, [model.state]);
+
+  const switchNli = (on) => {
+    setNliEnabled(on);
+    if (!on) stopModel();
   };
-  useEffect(() => { refreshNliBytes(); }, []);
 
   const removeNliModel = async () => {
-    await deleteNliModels();
-    refreshNliBytes();
-    notify('The on-device model has been removed.');
+    try {
+      if (await removeModel()) {
+        setNliBytes(0);
+        notify('Language model removed.');
+      }
+    } catch (error) {
+      console.error(error);
+      notify('It could not be removed. Try again.');
+    }
   };
 
   // --- real browser storage -------------------------------------------------
@@ -657,27 +665,43 @@ export default function Settings() {
                       <div>
                         <h2>Contradictions in different words</h2>
                         <p>
-                          Uses a small language model that is downloaded once and runs on this
-                          device. Slower and less certain than the checks above.
+                          Uses a small language model (114 MB) that is downloaded once and runs on
+                          this device. Slower and less certain than the checks above.
                         </p>
                       </div>
                     </div>
                     <label className="set-v2-switch">
                       <span className="dash-sr">Find contradictions in different words</span>
-                      <input type="checkbox" checked={nliEnabled} onChange={(event) => setNliEnabled(event.target.checked)} />
+                      <input type="checkbox" checked={nliEnabled} onChange={(event) => switchNli(event.target.checked)} />
                       <span className="set-v2-slider" />
                     </label>
                   </div>
 
+                  {model.state === 'downloading' && (
+                    <div className="set-v2-model-row">
+                      <span>Downloading… {model.percent}%</span>
+                      <div className="set-v2-meter-track" role="progressbar" aria-label="Language model download" aria-valuemin={0} aria-valuemax={100} aria-valuenow={model.percent}>
+                        <div className="set-v2-meter-fill" style={{ width: `${model.percent}%` }} />
+                      </div>
+                    </div>
+                  )}
+                  {model.state === 'error' && (
+                    <div className="set-v2-model-row">
+                      <span role="alert">{model.message}</span>
+                      <button type="button" className="set-v2-secondary-btn" onClick={getModel}>Try again</button>
+                    </div>
+                  )}
+                  {(model.state === 'ready' || (model.state === 'none' && !nliEnabled)) && nliBytes > 0 && (
+                    <div className="set-v2-model-row">
+                      <span>{model.state === 'ready' ? 'Downloaded' : 'Download not finished'} · {formatBytes(nliBytes)}</span>
+                      <button type="button" className="set-v2-secondary-btn" onClick={removeNliModel}>
+                        <Trash2 size={14} /> Remove
+                      </button>
+                    </div>
+                  )}
+
                   {nliEnabled && (
                     <>
-                      <p className="set-v2-field-note">
-                        {nliReady
-                          ? `Downloaded. Uses ${formatBytes(nliBytes)}.`
-                          : nliBytes
-                            ? `Download not finished (${formatBytes(nliBytes)} so far).`
-                            : 'Downloads the first time you open a document.'}
-                      </p>
                       {CHECKS.filter((check) => check.id === 'nli-contradiction').map((check) => {
                         const on = !mutedChecks.includes(check.id);
                         return (
@@ -697,11 +721,6 @@ export default function Settings() {
                           </div>
                         );
                       })}
-                      {nliBytes > 0 && (
-                        <button type="button" className="set-v2-secondary-btn" onClick={removeNliModel}>
-                          <Trash2 size={14} /> Delete the downloaded model
-                        </button>
-                      )}
                     </>
                   )}
                 </div>
