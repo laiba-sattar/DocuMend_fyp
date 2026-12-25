@@ -182,7 +182,7 @@
 .pricing-header-note {
   justify-self: end;
   gap: 6px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
 }
 
@@ -225,7 +225,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -257,7 +257,7 @@
 .pricing-intro > p {
   width: min(480px, 100%);
   margin: 0 auto;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 13px;
   line-height: 1.65;
 }
@@ -355,7 +355,7 @@
 
 /* Sub-text (e.g. "Change anytime...") */
 .pricing-billing-detail {
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
 }
 
@@ -376,7 +376,7 @@
   gap: 7px;
   border: 0;
   border-radius: 7px;
-  color: #57685e;
+  color: var(--pricing-muted);
   background: transparent;
   font: 700 11px "DM Sans", sans-serif;
   white-space: nowrap;
@@ -524,7 +524,7 @@
 /* Small category eyebrow above plan title */
 .pricing-plan-eyebrow {
   margin: 0 0 3px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -552,7 +552,7 @@
   max-width: 255px;
   min-height: 45px;
   margin: 17px 0 17px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -595,7 +595,7 @@
 .pricing-price-suffix {
   max-width: 68px;
   margin-left: 5px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
   line-height: 1.2;
 }
@@ -640,7 +640,7 @@
   align-items: center;
   justify-content: space-between;
   margin: 17px 0 12px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -790,7 +790,7 @@
 
 .pricing-every-plan-title p {
   margin: 0 0 2px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.11em;
@@ -926,7 +926,7 @@
 }
 
 .pricing-quote-author small {
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
 }
 
@@ -938,7 +938,7 @@
   justify-content: center;
   gap: 12px 25px;
   margin-top: 26px;
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
 }
 
@@ -957,7 +957,7 @@
 .pricing-trust-bits button {
   padding: 0;
   border: 0;
-  color: #57685e;
+  color: var(--pricing-muted);
   background: transparent;
   font: 500 11px "DM Sans", sans-serif;
   cursor: pointer;
@@ -1115,7 +1115,7 @@
   justify-content: space-between;
   gap: 16px;
   border-top: 1px solid rgba(33, 72, 62, 0.1);
-  color: #57685e;
+  color: var(--pricing-muted);
   font-size: 11px;
 }
 
@@ -1460,7 +1460,7 @@
 
 /* A feature that is planned but not written yet. Greyed, and labelled — the
    grey alone would just look like a styling accident. */
-.pricing-feature-list li.is-coming { color: #57685e; }
+.pricing-feature-list li.is-coming { color: var(--pricing-muted); }
 .pricing-plan-dark .pricing-feature-list li.is-coming { color: #b4cabe; }
 .pricing-coming-tag {
   margin-left: 6px;
@@ -1510,3 +1510,64 @@
 @media (max-width: 767px) {
   .pricing-trust-bits button { padding-block: 9px; margin-block: -9px; }
 }
+
+/* ==========================================================================
+   Dark theme. The words, cards and lines take the colours of the shell; the
+   pictures, the gold buttons and the two dark cards keep their own.
+   ========================================================================== */
+.dash-dark .pricing-shell {
+  --pricing-ink: var(--dash-ink);
+  --pricing-forest: var(--dash-ink); /* headings, prices, icons */
+  --pricing-cream: #111a17; /* the ground of every page in the dark */
+  --pricing-paper: var(--dash-card);
+  --pricing-muted: var(--dash-ink-soft);
+}
+
+.dash-dark .pricing-shell::after,
+.dash-dark .pricing-orb-two { border-color: rgba(178, 195, 179, 0.14); }
+.dash-dark .pricing-intro h1 em,
+.dash-dark .pricing-currency,
+.dash-dark .pricing-reassurance-label,
+.dash-dark .pricing-trust-bits button:hover { color: var(--dash-gold-ink); }
+.dash-dark .pricing-illustration-line { stroke: var(--dash-line-soft); }
+
+.dash-dark .pricing-controls,
+.dash-dark .pricing-plan,
+.dash-dark .pricing-reassurance { background: var(--dash-card); border-color: var(--dash-line); }
+.dash-dark .pricing-every-plan { background: var(--dash-panel); border-color: var(--dash-line); }
+.dash-dark .pricing-footer { border-color: var(--dash-line); }
+.dash-dark .pricing-plan-divider { background: var(--dash-line); }
+
+.dash-dark .pricing-billing-toggle { background: var(--dash-bg); }
+.dash-dark .pricing-billing-toggle .pricing-billing-active { background: var(--dash-raised); }
+.dash-dark .pricing-billing-toggle button span,
+.dash-dark .pricing-savings { background: var(--dash-progress-bg); color: var(--dash-progress-ink); }
+
+.dash-dark .pricing-plan-icon { background: var(--dash-raised); }
+.dash-dark .pricing-feature-list li,
+.dash-dark .pricing-every-plan-items { color: var(--dash-ink-soft); }
+.dash-dark .pricing-feature-list li svg,
+.dash-dark .pricing-every-plan-items svg { color: var(--dash-done-ink); }
+.dash-dark .pricing-coming-tag { background: rgba(255, 255, 255, .14); color: #e3ece6; }
+.dash-dark .pricing-yours { background: var(--dash-done-bg); color: var(--dash-done-ink); }
+.dash-dark .pricing-usage-meter { background: var(--dash-raised); }
+
+.dash-dark .pricing-plan-button { border-color: var(--dash-line-soft); }
+.dash-dark .pricing-plan-light .pricing-plan-button:hover:enabled { background: var(--dash-raised); border-color: var(--dash-raised); }
+.dash-dark .pricing-mini-mark { background: var(--dash-raised); color: var(--dash-gold-ink); }
+
+/* The chosen and the deep card stand out by their edge, not by their ground. */
+.dash-dark .pricing-plan-featured { border-color: var(--pricing-orange); }
+.dash-dark .pricing-plan-featured .pricing-plan-icon { background: var(--pricing-orange); color: var(--pricing-forest-dark); }
+.dash-dark .pricing-plan-featured .pricing-plan-button { border-color: var(--pricing-orange); }
+.dash-dark .pricing-plan-dark,
+.dash-dark .pricing-promise-card {
+  border: 1px solid rgba(240, 189, 92, 0.38);
+  background:
+    radial-gradient(circle at 100% 0, rgba(240, 189, 92, 0.13), transparent 36%),
+    var(--dash-forest-deep);
+}
+.dash-dark .pricing-plan-dark .pricing-plan-icon { background: var(--pricing-gold); }
+.dash-dark .pricing-plan-dark .pricing-plan-button { border-color: var(--pricing-gold); }
+.dash-dark .pricing-plan-dark .pricing-feature-list li svg,
+.dash-dark .pricing-plan-dark .pricing-currency { color: var(--pricing-gold); }
