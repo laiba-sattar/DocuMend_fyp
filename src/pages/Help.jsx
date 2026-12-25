@@ -309,7 +309,7 @@ const helpSections = [
         title: 'What the plans actually limit',
         tag: 'Plans',
         content:
-          'Basic keeps 50 documents and the last 10 automatic versions of each. Premium removes the document limit and keeps 50 automatic versions; Enterprise keeps 200. Versions you save by hand are never removed, on any plan. On every plan, the online space of one account ends at 1000 documents in the list and 200 MB of encrypted copies. These numbers are enforced in the app, not decoration — the 51st document on Basic is refused with a message saying why. Payments are not connected in this build, so no plan can be bought yet.',
+          'Basic keeps 50 documents and the last 10 automatic versions of each. Premium removes the document limit and keeps 50 automatic versions; Enterprise keeps 200. Versions you save by hand are never removed, on any plan. On every plan, the online space of one account ends at 1000 documents in the list and 200 MB of encrypted copies. These numbers are enforced in the app, not decoration — the 51st document on Basic is refused with a message saying why. Paid plans are planned for a future release, so no plan can be bought yet.',
       },
       {
         id: 'sign-out-everywhere',

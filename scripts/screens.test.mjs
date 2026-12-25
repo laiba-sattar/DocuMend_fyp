@@ -801,7 +801,7 @@ describe('settings, plans and storage', { concurrency: 4 }, () => {
     await page.waitFor(() => [...document.querySelectorAll('.set-v2-switch input')].some((node) => !node.checked));
   });
 
-  member('Plans: annual prices differ, and Premium says that payments are not connected', async (page) => {
+  member('Plans: annual prices differ, and a paid plan says, in words that can be read, that it is still to come', async (page) => {
     await visit(page, '/pricing');
     await page.sees('This is your plan');
     const prices = () => page.run(() => document.querySelector('.pricing-plans').innerText.match(/\$\s*\d+/g).join());
@@ -809,8 +809,22 @@ describe('settings, plans and storage', { concurrency: 4 }, () => {
     const monthly = await prices();
     await page.run(() => document.querySelectorAll('.pricing-billing-toggle button')[1].click());
     await page.waitFor((old) => document.querySelector('.pricing-plans').innerText.match(/\$\s*\d+/g).join() !== old, monthly);
-    await page.click('Move to Premium');
-    await page.sees('Payments are not connected');
+    for (const theme of ['dark', 'light']) {
+      if (theme === 'light') await page.click('Dark mode');
+      for (const [button, plan] of [['Move to Premium', 'Premium'], ['Talk to us', 'Enterprise']]) {
+        await page.click(button);
+        await page.sees(`${plan} is planned for a future release.`);
+        const ratio = await page.run(() => {
+          const { color, backgroundColor } = getComputedStyle(document.querySelector('.pricing-toast'));
+          const read = (paint) => paint.match(/[\d.]+/g).map(Number);
+          if ((read(backgroundColor)[3] ?? 1) < 1) return 0; // the page shows through it
+          const light = (paint) => read(paint).slice(0, 3).map((part) => { const c = part / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }).reduce((sum, part, at) => sum + part * [0.2126, 0.7152, 0.0722][at], 0);
+          const [a, b] = [light(color), light(backgroundColor)].sort((x, y) => y - x);
+          return (a + 0.05) / (b + 0.05);
+        });
+        assert.ok(ratio >= 4.5, `${plan}, ${theme}: ${ratio}`);
+      }
+    }
     assert.equal(await page.run(() => document.querySelectorAll('input[autocomplete^="cc"], input[name*="card" i], iframe').length), 0);
     assert.equal(await page.run(() => window.parts('plans/limits').getCurrentTier()), 'BASIC');
   });

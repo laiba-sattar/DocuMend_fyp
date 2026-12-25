@@ -301,7 +301,7 @@ text and wait a second. Empty the page before the next one. In the examples
 | ID | Steps | Expected | Auto | Result |
 |---|---|---|---|---|
 | PLN-01 | Open Plans | Your plan is marked; monthly and annual prices change | yes | |
-| PLN-02 | Choose Premium | It says payments are not connected. No card is asked for | yes | |
+| PLN-02 | Choose Premium, then Enterprise | A message that can be read, in light and dark, says it is planned for a future release. No card is asked for | yes | |
 | PLN-03 | Features: search, and switch one check off | The same switch is off in Settings | yes | |
 | PLN-04 | Help: search "tables", open three articles | The right article is found; what it says is what the app does | yes | |
 
@@ -395,7 +395,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 The three rows with SHR-43 to 48 were found by hand that day, on the live site;
-five of the day after say so.
+six of the day after say so.
 
 **Safety**
 
@@ -436,6 +436,7 @@ five of the day after say so.
 | The arrow of “Set one” and “See plans” stood below the words, and on narrow windows the words of some buttons broke into two or three lines (25 Dec) | Every button is one row, with its icon beside the words; when there is no room the whole button moves down | SCR-39 |
 | An Esc in the moment the comparison of two versions came up was lost, and it stayed open (25 Dec) | A dialog listens to Esc from the moment it is there | APP-57 |
 | An open list was in the browser’s own blue and grey, as were two tick boxes, and in dark mode the editor’s scroll bars were white (25 Dec) | An open list looks like its box, in light and dark; tick boxes and scroll bars follow the theme. An Esc on it closes the list and leaves its dialog open | SCR-42, APP-57 |
+| On Plans, the message after choosing a plan had no background, and could not be read (25 Dec) | It stands in a dark box with a gold edge, in light and dark | SCR-37 |
 
 ## The server
 
@@ -680,7 +681,7 @@ five of the day after say so.
 | | **settings, plans and storage** | |
 | SCR-35 | every switch in Settings is as it was left, after a reload | Pass |
 | SCR-36 | Features: the search finds, and a switch there is the switch in Settings | Pass |
-| SCR-37 | Plans: annual prices differ, and Premium says that payments are not connected | Pass |
+| SCR-37 | Plans: annual prices differ, and a paid plan says, in words that can be read, that it is still to come | Pass |
 | SCR-38 | Storage: a picture makes the size grow, and Clear takes only automatic versions older than 30 days | Pass |
 | | **phones, zoom, light and dark** | |
 | SCR-39 | no page is cut off and no button breaks into two rows, on small screens and with the browser zoomed to 150% and 200% | Pass |
