@@ -493,8 +493,7 @@ export default function Pricing() {
 
       {toast && (
         <div className="pricing-toast" role="status" aria-live="polite">
-          <span className="pricing-toast-icon"><Sparkles size={15} /></span>
-          <span>{toast}</span>
+          {toast}
         </div>
       )}
     </div>
