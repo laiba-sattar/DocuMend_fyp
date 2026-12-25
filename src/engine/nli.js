@@ -9,9 +9,8 @@
  *   - an NLI classifier, run only on that short candidate list, to judge
  *     whether a pair actually disagrees.
  *
- * Both are loaded lazily, only once the reader has switched this on in
- * Settings — together they are a multi-ten-megabyte download, so nothing
- * fetches them until asked to. Runs inside the engine's Web Worker (see
+ * Both are loaded only once the reader has switched this on in Settings and
+ * nliDownload.js has fetched their files (114 MB). Runs inside the engine's Web Worker (see
  * worker.js), never on the page, so typing is never affected. Strictly
  * additive: the deterministic engine has already answered before this ever
  * starts, and this only ever adds issues, never removes or replaces them.
@@ -46,22 +45,22 @@ let pipelinesPromise = null;
  * confidence threshold — the tokenizer itself is what accepts a pair
  * (`tokenizer(a, { text_pair: b })`), so the model has to be driven directly.
  */
-async function loadPipelines(onProgress) {
+async function loadPipelines() {
   const { pipeline, AutoTokenizer, AutoModelForSequenceClassification, env } = await import('@xenova/transformers');
   // `allowLocalModels` auto-detects "am I in a browser?" by looking for
   // `window`, which does not exist inside a Web Worker — so without this the
   // library decides it is *not* in a browser and tries a local `/models/…`
   // path on this app's own origin instead of the Hugging Face Hub.
   env.allowLocalModels = false;
-  const embedder = await pipeline('feature-extraction', EMBED_MODEL, { progress_callback: onProgress });
-  const nliTokenizer = await AutoTokenizer.from_pretrained(NLI_MODEL, { progress_callback: onProgress });
-  const nliModel = await AutoModelForSequenceClassification.from_pretrained(NLI_MODEL, { progress_callback: onProgress });
+  const embedder = await pipeline('feature-extraction', EMBED_MODEL);
+  const nliTokenizer = await AutoTokenizer.from_pretrained(NLI_MODEL);
+  const nliModel = await AutoModelForSequenceClassification.from_pretrained(NLI_MODEL);
   return { embedder, nliTokenizer, nliModel };
 }
 
 /** Loads the two models the first time this is called; every call after reuses them. */
-export function ensurePipelines(onProgress) {
-  pipelinesPromise ??= loadPipelines(onProgress).catch((error) => {
+export function ensurePipelines() {
+  pipelinesPromise ??= loadPipelines().catch((error) => {
     pipelinesPromise = null; // a failed load should not wedge every future attempt
     throw error;
   });
@@ -130,7 +129,7 @@ async function classifyPair(tokenizer, model, a, b) {
  * Runs the NLI pass over a document, given the deterministic issues already
  * found (so it can skip pairs those checks already resolved).
  *
- *   const issues = await runNli(text, deterministicIssues, { outline, onProgress, isStale });
+ *   const issues = await runNli(text, deterministicIssues, { outline, isStale });
  *
  * `outline` is the one the engine got, so headings and the reference list are
  * left out (see claimSentences). `isStale()`, if given, is checked between the
@@ -138,8 +137,8 @@ async function classifyPair(tokenizer, model, a, b) {
  * keystroke can stop early instead of finishing a scan for a document the
  * writer already changed.
  */
-export async function runNli(text, deterministicIssues, { outline = '', onProgress, isStale } = {}) {
-  const { embedder, nliTokenizer, nliModel } = await ensurePipelines(onProgress);
+export async function runNli(text, deterministicIssues, { outline = '', isStale } = {}) {
+  const { embedder, nliTokenizer, nliModel } = await ensurePipelines();
   if (isStale?.()) return [];
 
   const sentences = claimSentences(text, outline).slice(0, MAX_NLI_SENTENCES);

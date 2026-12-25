@@ -323,8 +323,8 @@ async function openPage(browser, home, api, { installed = false, context = null 
     }, selector, name, Buffer.from(content).toString('base64'), type),
     /**
      * Plays the part of another site, such as `https://api.crossref.org/*`:
-     * `answer({ method, url, body })` gives what it says, as JSON or as
-     * { status, json }. Without an answer the site cannot be reached.
+     * `answer({ method, url, body, headers })` gives what it says, as JSON or as
+     * { status, json }, or a promise of it, for a slow site. Without an answer the site cannot be reached.
      */
     async standIn(sites, answer) {
       visitors.push(answer);
@@ -364,7 +364,7 @@ async function openPage(browser, home, api, { installed = false, context = null 
     },
   };
 
-  browser.listeners.set(sessionId, (method, params) => {
+  browser.listeners.set(sessionId, async (method, params) => {
     if (method === 'Network.requestWillBeSent') {
       const { request } = params;
       const body = request.postDataEntries?.map(({ bytes }) => Buffer.from(bytes ?? '', 'base64').toString('latin1')).join('') ?? request.postData ?? '';
@@ -372,7 +372,7 @@ async function openPage(browser, home, api, { installed = false, context = null 
     }
     if (method === 'Fetch.requestPaused') {
       const { requestId, request } = params;
-      const said = request.method === 'OPTIONS' ? {} : visitors.map((answer) => answer({ method: request.method, url: request.url, body: request.postData ?? '' })).find(Boolean);
+      const said = request.method === 'OPTIONS' ? {} : await visitors.map((answer) => answer({ method: request.method, url: request.url, body: request.postData ?? '', headers: request.headers })).find(Boolean);
       if (!said) send('Fetch.failRequest', { requestId, errorReason: 'InternetDisconnected' });
       else {
         send('Fetch.fulfillRequest', {

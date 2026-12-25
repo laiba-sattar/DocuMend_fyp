@@ -12,7 +12,7 @@
  * Messages out: { type: 'ready', engine, version, ms }
  *               { type: 'result', id, issues, stats, engine, ms }
  *               { type: 'error', id, message }
- *               { type: 'nli-status', state: 'loading'|'ready'|'error', progress?, message? }
+ *               { type: 'nli-status', state: 'loading'|'ready'|'error', message? }
  *               { type: 'nli-result', id, issues, ms }
  *               { type: 'refcheck-result', id, state, issues, summary, message? }
  *
@@ -66,7 +66,8 @@ async function loadEngine() {
 const ready = loadEngine();
 
 /* ---------------------------------------------------------------------------
-   S7 — the on-device NLI pass. Off until the reader turns it on in Settings;
+   S7 — the on-device NLI pass. Off until the reader turns it on in Settings
+   and the model is on this device (useEngine.js waits for both);
    see nli.js for why it lives entirely in JavaScript.
    ------------------------------------------------------------------------- */
 let nliEnabled = false;
@@ -74,13 +75,15 @@ let nliEnabled = false;
 // can tell it has been superseded and stop early instead of finishing a scan
 // for a document the writer already changed.
 let latestRequestId = 0;
+let lastResult = null; // { message, issues } of the newest analysis
 
 async function enableNli() {
   nliEnabled = true;
+  if (lastResult) runNliFor(lastResult.message, lastResult.issues); // the document was checked before the model came
   self.postMessage({ type: 'nli-status', state: 'loading' });
   try {
     const { ensurePipelines } = await import('./nli');
-    await ensurePipelines((progress) => self.postMessage({ type: 'nli-status', state: 'loading', progress }));
+    await ensurePipelines();
     self.postMessage({ type: 'nli-status', state: 'ready' });
   } catch (error) {
     console.error('[nli] failed to load', error);
@@ -193,7 +196,8 @@ self.onmessage = async (event) => {
       engine: engine.name,
       ms: Math.round(performance.now() - started),
     });
-    if (nliEnabled) runNliFor(message, report.issues ?? []);
+    lastResult = { message, issues: report.issues ?? [] };
+    if (nliEnabled) runNliFor(message, lastResult.issues);
     if (refEnabled) scheduleRefCheck(message);
   } catch (error) {
     self.postMessage({ type: 'error', id: message.id, message: error?.message ?? String(error) });

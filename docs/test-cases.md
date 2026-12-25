@@ -396,7 +396,7 @@ ended both (ten pages, APP-71). All of it is fixed.
 
 Found on 24 Dec 2026 by SAF, SCR, PWA and SHR-39 to 42, and fixed the same day.
 The three rows with SHR-43 to 48 were found by hand that day, on the live site;
-eleven of the day after say so.
+thirteen of the day after say so.
 
 **Safety**
 
@@ -443,6 +443,8 @@ eleven of the day after say so.
 | Logging out within two seconds of typing in a document shared with **Edit** lost those words (25 Dec) | They are sent first. When that does not work, DocuMend asks before it logs out | SHR-13 |
 | Locking while a shared document was fetching its comments opened the password box by itself; and a change made in one's own other tab was said to be by “someone else” (25 Dec) | The password is asked for on a click; the note says it was you | SHR-14 |
 | A short sentence written twice was not reported: it needed five words of four letters or more (25 Dec) | Word for word, four words are enough. Headings, the reference list, short labels and web addresses are left out | CHK-03b |
+| On a slow connection the language model never finished downloading: leaving the editor, even to look in Settings, threw away what had arrived (25 Dec) | It starts with the switch, goes on while pages change and after a broken connection, and shows how far it is in Settings, Storage and the editor | APP-65 |
+| “Delete the downloaded model” asked nothing, and the next document downloaded all of it again (25 Dec) | It asks first, and switches the check off | APP-65 |
 
 ## The server
 
@@ -627,7 +629,7 @@ eleven of the day after say so.
 | APP-62 | a mention leaves room for the next word, also on a slow computer; a page break starts a page, and at the start of a quote goes before it | Pass |
 | APP-63 | an Urdu paragraph sits on the right and its words are not marked as misspelled | Pass |
 | APP-64 | Show me brings the finding to the middle of the page area | Pass |
-| APP-65 | the language model counts as downloaded only once both models are complete | Pass |
+| APP-65 | the language model downloads on while pages change and after a failure, and asks before it is removed | Pass |
 | APP-66 | the filter shows its choice, and search finds a time | Pass |
 | APP-67 | the shared page with no document chosen says so | Pass |
 | APP-68 | the front page does not bring the editor or the sign-in service along | Pass |

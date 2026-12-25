@@ -1,29 +1,34 @@
 /**
- * nliModelCache.js — how big the downloaded NLI models are, and how to
- * remove them. Shared by Settings (the download/delete card) and Storage
- * (the storage breakdown), so both read the same number.
+ * nliModelCache.js — the files of the language model on this device: which
+ * they are, whether they are all there, how much they take up, and how to
+ * delete them.
  *
- * Transformers.js keeps every model file it downloads in the browser's own
- * Cache Storage rather than IndexedDB, under a cache name it manages itself
- * (its default starts with "transformers-cache"). This reads and clears that
- * cache without needing to know the model files' own names, so it keeps
- * working if the exact checkpoints in nli.js ever change.
- *
- * Not verified against a real download in this environment — worth
- * confirming once, in the browser's own DevTools (Application → Cache
- * Storage), that a cache matching this prefix actually appears and holds the
- * model files, before relying on the byte count this reports.
+ * Transformers.js looks for them in the browser's own Cache Storage, in a cache
+ * of this name and under the full address of each file. nliDownloadWorker.js
+ * puts them there.
  */
-const CACHE_PREFIX = 'transformers-cache';
+export const MODEL_CACHE = 'transformers-cache';
 
 /** The two models nli.js loads: one finds sentences on the same subject, one reads whether they agree. */
 export const EMBED_MODEL = 'Xenova/all-MiniLM-L6-v2';
 export const NLI_MODEL = 'Xenova/nli-deberta-v3-xsmall';
 
+/** Every file of the two, with its size, which is what the percentage is worked out from. */
+export const MODEL_FILES = [
+  [EMBED_MODEL, 'config.json', 650],
+  [EMBED_MODEL, 'tokenizer_config.json', 366],
+  [EMBED_MODEL, 'tokenizer.json', 711661],
+  [EMBED_MODEL, 'onnx/model_quantized.onnx', 22972370],
+  [NLI_MODEL, 'config.json', 1038],
+  [NLI_MODEL, 'tokenizer_config.json', 384],
+  [NLI_MODEL, 'tokenizer.json', 8656551],
+  [NLI_MODEL, 'onnx/model_quantized.onnx', 87246587],
+].map(([model, file, bytes]) => ({ url: `https://huggingface.co/${model}/resolve/main/${file}`, bytes }));
+
 async function modelCaches() {
   if (typeof caches === 'undefined') return [];
   const names = await caches.keys();
-  return names.filter((name) => name.startsWith(CACHE_PREFIX));
+  return names.filter((name) => name.startsWith(MODEL_CACHE));
 }
 
 /** Total bytes the downloaded NLI models take up right now (0 before the first download). */
@@ -46,19 +51,11 @@ export async function nliModelBytes() {
   return total;
 }
 
-/**
- * Whether the download finished: each model has its weights file (.onnx), not
- * only the small files that come first. A download cut off half-way leaves
- * those, and a size above 0 alone would read as "downloaded".
- */
+/** Whether every file is there. A download that was cut off leaves some of them. */
 export async function nliModelComplete() {
-  const urls = [];
-  for (const name of await modelCaches()) {
-    // eslint-disable-next-line no-await-in-loop -- a handful of caches at most
-    const requests = await (await caches.open(name)).keys();
-    urls.push(...requests.map((request) => request.url));
-  }
-  return [EMBED_MODEL, NLI_MODEL].every((model) => urls.some((url) => url.includes(`/${model}/`) && url.endsWith('.onnx')));
+  if (!(await modelCaches()).includes(MODEL_CACHE)) return false;
+  const cache = await caches.open(MODEL_CACHE);
+  return (await Promise.all(MODEL_FILES.map(({ url }) => cache.match(url)))).every(Boolean);
 }
 
 /** Deletes every cached NLI model file, freeing the space Settings offered to reclaim. */
